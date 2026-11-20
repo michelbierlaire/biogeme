@@ -21,7 +21,7 @@ from biogeme.expressions import (
     Expression,
     collect_init_values,
 )
-from biogeme.floating_point import JAX_FLOAT, NUMPY_FLOAT
+from biogeme.floating_point import EPSILON, JAX_FLOAT, NUMPY_FLOAT
 from biogeme.function_output import FunctionOutput, NamedFunctionOutput
 from biogeme.model_elements import FlatPanelAdapter, ModelElements, RegularAdapter
 from biogeme.profiling import JaxExecutionProfile
@@ -618,29 +618,55 @@ class CompiledFormulaEvaluator:
         )
 
     def _evaluate_finite_difference_hessian(self, free_betas_values):
-        import scipy.optimize as so
+        """Calculate a Hessian by finite-differencing the JAX gradient.
 
-        def func_for_fd(betas_array):
-            return float(
-                self.sum_function(
-                    betas_array,
-                    self.data_jax,
-                    self.draws_jax,
-                    self.random_variables_jax,
-                )[0]
+        The previous implementation applied ``scipy.optimize.approx_fprime``
+        twice to the scalar objective.  This is a nested finite difference:
+        each gradient already contains a subtraction of nearly equal function
+        values, and the outer difference subtracts those noisy gradients again.
+        In practice, the result depended strongly on the NumPy/SciPy version and
+        could be neither accurate nor symmetric.
+
+        The gradient is already available from JAX.  Finite-differencing that
+        gradient directly avoids the extra cancellation while retaining the
+        semantics of the ``FINITE_DIFFERENCES`` mode (the Hessian is not obtained
+        by JAX autodiff).  Because the gradient itself is rounded to the selected
+        floating-point type, the cube root of machine epsilon is used for the
+        central-difference step.  The step is then scaled for each parameter.
+        """
+
+        parameters = np.asarray(free_betas_values, dtype=NUMPY_FLOAT)
+        number_of_parameters = len(parameters)
+        the_hessian = np.zeros(
+            (number_of_parameters, number_of_parameters), dtype=NUMPY_FLOAT
+        )
+        relative_step = float(EPSILON) ** (1.0 / 3.0)
+
+        def gradient_at(candidate_parameters: np.ndarray) -> np.ndarray:
+            _, candidate_gradient = self.value_and_grad_function(
+                candidate_parameters,
+                self.data_jax,
+                self.draws_jax,
+                self.random_variables_jax,
             )
+            return np.asarray(candidate_gradient, dtype=NUMPY_FLOAT)
 
-        eps = np.sqrt(np.finfo(float).eps)
-        n = len(free_betas_values)
-        the_hessian = np.zeros((n, n), dtype=NUMPY_FLOAT)
-        for i in range(n):
-            x0 = np.array(free_betas_values)
-            ei = np.zeros_like(x0)
-            ei[i] = eps
-            g_plus = so.approx_fprime(x0 + ei, func_for_fd, eps)
-            g_minus = so.approx_fprime(x0 - ei, func_for_fd, eps)
-            the_hessian[i, :] = (g_plus - g_minus) / (2 * eps)
-        return the_hessian
+        for parameter_index, parameter_value in enumerate(parameters):
+            step = relative_step * max(1.0, abs(float(parameter_value)))
+            parameters_plus = parameters.copy()
+            parameters_minus = parameters.copy()
+            parameters_plus[parameter_index] += step
+            parameters_minus[parameter_index] -= step
+            gradient_plus = gradient_at(parameters_plus)
+            gradient_minus = gradient_at(parameters_minus)
+            the_hessian[:, parameter_index] = (
+                gradient_plus - gradient_minus
+            ) / (2.0 * step)
+
+        # The exact Hessian is symmetric.  Symmetrizing the finite-difference
+        # approximation removes the small antisymmetric component caused by
+        # independent floating-point rounding in the two parameter directions.
+        return 0.5 * (the_hessian + the_hessian.T)
 
     def evaluate_individual(
         self,

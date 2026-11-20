@@ -1,6 +1,9 @@
 import os
 import unittest
 from datetime import timedelta
+from unittest.mock import patch
+
+import numpy as np
 
 from biogeme.results_processing import (
     EstimateVarianceCovariance,
@@ -15,6 +18,7 @@ from biogeme.results_processing import (
     get_html_general_statistics,
     get_html_header,
     get_html_preamble,
+    html_output,
 )
 from biogeme.version import get_version, versionDate
 
@@ -79,6 +83,15 @@ class TestHTMLGeneration(unittest.TestCase):
         self.assertIn('<strong>Number of draws</strong>', result)
         self.assertIn('<strong>Sample size</strong>', result)
 
+    def test_robust_variance_covariance_uses_one_hessian_inverse(self):
+        with patch(
+            'biogeme.results_processing.estimation_results.pinv',
+            wraps=np.linalg.pinv,
+        ) as pseudo_inverse:
+            _ = self.estimation_results.robust_variance_covariance_matrix
+
+        self.assertEqual(pseudo_inverse.call_count, 1)
+
     def test_get_html_estimated_parameters(self):
         result = get_html_estimated_parameters(
             self.estimation_results,
@@ -92,6 +105,25 @@ class TestHTMLGeneration(unittest.TestCase):
         self.assertIn('<td>beta1</td>', table)
         self.assertIn('<td>beta2</td>', table)
         self.assertIn('<td>1.2</td>', table)
+
+    def test_get_html_estimated_parameters_reuses_precomputed_matrix(self):
+        variance_covariance_type = EstimateVarianceCovariance.ROBUST
+        variance_covariance_matrix = (
+            self.estimation_results.get_variance_covariance_matrix(
+                variance_covariance_type=variance_covariance_type
+            )
+        )
+        without_precomputation = get_html_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=variance_covariance_type,
+        )
+        with_precomputation = get_html_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=variance_covariance_type,
+            variance_covariance_matrix=variance_covariance_matrix,
+        )
+
+        self.assertEqual(with_precomputation, without_precomputation)
 
     def test_get_html_estimated_parameters_by_group(self):
         result = get_html_estimated_parameters(
@@ -146,6 +178,29 @@ class TestHTMLGeneration(unittest.TestCase):
         self.assertIn('<th>Robust t-test</th>', result)
         self.assertIn('<th>Robust p-value</th>', result)
 
+    def test_get_html_correlation_results_reuses_precomputed_matrices(self):
+        variance_covariance_type = EstimateVarianceCovariance.ROBUST
+        covariance_matrix = self.estimation_results.get_variance_covariance_matrix(
+            variance_covariance_type=variance_covariance_type
+        )
+        from biogeme.results_processing.html_output import (
+            calculates_correlation_matrix,
+        )
+
+        correlation_matrix = calculates_correlation_matrix(covariance_matrix)
+        without_precomputation = get_html_correlation_results(
+            self.estimation_results,
+            variance_covariance_type=variance_covariance_type,
+        )
+        with_precomputation = get_html_correlation_results(
+            self.estimation_results,
+            variance_covariance_type=variance_covariance_type,
+            covariance_matrix=covariance_matrix,
+            correlation_matrix=correlation_matrix,
+        )
+
+        self.assertEqual(with_precomputation, without_precomputation)
+
     def test_generate_html_file(self):
         filename = 'testfile.html'
 
@@ -169,6 +224,26 @@ class TestHTMLGeneration(unittest.TestCase):
             self.assertIn('</html>', content)
 
         # Clean up by removing the file
+        os.remove(filename)
+
+    def test_generate_html_file_calculates_report_matrices_once(self):
+        filename = 'testfile_matrix_calls.html'
+
+        with (
+            patch.object(
+                self.estimation_results,
+                'get_variance_covariance_matrix',
+                wraps=self.estimation_results.get_variance_covariance_matrix,
+            ) as get_variance_covariance_matrix,
+            patch(
+                'biogeme.results_processing.html_output.calculates_correlation_matrix',
+                wraps=html_output.calculates_correlation_matrix,
+            ) as calculates_correlation_matrix,
+        ):
+            generate_html_file(self.estimation_results, filename, overwrite=True)
+
+        self.assertEqual(get_variance_covariance_matrix.call_count, 1)
+        self.assertEqual(calculates_correlation_matrix.call_count, 1)
         os.remove(filename)
 
     def test_generate_html_file_with_parameter_groups(self):

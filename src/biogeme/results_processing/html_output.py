@@ -201,6 +201,7 @@ def get_html_one_parameter(
     variance_covariance_type: EstimateVarianceCovariance,
     parameter_number=None,
     parameter_name=None,
+    variance_covariance_matrix: np.ndarray | None = None,
 ):
     """Generate the HTML code for one row of the table of the estimated parameters.
 
@@ -209,6 +210,8 @@ def get_html_one_parameter(
     :param variance_covariance_type: type of variance-covariance estimate to be used.
     :param parameter_number: number of the parameter to report. If None, it is the index.
     :param parameter_name: name of the parameter to report. If None, taken from estimation results.
+    :param variance_covariance_matrix: optional precomputed variance-covariance
+        matrix. When provided, it avoids recomputing the matrix for this row.
     :return: HTML code for the row
     """
     if parameter_index < 0 or parameter_index >= len(estimation_results.beta_names):
@@ -228,23 +231,28 @@ def get_html_one_parameter(
     )
     output += f'<td>{format_real_number(value)}</td>'
     # std err
-    std_err = estimation_results.get_parameter_std_err_from_index(
-        parameter_index=parameter_index, estimate_var_covar=variance_covariance_type
-    )
+    if variance_covariance_matrix is None:
+        std_err = estimation_results.get_parameter_std_err_from_index(
+            parameter_index=parameter_index, estimate_var_covar=variance_covariance_type
+        )
+    else:
+        variance = variance_covariance_matrix[parameter_index, parameter_index]
+        if variance < 0:
+            std_err = float(np.finfo(float).max)
+        else:
+            std_err = np.sqrt(variance)
     output += f'<td>{format_real_number(std_err)}</td>'
     # t-test against 0
-    t_test = estimation_results.get_parameter_t_test_from_index(
-        parameter_index=parameter_index,
-        estimate_var_covar=variance_covariance_type,
-        target=0,
-    )
+    if std_err == 0:
+        t_test = float(np.finfo(float).max)
+    else:
+        value = estimation_results.get_parameter_value_from_index(
+            parameter_index=parameter_index
+        )
+        t_test = float(np.nan_to_num(value / std_err))
     output += f'<td>{format_real_number(t_test)}</td>'
     # p-value against 0
-    p_value = estimation_results.get_parameter_p_value_from_index(
-        parameter_index=parameter_index,
-        estimate_var_covar=variance_covariance_type,
-        target=0,
-    )
+    p_value = calc_p_value(t_test)
     output += f'<td>{format_real_number(p_value)}</td>'
     if estimation_results.is_bound_active(
         parameter_name=estimation_results.beta_names[parameter_index]
@@ -260,6 +268,7 @@ def _get_html_estimated_parameters(
     renaming_parameters: dict[str, str] | None = None,
     sort_by_name: bool = False,
     variance_covariance_type: EstimateVarianceCovariance | None = None,
+    variance_covariance_matrix: np.ndarray | None = None,
 ) -> str:
     """Generate the HTML table for a selected subset of estimated parameters.
 
@@ -281,6 +290,8 @@ def _get_html_estimated_parameters(
     :param variance_covariance_type: type of variance-covariance estimate used
         to compute standard errors, t-statistics, and p-values. If None, the
         default variance-covariance matrix of ``estimation_results`` is used.
+    :param variance_covariance_matrix: optional precomputed variance-covariance
+        matrix shared by all rows in the table.
     :return: HTML code for the table of selected estimated parameters.
     """
     if variance_covariance_type is None:
@@ -334,6 +345,7 @@ def _get_html_estimated_parameters(
                 variance_covariance_type=variance_covariance_type,
                 parameter_number=parameter_index,
                 parameter_name=name,
+                variance_covariance_matrix=variance_covariance_matrix,
             )
             + '\n'
         )
@@ -354,6 +366,7 @@ def get_html_estimated_parameters(
     renaming_parameters: dict[str, str] | None = None,
     sort_by_name: bool = False,
     variance_covariance_type: EstimateVarianceCovariance | None = None,
+    variance_covariance_matrix: np.ndarray | None = None,
 ) -> dict[str, str]:
     """Get the estimated parameters coded in HTML.
 
@@ -376,6 +389,14 @@ def get_html_estimated_parameters(
         The key is an empty string when no grouping is requested.
     """
     all_parameters = estimation_results.beta_names
+    if variance_covariance_type is None:
+        variance_covariance_type = (
+            estimation_results.get_default_variance_covariance_matrix()
+        )
+    if variance_covariance_matrix is None:
+        variance_covariance_matrix = estimation_results.get_variance_covariance_matrix(
+            variance_covariance_type=variance_covariance_type
+        )
     if group_of_parameters is None:
         return {
             '': _get_html_estimated_parameters(
@@ -384,6 +405,7 @@ def get_html_estimated_parameters(
                 renaming_parameters=renaming_parameters,
                 sort_by_name=sort_by_name,
                 variance_covariance_type=variance_covariance_type,
+                variance_covariance_matrix=variance_covariance_matrix,
             )
         }
 
@@ -397,6 +419,7 @@ def get_html_estimated_parameters(
             renaming_parameters=renaming_parameters,
             sort_by_name=sort_by_name,
             variance_covariance_type=variance_covariance_type,
+            variance_covariance_matrix=variance_covariance_matrix,
         )
 
     remaining_parameters = [
@@ -414,6 +437,7 @@ def get_html_estimated_parameters(
             renaming_parameters=renaming_parameters,
             sort_by_name=sort_by_name,
             variance_covariance_type=variance_covariance_type,
+            variance_covariance_matrix=variance_covariance_matrix,
         )
 
     return html_tables
@@ -426,6 +450,8 @@ def get_html_one_pair_of_parameters(
     variance_covariance_type: EstimateVarianceCovariance,
     first_parameter_name=None,
     second_parameter_name=None,
+    covariance_matrix: np.ndarray | None = None,
+    correlation_matrix: np.ndarray | None = None,
 ) -> str:
     """Generate one row of the HTML table of the correlation data for estimated parameters.
 
@@ -435,6 +461,8 @@ def get_html_one_pair_of_parameters(
     :param variance_covariance_type: type of variance-covariance estimate to be used.
     :param first_parameter_name: name of the parameter to report. If None, taken from estimation results.
     :param second_parameter_name: name of the parameter to report. If None, taken from estimation results.
+    :param covariance_matrix: optional precomputed covariance matrix.
+    :param correlation_matrix: optional precomputed correlation matrix.
     :return: one row of the table
     """
     if first_parameter_index < 0 or first_parameter_index >= len(
@@ -459,10 +487,12 @@ def get_html_one_pair_of_parameters(
     if second_parameter_name is None:
         second_parameter_name = estimation_results.beta_names[second_parameter_index]
 
-    covariance_matrix = estimation_results.get_variance_covariance_matrix(
-        variance_covariance_type=variance_covariance_type
-    )
-    correlation_matrix = calculates_correlation_matrix(covariance=covariance_matrix)
+    if covariance_matrix is None:
+        covariance_matrix = estimation_results.get_variance_covariance_matrix(
+            variance_covariance_type=variance_covariance_type
+        )
+    if correlation_matrix is None:
+        correlation_matrix = calculates_correlation_matrix(covariance=covariance_matrix)
     covariance = float(covariance_matrix[first_parameter_index, second_parameter_index])
     correlation = float(
         correlation_matrix[first_parameter_index, second_parameter_index]
@@ -486,6 +516,8 @@ def get_html_correlation_results(
     estimation_results: EstimationResults,
     variance_covariance_type: EstimateVarianceCovariance | None = None,
     involved_parameters: dict[str, str] | None = None,
+    covariance_matrix: np.ndarray | None = None,
+    correlation_matrix: np.ndarray | None = None,
 ) -> str:
     """Get the correlation results in an HTML format
 
@@ -493,12 +525,22 @@ def get_html_correlation_results(
     :param variance_covariance_type: type of variance-covariance estimate to be used.
     :param involved_parameters: a dict that identifies the parameters to involve, as assign them with a name for the
         reporting.
+    :param covariance_matrix: optional precomputed covariance matrix shared by
+        all rows in the table.
+    :param correlation_matrix: optional precomputed correlation matrix shared by
+        all rows in the table.
     :return: HTML code
     """
     if variance_covariance_type is None:
         variance_covariance_type = (
             estimation_results.get_default_variance_covariance_matrix()
         )
+    if covariance_matrix is None:
+        covariance_matrix = estimation_results.get_variance_covariance_matrix(
+            variance_covariance_type=variance_covariance_type
+        )
+    if correlation_matrix is None:
+        correlation_matrix = calculates_correlation_matrix(covariance=covariance_matrix)
     covar_header = str(variance_covariance_type)
 
     if involved_parameters is None:
@@ -530,6 +572,8 @@ def get_html_correlation_results(
                     variance_covariance_type=variance_covariance_type,
                     first_parameter_name=first_parameter_name,
                     second_parameter_name=second_parameter_name,
+                    covariance_matrix=covariance_matrix,
+                    correlation_matrix=correlation_matrix,
                 )
                 html += the_row + '\n'
     html += '</table>'
@@ -584,6 +628,12 @@ def generate_html_file(
         raise FileExistsError(f"The file '{filename}' already exists.")
 
     with open(filename, 'w') as file:
+        variance_covariance_matrix = estimation_results.get_variance_covariance_matrix(
+            variance_covariance_type=variance_covariance_type
+        )
+        correlation_matrix = calculates_correlation_matrix(
+            covariance=variance_covariance_matrix
+        )
         header = get_html_header(estimation_results=estimation_results)
         preamble = get_html_preamble(
             estimation_results=estimation_results, file_name=filename
@@ -596,10 +646,13 @@ def generate_html_file(
             group_of_parameters=group_of_parameters,
             sort_by_name=True,
             variance_covariance_type=variance_covariance_type,
+            variance_covariance_matrix=variance_covariance_matrix,
         )
         correlation_results = get_html_correlation_results(
             estimation_results=estimation_results,
             variance_covariance_type=variance_covariance_type,
+            covariance_matrix=variance_covariance_matrix,
+            correlation_matrix=correlation_matrix,
         )
 
         footer = get_html_footer()

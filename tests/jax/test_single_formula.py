@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from biogeme.database import Database
-from biogeme.expressions import Beta, Variable
+from biogeme.expressions import Beta, Variable, exp, log
 from biogeme.jax_calculator import CompiledFormulaEvaluator, calculate_single_formula
 from biogeme.jax_calculator.single_formula import evaluate_model_per_row
 from biogeme.model_elements import FlatPanelAdapter, ModelElements, RegularAdapter
@@ -91,6 +91,60 @@ class TestCompiledFormulaEvaluator(unittest.TestCase):
         self.assertIsNotNone(output.hessian)
         expected_hessian = np.zeros((1, 1))
         self.assertTrue(np.allclose(output.hessian, expected_hessian))
+
+    def test_finite_difference_hessian_with_nonlinear_weight(self):
+        """Finite differences must remain accurate for weighted nonlinear formulas."""
+        data = pd.DataFrame(
+            {
+                'x': [1.0, 2.0, 3.0, 4.0],
+                'z': [0.5, -1.0, 2.0, 0.0],
+                'weight': [1.0, 0.5, 2.0, 1.5],
+            }
+        )
+        database = Database('nonlinear_weighted', data)
+        beta_x = Beta('beta_x', 2.0, None, None, 0)
+        beta_z = Beta('beta_z', -1.0, None, None, 0)
+        expression = log(exp(beta_x * Variable('x')) + exp(beta_z * Variable('z')))
+        betas = {'beta_x': 0.3, 'beta_z': -0.7}
+
+        for use_jit in (False, True):
+            adapter = RegularAdapter(database=database)
+            model_elements = ModelElements.from_expression_and_weight(
+                log_like=expression,
+                weight=Variable('weight'),
+                adapter=adapter,
+                use_jit=use_jit,
+            )
+            finite_difference_evaluator = CompiledFormulaEvaluator(
+                model_elements=model_elements,
+                second_derivatives_mode=SecondDerivativesMode.FINITE_DIFFERENCES,
+                numerically_safe=False,
+            )
+            analytical_evaluator = CompiledFormulaEvaluator(
+                model_elements=model_elements,
+                second_derivatives_mode=SecondDerivativesMode.ANALYTICAL,
+                numerically_safe=False,
+            )
+
+            finite_difference = finite_difference_evaluator.evaluate(
+                betas, gradient=True, hessian=True, bhhh=False
+            )
+            analytical = analytical_evaluator.evaluate(
+                betas, gradient=True, hessian=True, bhhh=False
+            )
+
+            np.testing.assert_allclose(
+                finite_difference.hessian,
+                analytical.hessian,
+                rtol=1.0e-4,
+                atol=1.0e-5,
+            )
+            np.testing.assert_allclose(
+                finite_difference.hessian,
+                finite_difference.hessian.T,
+                rtol=1.0e-4,
+                atol=1.0e-5,
+            )
 
     def test_function_bhhh(self):
         adapter = (

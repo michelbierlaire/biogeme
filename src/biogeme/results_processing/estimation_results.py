@@ -639,10 +639,9 @@ class EstimationResults:
         """Calculates the "sandwich" estimate of the variance-covariance matrix"""
         if not self.are_derivatives_available:
             raise BiogemeError('No derivatives available.')
+        rao_cramer = self.rao_cramer_variance_covariance_matrix
         robust_var_covar = (
-            self.rao_cramer_variance_covariance_matrix
-            @ np.array(self.raw_estimation_results.bhhh)
-            @ self.rao_cramer_variance_covariance_matrix
+            rao_cramer @ np.array(self.raw_estimation_results.bhhh) @ rao_cramer
         )
         return robust_var_covar
 

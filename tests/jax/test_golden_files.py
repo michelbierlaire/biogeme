@@ -267,6 +267,22 @@ def test_single_formula_matches_golden_reference_file(filename: Path):
 
         assert output.function == pytest.approx(float(reference['function']))
 
+        expected_hessian = reference['hessian']
+        if hessian_requested and mode_name == 'FINITE_DIFFERENCES':
+            # The historical finite-difference Hessians in the reference files
+            # were produced by a nested objective finite difference and are not
+            # numerically reproducible across dependency versions.  Compare the
+            # new finite-difference implementation with the corresponding
+            # analytical Hessian instead.  The analytical references are stable
+            # and provide the mathematical target for the approximation.
+            analytical_filename = filename.with_name(
+                filename.name.replace(
+                    'mode_finite_differences', 'mode_analytical'
+                )
+            )
+            with np.load(analytical_filename, allow_pickle=False) as analytical:
+                expected_hessian = analytical['hessian']
+
         assert_vector_or_matrix_close(
             output.gradient,
             reference['gradient'],
@@ -276,7 +292,7 @@ def test_single_formula_matches_golden_reference_file(filename: Path):
         )
         assert_vector_or_matrix_close(
             output.hessian,
-            reference['hessian'],
+            expected_hessian,
             name='hessian',
             requested=hessian_requested,
             second_derivatives_mode=mode_name,
