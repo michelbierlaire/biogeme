@@ -18,9 +18,9 @@ The high-level estimator performs both stages automatically:
 
 The posterior-integrated objective is the FIML objective minus the first-stage
 objective. It conditions on the indicators instead of discarding them, as in
-prior-integrated SEQ-x. The conditional and first-stage scores are orthogonal in
-population, so the cross-term correction is expected to be small relative to
-the full covariance, although finite-sample estimates need not be exactly zero.
+prior-integrated SEQ-x. With a correctly specified conditional choice
+likelihood, the conditional and first-stage scores are orthogonal in
+population. The cross-term correction can still be nonzero in a finite sample.
 The two stages' maximized log-likelihoods, AICs, and BICs are kept separate and
 are not compared with FIML or SEQ-x.
 
@@ -97,13 +97,12 @@ for group_name, latex_table in estimated_parameters.items():
     print(latex_table)
 
 # %%
-# Inspect the Murphy--Topel decomposition. Posterior-integrated SEQ has
-# orthogonal conditional and first-stage scores, so the cross-term correction
-# should be small relative to the other covariance components.
+# Inspect the Murphy--Topel decomposition. If the conditional choice likelihood
+# is correctly specified, the population cross terms vanish.
 if results.murphy_topel is not None:
     print('Naive second-stage covariance:')
     print(results.murphy_topel.naive_covariance)
     print('First-stage correction:')
     print(results.murphy_topel.first_stage_correction)
-    print('Cross-term correction (expected to be approximately zero):')
+    print('Cross-term correction:')
     print(results.murphy_topel.cross_term_correction)

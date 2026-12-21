@@ -23,6 +23,8 @@ checkpoints. H09 uses ``HybridEstimator.SEQ_POSTERIOR`` and writes separate
 the posterior-integrated conditional-choice objective. H08 and H09 are
 self-contained. H10 instead loads H02's MIMIC YAML, adds a waiting-time
 coefficient only to the choice utility, and writes only new ``_seqx`` results.
+Run H02 before H10 so the saved first-stage estimates use the shared seed and
+draw count required to reproduce the first-stage simulation.
 
 H06 is intentionally retained as a generated, low-level FIML implementation for
 inspecting the complete expression tree. H07 is build-only and demonstrates

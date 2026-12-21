@@ -129,7 +129,7 @@ estimated_parameters = parameters_tables['Estimated parameters']
 display(estimated_parameters)
 
 # %%
-df, msg = compare(estimated_parameters)
+df, msg = compare(results)
 
 # %%
 print(df)

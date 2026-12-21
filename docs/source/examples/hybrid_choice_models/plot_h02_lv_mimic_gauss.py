@@ -32,7 +32,7 @@ Mon Jun 15 2026, 09:54:37
 
 from __future__ import annotations
 
-from hybrid_model_spec import build_latent_model
+from hybrid_model_spec import MIMIC_NUMERICALLY_SAFE, MIMIC_SEED, build_latent_model
 from number_of_draws import NUMBER_OF_DRAWS
 from optima import read_data
 
@@ -67,14 +67,15 @@ log_likelihood = log(integrated_likelihood)
 # %%
 # Estimate the model with Biogeme.
 # --------------------------------
-# Existing results are reloaded only when they support robust covariance.
-# Older BHHH-only checkpoints are re-estimated with finite-difference Hessians.
+# Reuse a checkpoint only when it supports robust covariance and matches the
+# draw count and seed used by H10 for Murphy--Topel differentiation.
 biogeme = BIOGEME(
     database,
     log_likelihood,
     number_of_draws=NUMBER_OF_DRAWS,
+    seed=MIMIC_SEED,
     calculating_second_derivatives='finite_differences',
-    numerically_safe=False,
+    numerically_safe=MIMIC_NUMERICALLY_SAFE,
     max_iterations=5_000,
     group_of_parameters=built_model.parameter_groups,
 )
@@ -86,7 +87,11 @@ try:
 except FileNotFoundError:
     results = biogeme.estimate(yaml_file_name=yaml_file_name)
 else:
-    if not results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST):
+    if (
+        results.seed != MIMIC_SEED
+        or results.number_of_draws != NUMBER_OF_DRAWS
+        or not results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST)
+    ):
         results = biogeme.estimate(yaml_file_name=yaml_file_name)
 
 # %%

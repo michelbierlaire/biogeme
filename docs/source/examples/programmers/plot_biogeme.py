@@ -153,12 +153,11 @@ estimated_parameters = get_pandas_estimated_parameters(estimation_results=result
 display(estimated_parameters)
 
 # %%
-# If the model has already been estimated, it is possible to recycle
-# the estimation results. In that case, the other arguments are
-# ignored, and the results are whatever is in the file.
+# Load the completed results if they exist. Request bootstrapping if a new
+# estimation is needed.
 
 # %%
-recycled_results = my_biogeme.estimate(recycle=True, run_bootstrap=True)
+recycled_results = my_biogeme.estimate_or_load(run_bootstrap=True)
 
 # %%
 print(recycled_results.short_summary())

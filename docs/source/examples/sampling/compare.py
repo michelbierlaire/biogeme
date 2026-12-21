@@ -11,39 +11,34 @@ Fri Jul 25 2025, 17:43:55
 
 import pandas as pd
 
+from biogeme.results_processing import EstimationResults
 from true_parameters import true_parameters
 
 
 # %%
-def compare(estimated_parameters: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+def compare(results: EstimationResults) -> tuple[pd.DataFrame, str]:
     """Compare estimated and true parameters
 
-    :param estimated_parameters: estimation results
+    :param results: estimation results
     """
     non_estimated = []
     data = []
+    estimated_values = results.get_beta_values()
+    covariance = results.get_default_variance_covariance_matrix()
     for name, value in true_parameters.items():
-        try:
-            est_value = estimated_parameters.loc[
-                estimated_parameters['Name'] == name, 'Value'
-            ].values[0]
-            std_err = estimated_parameters.loc[
-                estimated_parameters['Name'] == name, 'Robust std err.'
-            ].values[0]
-            t_test = (value - est_value) / std_err
-            # Append the data to the list instead of printing
-            data.append(
-                {
-                    'Name': name,
-                    'True Value': value,
-                    'Estimated Value': est_value,
-                    'T-Test': t_test,
-                }
-            )
-        except IndexError:
+        if name not in estimated_values:
             non_estimated.append(name)
-
-    # Convert the list of dictionaries to a DataFrame
+            continue
+        data.append(
+            {
+                'Name': name,
+                'True Value': value,
+                'Estimated Value': estimated_values[name],
+                'T-Test': results.get_parameter_t_test(
+                    name, estimate_var_covar=covariance, target=value
+                ),
+            }
+        )
 
     msg = f'Parameters not estimated: {non_estimated}' if non_estimated else ''
     df = pd.DataFrame(data)

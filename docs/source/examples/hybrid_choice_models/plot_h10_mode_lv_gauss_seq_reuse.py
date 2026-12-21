@@ -85,7 +85,7 @@ from pathlib import Path
 
 import numpy as np
 from choice_latent_variables import generate_availability, generate_utility_functions
-from hybrid_model_spec import build_latent_model
+from hybrid_model_spec import MIMIC_NUMERICALLY_SAFE, MIMIC_SEED, build_latent_model
 from number_of_draws import NUMBER_OF_DRAWS
 from optima import Choice, WaitingTimePT, read_data
 
@@ -98,6 +98,7 @@ from biogeme.latent_variables import (
 )
 from biogeme.models import logit
 from biogeme.results_processing import (
+    EstimationResults,
     get_latex_estimated_parameters,
     get_latex_general_statistics,
     get_pandas_estimated_parameters,
@@ -152,18 +153,28 @@ hybrid_model = build_hybrid_choice_model(
 # ``output_directory``. Here, passing the filename also records it in the
 # workflow provenance.
 #
-# Finite-difference Hessians are used for Murphy--Topel inference. The seed and
-# number of draws control the newly constructed derivative evaluators as well as
-# the second-stage simulated likelihood.
+# Finite-difference Hessians are used for Murphy--Topel inference. Match H02's
+# seed and draw count so the first-stage derivatives use the original draw design.
 FIRST_STAGE_YAML = Path('saved_results/plot_h02_lv_mimic_gauss.yaml')
+if not FIRST_STAGE_YAML.is_file():
+    raise FileNotFoundError(f'Run H02 first to create {FIRST_STAGE_YAML}.')
+first_stage_checkpoint = EstimationResults.from_yaml_file(filename=str(FIRST_STAGE_YAML))
+if (
+    first_stage_checkpoint.seed != MIMIC_SEED
+    or first_stage_checkpoint.number_of_draws != NUMBER_OF_DRAWS
+):
+    raise ValueError(
+        'The H02 checkpoint uses a different seed or draw count. '
+        'Run H02 again before running H10.'
+    )
 estimator = HybridChoiceEstimator(
     hybrid_model,
     database,
     model_name='plot_h10_model_lv_gauss_seq_reuse',
     output_directory='saved_results',
     number_of_draws=NUMBER_OF_DRAWS,
-    seed=123,
-    numerically_safe=True,
+    seed=MIMIC_SEED,
+    numerically_safe=MIMIC_NUMERICALLY_SAFE,
     calculating_second_derivatives='finite_differences',
     max_iterations=5_000,
 )
@@ -188,12 +199,9 @@ results = estimator.estimate(
 # equivalent. It remains the user's responsibility to leave the structural and
 # measurement models unchanged.
 #
-# New YAML files record the random seed. If the saved and current seeds differ,
-# Biogeme issues a warning because the original simulation draws cannot be
-# recovered from the checkpoint. This does not alter the loaded point estimates,
-# but exact reproduction of the original simulated likelihood is not guaranteed.
-# Using the same seed and draw configuration reproduces the fresh-estimation
-# derivative workflow.
+# This example requires the shared H02 seed and draw count before reusing the
+# checkpoint. Keeping the first-stage specification and draw configuration
+# fixed lets the derivative calculation reproduce the original simulation.
 print('Two-stage workflow metadata:')
 for key, value in results.metadata.items():
     print(f'  {key}: {value}')

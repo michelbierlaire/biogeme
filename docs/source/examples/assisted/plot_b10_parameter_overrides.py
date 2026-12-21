@@ -124,9 +124,10 @@ print(f'Generated minus_99 parameters: {missing_parameter_names}')
 print(f'Parameters remaining after overrides: {sorted(remaining_missing_parameters)}')
 
 # %%
-# Estimate the selected segmented model.  The missing-category coefficients are
-# now fixed at zero instead of being estimated from a single observation.
-biogeme = BIOGEME(database, log_probability)
+# Estimate a flat copy of the selected segmented model. This discards inactive
+# catalog branches so their unused coefficients do not enter the Hessian.
+# The selected model retains the overrides for the missing-category coefficients.
+biogeme = BIOGEME(database, log_probability.deep_flat_copy())
 biogeme.model_name = 'b10_parameter_overrides'
 results = biogeme.estimate()
 print(results.short_summary())

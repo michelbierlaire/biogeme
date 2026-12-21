@@ -36,6 +36,8 @@ from biogeme.latent_variables import (
 from biogeme.models import logit
 
 DEFAULT_MEASUREMENT_SIGMA_START = 10.0
+MIMIC_SEED = 123
+MIMIC_NUMERICALLY_SAFE = True
 
 
 def make_build_context() -> BuildContext:
