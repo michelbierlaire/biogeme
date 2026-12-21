@@ -6,19 +6,14 @@
 Example of a mixture of logit models, using Monte-Carlo integration.
  The datafile is organized as panel data.
 
+Finite-difference Hessians are used to report robust sandwich standard errors
+without evaluating an analytical Hessian.
+
 Michel Bierlaire, EPFL
 Sat Jun 21 2025, 16:54:51
 """
 
-import biogeme.biogeme_logging as blog
 from IPython.core.display_functions import display
-from biogeme.biogeme import BIOGEME
-from biogeme.expressions import Beta, Draws, MonteCarlo, PanelLikelihoodTrajectory, log
-from biogeme.models import logit
-from biogeme.results_processing import (
-    EstimationResults,
-    get_pandas_estimated_parameters,
-)
 
 # %%
 # See the data processing script ``swissmetro_panel.py``.
@@ -34,6 +29,16 @@ from swissmetro_panel import (
     TRAIN_COST_SCALED,
     TRAIN_TT_SCALED,
     database,
+)
+
+import biogeme.biogeme_logging as blog
+from biogeme.biogeme import BIOGEME
+from biogeme.expressions import Beta, Draws, MonteCarlo, PanelLikelihoodTrajectory, log
+from biogeme.models import logit
+from biogeme.results_processing import (
+    EstimateVarianceCovariance,
+    EstimationResults,
+    get_pandas_estimated_parameters,
 )
 
 # from biogeme.results_processing import get_pandas_estimated_parameters
@@ -109,19 +114,23 @@ the_biogeme = BIOGEME(
     log_probability,
     number_of_draws=5_000,
     seed=1223,
-    calculating_second_derivatives='never',
+    calculating_second_derivatives='finite_differences',
 )
 the_biogeme.model_name = 'b12_panel'
 
 
 # %%
 # Estimate the parameters.
+yaml_file_name = f'saved_results/{the_biogeme.model_name}.yaml'
 try:
-    results = EstimationResults.from_yaml_file(
-        filename=f'saved_results/{the_biogeme.model_name}.yaml'
-    )
+    results = EstimationResults.from_yaml_file(filename=yaml_file_name)
 except FileNotFoundError:
-    results = the_biogeme.estimate()
+    results = the_biogeme.estimate(yaml_file_name=yaml_file_name)
+else:
+    # Older checkpoints without a Hessian provide only BHHH inference.
+    # Re-estimate them so the report uses the robust sandwich.
+    if not results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST):
+        results = the_biogeme.estimate(yaml_file_name=yaml_file_name)
 
 # %%
 print(results.short_summary())

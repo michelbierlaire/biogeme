@@ -700,7 +700,26 @@ class BIOGEME:
 
     @property
     def algo_parameters(self) -> dict[str, ParameterValue]:
-        """Prepare the parameters for the optimization algorithm."""
+        """Prepare the parameters for the optimization algorithm.
+
+        :raises BiogemeError: if a Newton algorithm is selected while second
+            derivatives are disabled.
+        """
+        hessian_required_algorithms = {
+            'simple_bounds_newton',
+            'TR-newton',
+            'LS-newton',
+        }
+        if (
+            self.second_derivatives_mode == SecondDerivativesMode.NEVER
+            and self.optimization_algorithm in hessian_required_algorithms
+        ):
+            raise BiogemeError(
+                f'The optimization algorithm "{self.optimization_algorithm}" '
+                'requires second derivatives, but '
+                'calculating_second_derivatives="never". Use a BFGS algorithm, '
+                '"automatic", or enable second derivatives.'
+            )
         common_bounds_params = {
             'infeasibleConjugateGradient': self.biogeme_parameters.get_value(
                 'infeasible_cg'
@@ -1689,6 +1708,7 @@ class BIOGEME:
             )
             raw_results.hessian = safe_serialize_array(hessian_result.hessian)
             raw_results.hessian_complete = True
+            raw_results.second_derivatives_mode = self.second_derivatives_mode.value
             raw_results.analytical_hessian_mode = (
                 self.function_evaluator.analytical_hessian_mode
             )
@@ -1709,7 +1729,11 @@ class BIOGEME:
             raw_results.bootstrap_complete = True
             save_checkpoint()
 
-        return EstimationResults(raw_estimation_results=raw_results)
+        completed_results = EstimationResults(raw_estimation_results=raw_results)
+        if not completed_results.variance_covariance_missing:
+            completed_results.select_variance_covariance_type()
+            save_checkpoint()
+        return completed_results
 
     @deprecated_parameters(
         {
@@ -1873,6 +1897,8 @@ class BIOGEME:
             analytical_hessian_mode=self.function_evaluator.analytical_hessian_mode,
             hessian_parameter_block_size=self.hessian_parameter_block_size,
             hessian_observation_batch_size=self.hessian_observation_batch_size,
+            second_derivatives_mode=self.second_derivatives_mode.value,
+            seed=int(self.seed),
         )
         estimation_results = EstimationResults(
             raw_estimation_results=raw_estimation_results
@@ -1913,6 +1939,10 @@ class BIOGEME:
                 'likelihood estimator. Check the specification of the model, '
                 'or the criteria for convergence of the algorithm.'
             )
+        # Record the covariance estimator used by the standard report before
+        # writing the final YAML checkpoint, including when HTML is disabled.
+        if not estimation_results.variance_covariance_missing:
+            estimation_results.select_variance_covariance_type()
         if self.biogeme_parameters.get_value('generate_html'):
             self.html_filename = get_new_file_name(self.model_name, 'html')
             generate_html_file(
@@ -2020,6 +2050,8 @@ class BIOGEME:
             convergence=algorithm_results.convergence,
             bootstrap=[],
             bootstrap_time=None,
+            second_derivatives_mode=self.second_derivatives_mode.value,
+            seed=int(self.seed),
         )
         return EstimationResults(raw_estimation_results=raw_estimation_results)
 

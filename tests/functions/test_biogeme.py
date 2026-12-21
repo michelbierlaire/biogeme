@@ -10,8 +10,10 @@ import os
 import random as rnd
 import unittest
 
-import biogeme.biogeme_logging as blog
 import numpy as np
+from test_data import getData, getPanelData
+
+import biogeme.biogeme_logging as blog
 from biogeme.biogeme import BIOGEME
 from biogeme.catalog import Catalog
 from biogeme.exceptions import BiogemeError
@@ -25,8 +27,6 @@ from biogeme.expressions import (
 from biogeme.second_derivatives import SecondDerivativesMode
 from biogeme.tools.files import files_of_type
 from biogeme.validation import ValidationResult
-
-from test_data import getData, getPanelData
 
 logger = blog.get_screen_logger(level=blog.INFO)
 
@@ -206,6 +206,12 @@ class TestBiogeme(unittest.TestCase):
         )
         results = my_biogeme.estimate(run_bootstrap=True)
         self.assertEqual(len(results.raw_estimation_results.bootstrap), 2)
+        self.assertEqual(
+            results.raw_estimation_results.second_derivatives_mode, 'never'
+        )
+        self.assertEqual(
+            results.raw_estimation_results.variance_covariance_type, 'Bootstrap'
+        )
 
     def test_automatic_algorithm_configuration_is_not_mutated(self):
         my_biogeme = BIOGEME(
@@ -232,6 +238,33 @@ class TestBiogeme(unittest.TestCase):
         )
         with self.assertRaises(BiogemeError):
             _ = my_biogeme.optimization_parameters
+
+    def test_newton_algorithms_reject_disabled_second_derivatives(self):
+        for algorithm in ('simple_bounds_newton', 'TR-newton', 'LS-newton'):
+            with self.subTest(algorithm=algorithm):
+                my_biogeme = BIOGEME(
+                    getData(1),
+                    self.get_dict_of_expressions(),
+                    calculating_second_derivatives='never',
+                    optimization_algorithm=algorithm,
+                    bootstrap_samples=0,
+                )
+                with self.assertRaisesRegex(
+                    BiogemeError, 'requires second derivatives'
+                ):
+                    _ = my_biogeme.optimization_parameters
+
+    def test_gradient_based_algorithms_allow_disabled_second_derivatives(self):
+        for algorithm in ('simple_bounds_BFGS', 'TR-BFGS', 'LS-BFGS', 'scipy'):
+            with self.subTest(algorithm=algorithm):
+                my_biogeme = BIOGEME(
+                    getData(1),
+                    self.get_dict_of_expressions(),
+                    calculating_second_derivatives='never',
+                    optimization_algorithm=algorithm,
+                    bootstrap_samples=0,
+                )
+                _ = my_biogeme.optimization_parameters
 
     def test_estimate_panel(self):
         likelihood = self.get_dict_of_expressions_for_panel()

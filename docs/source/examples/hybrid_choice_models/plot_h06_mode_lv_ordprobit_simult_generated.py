@@ -1,12 +1,11 @@
-"""Simultaneous hybrid choice model with ordered-probit indicators
-===================================================================
+"""Generated low-level FIML implementation with ordered-probit indicators
+=========================================================================
 
-
-This example estimates a hybrid choice model where a latent variable,
-interpreted as a car-centric attitude, influences the utilities of a
-mode-choice model. The latent variable is described by a structural equation
-and is measured through several attitudinal indicators using ordered-probit
-measurement equations.
+This example is the explicit, low-level counterpart of
+``plot_h05_mode_lv_ordprobit_simult``. It is intentionally retained to expose
+parameters, structural equations, thresholds, measurement probabilities, and
+the complete FIML expression tree. It does not use the high-level
+``HybridChoiceEstimator`` wrapper.
 
 The model is estimated simultaneously: the measurement equations and the
 choice model are combined into one likelihood function. Because the latent
@@ -20,7 +19,7 @@ can be read progressively as a pedagogical example. The comments therefore
 describe both the statistical role of each block and the pedagogical message of
 the corresponding notebook cell.
 
-Tested with Biogeme 3.3.3.
+Tested with Biogeme 3.3.4.
 Michel Bierlaire
 Sat Jun 13 2026, 15:13:40
 
@@ -475,7 +474,7 @@ log_likelihood = log(integrated_likelihood)
 # The dictionary groups parameters in the output tables according to their
 # statistical role. Biogeme then estimates the model, or reloads existing
 # results from the YAML file when available.
-group_of_parmeters = {
+group_of_parameters = {
     'Structural equation': [
         'struct_car_centric_attitude_intercept',
         'struct_car_centric_attitude_top_manager',
@@ -534,9 +533,9 @@ biogeme = BIOGEME(
     number_of_draws=NUMBER_OF_DRAWS,
     calculating_second_derivatives='never',
     max_iterations=5_000,
-    group_of_parameters=group_of_parmeters,
+    group_of_parameters=group_of_parameters,
 )
-biogeme.model_name = 'plot_h07_mode_lv_ordprobit_simult_generated'
+biogeme.model_name = 'plot_h06_mode_lv_ordprobit_simult_generated'
 
 yaml_file_name = f'saved_results/{biogeme.model_name}.yaml'
 results = biogeme.estimate_or_load(yaml_file_name=yaml_file_name)
@@ -550,7 +549,7 @@ results = biogeme.estimate_or_load(yaml_file_name=yaml_file_name)
 print(results.short_summary())
 pandas_results = get_pandas_estimated_parameters(
     estimation_results=results,
-    group_of_parameters=group_of_parmeters,
+    group_of_parameters=group_of_parameters,
 )
 for group_name, pandas_table in pandas_results.items():
     print(group_name if group_name else 'Estimated parameters')
@@ -561,7 +560,7 @@ print(general_statistics)
 
 estimated_parameters = get_latex_estimated_parameters(
     estimation_results=results,
-    group_of_parameters=group_of_parmeters,
+    group_of_parameters=group_of_parameters,
 )
 for group_name, latex_table in estimated_parameters.items():
     print(group_name if group_name else 'Estimated parameters')

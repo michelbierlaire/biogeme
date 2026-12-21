@@ -7,20 +7,23 @@ Mon Sep 30 15:39:24 2024
 
 from __future__ import annotations
 
+import logging
 import warnings
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from numpy.linalg import LinAlgError, eigh, inv, norm, pinv
+from scipy.stats import chi2
+from scipy.stats import norm as normal_distribution
+from tabulate import tabulate
+from yaml.constructor import ConstructorError
+
 from biogeme.deprecated import deprecated_parameters
 from biogeme.exceptions import BiogemeError
 from biogeme.filenames import get_new_file_name
 from biogeme.tools import likelihood_ratio
 from biogeme.tools.ellipse import Ellipse
-from numpy.linalg import LinAlgError, eigh, inv, norm, pinv
-from scipy.stats import chi2, norm as normal_distribution
-from tabulate import tabulate
-from yaml.constructor import ConstructorError
 
 from .raw_estimation_results import (
     RawEstimationResults,
@@ -29,6 +32,8 @@ from .raw_estimation_results import (
 )
 from .recycle_pickle import read_pickle_biogeme
 from .variance_covariance import EstimateVarianceCovariance
+
+logger = logging.getLogger(__name__)
 
 
 def calc_p_value(t: float) -> float:
@@ -82,7 +87,10 @@ class EstimationResults:
             raw_estimation_results.gradient is not None
             and raw_estimation_results.bhhh is not None
         )
-        self._is_hessian_available = raw_estimation_results.hessian is not None
+        self._is_hessian_available = (
+            raw_estimation_results.hessian is not None
+            and np.asarray(raw_estimation_results.hessian).size > 0
+        )
         if (
             raw_estimation_results.gradient_bhhh_complete
             and not self._are_derivatives_available
@@ -112,6 +120,17 @@ class EstimationResults:
         ):
             error_msg = 'Incompatible derivatives for {len(self.raw_estimation_results.beta_names)} parameters.'
             raise BiogemeError(error_msg)
+
+        if raw_estimation_results.murphy_topel is not None:
+            number_of_parameters = len(raw_estimation_results.beta_names)
+            matrix = raw_estimation_results.murphy_topel
+            if len(matrix) != number_of_parameters or any(
+                len(row) != number_of_parameters for row in matrix
+            ):
+                raise BiogemeError(
+                    'Murphy-Topel covariance dimensions are incompatible with '
+                    'the second-stage parameter names.'
+                )
 
     @classmethod
     def from_yaml_file(
@@ -350,17 +369,100 @@ class EstimationResults:
             return False
         return self.raw_estimation_results.convergence
 
+    def is_variance_covariance_available(
+        self, variance_covariance_type: EstimateVarianceCovariance
+    ) -> bool:
+        """Check whether a covariance matrix can be calculated from the results.
+
+        Availability is determined separately for each estimator, using both the
+        stored arrays and their completion flags. In particular, Rao--Cramer
+        requires only a completed Hessian, while the robust sandwich also
+        requires completed gradient/BHHH results. A bootstrap covariance requires
+        at least two completed bootstrap draws.
+
+        :param variance_covariance_type: covariance estimator to check.
+        :type variance_covariance_type: EstimateVarianceCovariance
+        :return: ``True`` if the requested covariance matrix is available.
+        :rtype: bool
+        :raises ValueError: if the covariance estimator is unknown.
+        """
+        raw_results = self.raw_estimation_results
+        if raw_results is None:
+            return False
+
+        if variance_covariance_type == EstimateVarianceCovariance.MURPHY_TOPEL:
+            return raw_results.murphy_topel is not None
+        if variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP:
+            return bool(
+                raw_results.bootstrap_complete
+                and raw_results.bootstrap is not None
+                and len(raw_results.bootstrap) >= 2
+            )
+        if variance_covariance_type == EstimateVarianceCovariance.BHHH:
+            return bool(
+                raw_results.gradient_bhhh_complete and self.are_derivatives_available
+            )
+        if variance_covariance_type == EstimateVarianceCovariance.RAO_CRAMER:
+            return bool(raw_results.hessian_complete and self.is_hessian_available)
+        if variance_covariance_type == EstimateVarianceCovariance.ROBUST:
+            return self.is_variance_covariance_available(
+                EstimateVarianceCovariance.RAO_CRAMER
+            ) and self.is_variance_covariance_available(EstimateVarianceCovariance.BHHH)
+        raise ValueError(f'Unknown type: {variance_covariance_type}')
+
+    def select_variance_covariance_type(
+        self,
+        variance_covariance_type: EstimateVarianceCovariance | None = None,
+    ) -> EstimateVarianceCovariance:
+        """Select the covariance estimator used by reporting functions.
+
+        If no estimator is requested, the best available default is returned.
+        For backward compatibility, an explicit bootstrap request falls back to
+        that default with a warning when no complete bootstrap sample is
+        available. Other explicitly requested estimators are returned unchanged;
+        their availability is enforced when the matrix is calculated. The
+        selected estimator is recorded in the raw results as reporting
+        provenance.
+
+        :param variance_covariance_type: requested covariance estimator, or
+            ``None`` to select the default.
+        :type variance_covariance_type: EstimateVarianceCovariance | None
+        :return: covariance estimator to use for reporting.
+        :rtype: EstimateVarianceCovariance
+        :raises BiogemeError: if no covariance matrix is available.
+        """
+        if variance_covariance_type is None:
+            selected_type = self.get_default_variance_covariance_matrix()
+        elif (
+            variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP
+            and not self.is_variance_covariance_available(variance_covariance_type)
+        ):
+            logger.warning(
+                'No complete bootstrap sample with at least two draws is available. '
+                'The default available variance-covariance matrix is used instead.'
+            )
+            selected_type = self.get_default_variance_covariance_matrix()
+        else:
+            selected_type = variance_covariance_type
+
+        if self.raw_estimation_results is not None:
+            self.raw_estimation_results.variance_covariance_type = selected_type.value
+        return selected_type
+
     @property
     def variance_covariance_missing(self) -> bool:
-        """Check if the variance covariance matrix is missing
+        """Check whether no variance-covariance matrix is available.
 
-        :return: True if missing.
+        :return: ``True`` if none of the supported covariance estimators can be
+            calculated from the stored results.
         :rtype: bool
         """
-
         if self.raw_estimation_results is None:
             return True
-        return not self.are_derivatives_available
+        return not any(
+            self.is_variance_covariance_available(covariance_type)
+            for covariance_type in EstimateVarianceCovariance
+        )
 
     def calculate_test(self, i: int, j: int, matrix: np.ndarray) -> float:
         """Calculates a t-test comparing two coefficients
@@ -499,16 +601,102 @@ class EstimationResults:
         gradient_norm = float(norm(self.raw_estimation_results.gradient))
         return gradient_norm
 
+    @staticmethod
+    def _validate_derivative_matrix(
+        matrix: np.ndarray,
+        *,
+        name: str,
+        psd_name: str,
+        eigenvalue_sign: float,
+    ) -> np.ndarray:
+        """Validate a derivative matrix and report numerical diagnostics.
+
+        Non-finite values make the matrix unusable and are rejected. Symmetry,
+        rank, conditioning, and eigenvalue-sign problems are reported with
+        warnings, but do not prevent the subsequent pseudo-inverse calculation.
+        The eigenvalue sign convention is ``-1`` for a log-likelihood Hessian,
+        whose negative is expected to be positive semi-definite, and ``+1`` for
+        BHHH.
+
+        :param matrix: derivative matrix to validate.
+        :type matrix: numpy.ndarray
+        :param name: matrix name used in error and warning messages.
+        :type name: str
+        :param psd_name: name of the signed matrix used in eigenvalue warnings.
+        :type psd_name: str
+        :param eigenvalue_sign: sign applied before the positive-semidefinite
+            check.
+        :type eigenvalue_sign: float
+        :return: the matrix converted to a floating NumPy array.
+        :rtype: numpy.ndarray
+        :raises BiogemeError: if the matrix is not square or contains NaN or
+            infinite values.
+        """
+        array = np.asarray(matrix, dtype=float)
+        if array.ndim != 2 or array.shape[0] != array.shape[1]:
+            raise BiogemeError(f'{name} must be a square matrix.')
+        if not np.all(np.isfinite(array)):
+            raise BiogemeError(
+                f'{name} contains NaN or infinite values. '
+                'The variance-covariance matrix cannot be calculated.'
+            )
+        if array.shape[0] == 0:
+            return array
+
+        scale = max(1.0, float(np.max(np.abs(array))))
+        asymmetry = float(np.max(np.abs(array - array.T)))
+        if asymmetry > 1.0e-8 * scale:
+            logger.warning(
+                '%s is not symmetric (maximum asymmetry: %.3g).',
+                name,
+                asymmetry,
+            )
+
+        symmetric_array = 0.5 * (array + array.T)
+        rank = int(np.linalg.matrix_rank(symmetric_array))
+        size = array.shape[0]
+        if rank < size:
+            logger.warning(
+                '%s is rank deficient (rank %d < %d). A pseudo-inverse will be used.',
+                name,
+                rank,
+                size,
+            )
+        else:
+            condition_number = float(np.linalg.cond(symmetric_array))
+            if not np.isfinite(condition_number) or condition_number > 1.0e12:
+                logger.warning(
+                    '%s is ill-conditioned (condition number: %.3g). '
+                    'A pseudo-inverse will be used.',
+                    name,
+                    condition_number,
+                )
+
+        eigenvalues = np.linalg.eigvalsh(eigenvalue_sign * symmetric_array)
+        eigenvalue_scale = max(1.0, float(np.max(np.abs(eigenvalues))))
+        smallest_eigenvalue = float(np.min(eigenvalues))
+        if smallest_eigenvalue < -1.0e-8 * eigenvalue_scale:
+            logger.warning(
+                '%s is not positive semi-definite (smallest eigenvalue: %.3g).',
+                psd_name,
+                smallest_eigenvalue,
+            )
+        return array
+
     def eigen_structure(self) -> tuple[np.ndarray, np.ndarray]:
         """Calculate the eigen structure of the hessian matrix"""
         if self.raw_estimation_results is None:
             raise BiogemeError('No result available')
         if not self.is_hessian_available:
             raise BiogemeError('Second derivative matrix unavailable')
+        hessian = self._validate_derivative_matrix(
+            self.raw_estimation_results.hessian,
+            name='Hessian matrix',
+            psd_name='Negative Hessian matrix',
+            eigenvalue_sign=-1.0,
+        )
         try:
-            eigenvalues, eigenvectors = eigh(
-                -np.nan_to_num(np.array(self.raw_estimation_results.hessian))
-            )
+            eigenvalues, eigenvectors = eigh(-hessian)
             return eigenvalues, eigenvectors
         except (LinAlgError, TypeError) as e:
             raise BiogemeError(f'Error in calculating the eigen structure: {e}')
@@ -562,11 +750,17 @@ class EstimationResults:
         """
         if self.raw_estimation_results is None:
             raise BiogemeError('No result available.')
-        if not self.is_hessian_available:
+        if not self.is_variance_covariance_available(
+            EstimateVarianceCovariance.RAO_CRAMER
+        ):
             raise BiogemeError('Second derivatives matrix not available.')
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
-        var_covar = -pinv(np.nan_to_num(np.array(self.raw_estimation_results.hessian)))
+        hessian = self._validate_derivative_matrix(
+            self.raw_estimation_results.hessian,
+            name='Hessian matrix',
+            psd_name='Negative Hessian matrix',
+            eigenvalue_sign=-1.0,
+        )
+        var_covar = -pinv(hessian)
         return var_covar
 
     @property
@@ -577,23 +771,56 @@ class EstimationResults:
         """
         if self.raw_estimation_results is None:
             raise BiogemeError('No result available.')
-        if not self.are_derivatives_available:
+        if not self.is_variance_covariance_available(EstimateVarianceCovariance.BHHH):
             raise BiogemeError('No derivatives available.')
-        var_covar = pinv(np.nan_to_num(np.array(self.raw_estimation_results.bhhh)))
+        bhhh = self._validate_derivative_matrix(
+            self.raw_estimation_results.bhhh,
+            name='BHHH matrix',
+            psd_name='BHHH matrix',
+            eigenvalue_sign=1.0,
+        )
+        var_covar = pinv(bhhh)
         return var_covar
+
+    @property
+    def murphy_topel_variance_covariance_matrix(self) -> np.ndarray:
+        """Return the full two-stage Murphy--Topel covariance matrix.
+
+        The matrix is stored only on second-stage results for which the full
+        calculation, including cross terms, has been performed.
+
+        :return: Covariance matrix in ``beta_names`` order.
+        :rtype: numpy.ndarray
+        :raises BiogemeError: If no Murphy--Topel covariance is available.
+        """
+        if not self.is_variance_covariance_available(
+            EstimateVarianceCovariance.MURPHY_TOPEL
+        ):
+            raise BiogemeError('Murphy-Topel covariance is not available.')
+        return np.asarray(self.raw_estimation_results.murphy_topel, dtype=float)
 
     def get_variance_covariance_matrix(
         self, variance_covariance_type: EstimateVarianceCovariance | None
     ) -> np.ndarray:
-        """Returns the variance-covariance matrix of a given type"""
+        """Return the variance-covariance matrix of the requested type.
+
+        Each covariance property checks its own data requirements. If ``None``
+        is requested, the default available covariance estimator is used.
+
+        :param variance_covariance_type: covariance estimator to use, or
+            ``None`` for the default.
+        :type variance_covariance_type: EstimateVarianceCovariance | None
+        :return: variance-covariance matrix.
+        :rtype: numpy.ndarray
+        """
+        if variance_covariance_type is None:
+            variance_covariance_type = self.get_default_variance_covariance_matrix()
+        if variance_covariance_type == EstimateVarianceCovariance.MURPHY_TOPEL:
+            return self.murphy_topel_variance_covariance_matrix
         if variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP:
             return self.bootstrap_variance_covariance_matrix
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         if variance_covariance_type == EstimateVarianceCovariance.BHHH:
             return self.bhhh_variance_covariance_matrix
-        if not self.is_hessian_available:
-            raise BiogemeError('Second derivatives matrix not available.')
         if variance_covariance_type == EstimateVarianceCovariance.RAO_CRAMER:
             return self.rao_cramer_variance_covariance_matrix
         if variance_covariance_type == EstimateVarianceCovariance.ROBUST:
@@ -612,8 +839,6 @@ class EstimationResults:
         :param variance_covariance_type: identifies the estimate of the variance-covariance matrix.
         :return: a numpy array containing the submatrix.
         """
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         the_complete_matrix = self.get_variance_covariance_matrix(
             variance_covariance_type=variance_covariance_type
         )
@@ -637,21 +862,35 @@ class EstimationResults:
     @property
     def robust_variance_covariance_matrix(self) -> np.ndarray:
         """Calculates the "sandwich" estimate of the variance-covariance matrix"""
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
+        if not self.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST):
+            if not self.is_variance_covariance_available(
+                EstimateVarianceCovariance.BHHH
+            ):
+                raise BiogemeError('No derivatives available.')
+            raise BiogemeError('Second derivatives matrix not available.')
         rao_cramer = self.rao_cramer_variance_covariance_matrix
-        robust_var_covar = (
-            rao_cramer @ np.array(self.raw_estimation_results.bhhh) @ rao_cramer
+        bhhh = self._validate_derivative_matrix(
+            self.raw_estimation_results.bhhh,
+            name='BHHH matrix',
+            psd_name='BHHH matrix',
+            eigenvalue_sign=1.0,
         )
+        robust_var_covar = rao_cramer @ bhhh @ rao_cramer
         return robust_var_covar
 
     @property
     def bootstrap_variance_covariance_matrix(self) -> np.ndarray:
-        """Calculates the bootstrap variance-covariance matrix"""
+        """Calculates the bootstrap variance-covariance matrix.
 
-        if self.raw_estimation_results.bootstrap is None:
-            error_msg = f'No bootstrap samples is available.'
-            raise BiogemeError(error_msg)
+        :raises BiogemeError: if the bootstrap calculation is incomplete or
+            fewer than two bootstrap draws are stored.
+        """
+        if not self.is_variance_covariance_available(
+            EstimateVarianceCovariance.BOOTSTRAP
+        ):
+            raise BiogemeError(
+                'No complete bootstrap sample with at least two draws is available.'
+            )
 
         bootstrap_var_covar = np.cov(
             np.array(self.raw_estimation_results.bootstrap), rowvar=False
@@ -816,8 +1055,6 @@ class EstimationResults:
     ) -> float:
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         """Calculates the standard error of the parameter estimate"""
         if parameter_index < 0 or parameter_index >= len(self.beta_values):
             error_msg = (
@@ -841,8 +1078,6 @@ class EstimationResults:
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
         """Calculates the standard error of the parameter estimate"""
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         index = self.get_parameter_index(parameter_name=parameter_name)
         return self.get_parameter_std_err_from_index(
             parameter_index=index, estimate_var_covar=estimate_var_covar
@@ -863,8 +1098,6 @@ class EstimationResults:
         """
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         if parameter_index < 0 or parameter_index >= len(self.beta_values):
             error_msg = (
                 f'Invalid parameter index {parameter_index}. Valid range: 0- '
@@ -895,8 +1128,6 @@ class EstimationResults:
         """
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         index = self.get_parameter_index(parameter_name=parameter_name)
         return self.get_parameter_t_test_from_index(
             parameter_index=index, estimate_var_covar=estimate_var_covar, target=target
@@ -915,8 +1146,6 @@ class EstimationResults:
         :param target: value for the null hypothesis
         :return: p-value
         """
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
         if parameter_index < 0 or parameter_index >= len(self.beta_values):
@@ -945,8 +1174,6 @@ class EstimationResults:
         :param target: value for the null hypothesis
         :return: p-value
         """
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         if estimate_var_covar is None:
             estimate_var_covar = self.get_default_variance_covariance_matrix()
         index = self.get_parameter_index(parameter_name=parameter_name)
@@ -1005,8 +1232,6 @@ class EstimationResults:
         :param confidence_level: level of confidence for the confidence ellipse
         :return: LaTeX code to draw the ellipsis
         """
-        if not self.are_derivatives_available:
-            raise BiogemeError('No derivatives available.')
         if variance_covariance_type is None:
             variance_covariance_type = self.get_default_variance_covariance_matrix()
         sigma = self.get_sub_variance_covariance_matrix(
@@ -1077,12 +1302,28 @@ class EstimationResults:
         return latex_file_name
 
     def get_default_variance_covariance_matrix(self) -> EstimateVarianceCovariance:
-        """Selects the default variance covariance matrix"""
+        """Select the best available default variance-covariance estimator.
 
-        if self.bootstrap_time is not None:
-            return EstimateVarianceCovariance.BOOTSTRAP
+        Murphy--Topel is preferred for two-stage results, followed by a complete
+        bootstrap sample. For one-stage results, the robust sandwich is preferred
+        when both the Hessian and BHHH are available. Rao--Cramer is the fallback
+        when only the Hessian is available, and BHHH when only gradient/BHHH
+        results are available.
 
-        if self.is_hessian_available:
-            return EstimateVarianceCovariance.ROBUST
-
-        return EstimateVarianceCovariance.BHHH
+        :return: default covariance estimator that is available in the results.
+        :rtype: EstimateVarianceCovariance
+        :raises BiogemeError: if no covariance matrix can be calculated.
+        """
+        preference_order = (
+            EstimateVarianceCovariance.MURPHY_TOPEL,
+            EstimateVarianceCovariance.BOOTSTRAP,
+            EstimateVarianceCovariance.ROBUST,
+            EstimateVarianceCovariance.RAO_CRAMER,
+            EstimateVarianceCovariance.BHHH,
+        )
+        for covariance_type in preference_order:
+            if self.is_variance_covariance_available(covariance_type):
+                return covariance_type
+        raise BiogemeError(
+            'No variance-covariance matrix is available from the stored results.'
+        )

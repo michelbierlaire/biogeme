@@ -335,8 +335,8 @@ expected_outputs = [
 
 # Hybrid-choice estimators. The output names are logical basenames: the runner
 # accepts a script writing directly under saved_results and promotes it to the
-# shared archive. H03 consumes H02 through the dependency declared below in
-# the JED job section.
+# shared archive. H08 and H09 are self-contained: their coordinators run both
+# sequential stages and write separate MIMIC and second-stage outputs.
 [docs.examples."hybrid_choice_models/plot_h01_mode_logit.py"]
 profile = "full"
 expected_outputs = ["plot_h01_mode_logit.yaml", "plot_h01_mode_logit.html"]
@@ -345,39 +345,60 @@ expected_outputs = ["plot_h01_mode_logit.yaml", "plot_h01_mode_logit.html"]
 profile = "full"
 expected_outputs = ["plot_h02_lv_mimic_gauss.yaml", "plot_h02_lv_mimic_gauss.html"]
 
-[docs.examples."hybrid_choice_models/plot_h03_mode_lv_gauss_seq.py"]
-profile = "full"
-expected_outputs = ["plot_h03_model_lv_gauss_seq.yaml", "plot_h03_model_lv_gauss_seq.html"]
-
-[docs.examples."hybrid_choice_models/plot_h04_mode_lv_gauss_simult.py"]
+[docs.examples."hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py"]
 profile = "full"
 expected_outputs = [
-    "plot_h04_mode_lv_gauss_simult.yaml",
-    "plot_h04_mode_lv_gauss_simult.html",
+    "plot_h08_model_lv_gauss_seq_mimic.yaml",
+    "plot_h08_model_lv_gauss_seq_mimic.html",
+    "plot_h08_model_lv_gauss_seq_seqx.yaml",
+    "plot_h08_model_lv_gauss_seq_seqx.html",
 ]
 
-[docs.examples."hybrid_choice_models/plot_h05_mode_lv_ordlogit_simult.py"]
+[docs.examples."hybrid_choice_models/plot_h09_mode_lv_gauss_seq_posterior.py"]
 profile = "full"
 expected_outputs = [
-    "plot_h05_mode_lv_ordlogit_simult.yaml",
-    "plot_h05_mode_lv_ordlogit_simult.html",
+    "plot_h09_model_lv_gauss_seq_posterior_mimic.yaml",
+    "plot_h09_model_lv_gauss_seq_posterior_mimic.html",
+    "plot_h09_model_lv_gauss_seq_posterior_seqp.yaml",
+    "plot_h09_model_lv_gauss_seq_posterior_seqp.html",
 ]
 
-[docs.examples."hybrid_choice_models/plot_h06_mode_lv_ordprobit_simult.py"]
+[docs.examples."hybrid_choice_models/plot_h10_mode_lv_gauss_seq_reuse.py"]
 profile = "full"
 expected_outputs = [
-    "plot_h06_mode_lv_ordprobit_simult.yaml",
-    "plot_h06_mode_lv_ordprobit_simult.html",
+    "plot_h10_model_lv_gauss_seq_reuse_seqx.yaml",
+    "plot_h10_model_lv_gauss_seq_reuse_seqx.html",
 ]
 
-[docs.examples."hybrid_choice_models/plot_h07_mode_lv_ordprobit_simult_generated.py"]
+[docs.examples."hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py"]
 profile = "full"
 expected_outputs = [
-    "plot_h07_mode_lv_ordprobit_simult_generated.yaml",
-    "plot_h07_mode_lv_ordprobit_simult_generated.html",
+    "plot_h03_mode_lv_gauss_simult.yaml",
+    "plot_h03_mode_lv_gauss_simult.html",
 ]
 
-[docs.examples."hybrid_choice_models/plot_h08_mode_lv_parameter_overrides.py"]
+[docs.examples."hybrid_choice_models/plot_h04_mode_lv_ordlogit_simult.py"]
+profile = "full"
+expected_outputs = [
+    "plot_h04_mode_lv_ordlogit_simult.yaml",
+    "plot_h04_mode_lv_ordlogit_simult.html",
+]
+
+[docs.examples."hybrid_choice_models/plot_h05_mode_lv_ordprobit_simult.py"]
+profile = "full"
+expected_outputs = [
+    "plot_h05_mode_lv_ordprobit_simult.yaml",
+    "plot_h05_mode_lv_ordprobit_simult.html",
+]
+
+[docs.examples."hybrid_choice_models/plot_h06_mode_lv_ordprobit_simult_generated.py"]
+profile = "full"
+expected_outputs = [
+    "plot_h06_mode_lv_ordprobit_simult_generated.yaml",
+    "plot_h06_mode_lv_ordprobit_simult_generated.html",
+]
+
+[docs.examples."hybrid_choice_models/plot_h07_mode_lv_parameter_overrides.py"]
 mode = "self_contained"
 profile = "fast"
 
@@ -701,15 +722,15 @@ required_inputs = ["saved_results/b01a_logit.nc"]
 depends_on = ["bayesian_swissmetro/plot_b05_normal_mixture.py"]
 required_inputs = ["saved_results/b05_normal_mixture.nc"]
 
-[jobs."hybrid_choice_models/plot_h03_mode_lv_gauss_seq.py"]
-depends_on = ["hybrid_choice_models/plot_h02_lv_mimic_gauss.py"]
-required_inputs = ["saved_results/plot_h02_lv_mimic_gauss.yaml"]
-
-[jobs."hybrid_choice_models/plot_h04_mode_lv_gauss_simult.py"]
+[jobs."hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py"]
 profile = "hybrid"
 
-[jobs."hybrid_choice_models/plot_h08_mode_lv_parameter_overrides.py"]
+[jobs."hybrid_choice_models/plot_h07_mode_lv_parameter_overrides.py"]
 profile = "light"
+
+[jobs."hybrid_choice_models/plot_h10_mode_lv_gauss_seq_reuse.py"]
+depends_on = ["hybrid_choice_models/plot_h02_lv_mimic_gauss.py"]
+required_inputs = ["saved_results/plot_h02_lv_mimic_gauss.yaml"]
 
 [jobs."assisted/plot_b10_parameter_overrides.py"]
 profile = "light"

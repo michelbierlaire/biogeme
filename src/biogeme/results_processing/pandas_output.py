@@ -54,7 +54,7 @@ def get_pandas_one_parameter(
         estimation_results.get_parameter_std_err_from_index(
             parameter_index=parameter_index, estimate_var_covar=variance_covariance_type
         )
-        if estimation_results.are_derivatives_available
+        if estimation_results.is_variance_covariance_available(variance_covariance_type)
         else np.nan
     )
     t_test = (
@@ -63,7 +63,7 @@ def get_pandas_one_parameter(
             estimate_var_covar=variance_covariance_type,
             target=0,
         )
-        if estimation_results.are_derivatives_available
+        if estimation_results.is_variance_covariance_available(variance_covariance_type)
         else np.nan
     )
     p_value = (
@@ -72,7 +72,7 @@ def get_pandas_one_parameter(
             estimate_var_covar=variance_covariance_type,
             target=0,
         )
-        if estimation_results.are_derivatives_available
+        if estimation_results.is_variance_covariance_available(variance_covariance_type)
         else np.nan
     )
 
@@ -119,19 +119,15 @@ def _get_pandas_estimated_parameters(
         the dictionary keep their original names.
     :return: pandas data frame containing the selected estimated parameters.
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
+    if estimation_results.variance_covariance_missing:
+        # quick_estimate deliberately stores empty derivative sentinels. Keep
+        # its historical pandas report, with unavailable statistics as NaN.
+        if variance_covariance_type is None:
+            variance_covariance_type = EstimateVarianceCovariance.BHHH
+    else:
+        variance_covariance_type = estimation_results.select_variance_covariance_type(
+            variance_covariance_type
         )
-    if (
-        variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP
-        and estimation_results.bootstrap_time is None
-    ):
-        logger.warning(
-            'No bootstrap data is available. The robust variance-covariance '
-            'matrix is used instead.'
-        )
-        variance_covariance_type = EstimateVarianceCovariance.ROBUST
 
     unknown_parameters = set(selected_parameters) - set(estimation_results.beta_names)
     if unknown_parameters:
@@ -344,10 +340,9 @@ def get_pandas_correlation_results(
         reporting.
     :return: a Pandas data frame
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
-        )
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
     if involved_parameters is None:
         list_of_parameters = {
             index: name for index, name in enumerate(estimation_results.beta_names)

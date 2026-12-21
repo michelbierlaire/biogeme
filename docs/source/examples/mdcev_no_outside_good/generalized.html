@@ -1,0 +1,539 @@
+<html>
+<head>
+<script src="http://transp-or.epfl.ch/biogeme/sorttable.js"></script>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>generalized - Report from biogeme 3.3.6a1 [2026-12-17]</title>
+<meta name="keywords" content="biogeme, discrete choice, random utility">
+<meta name="description" content="Report from biogeme 3.3.6a1 [2026-12-17]">
+<meta name="author" content="{bv.author}">
+<style type=text/css>
+.biostyle
+	{font-size:10.0pt;
+	font-weight:400;
+	font-style:normal;
+	font-family:Courier;}
+.boundstyle
+	{font-size:10.0pt;
+	font-weight:400;
+	font-style:normal;
+	font-family:Courier;
+        color:red}
+</style>
+</head>
+<body bgcolor="#ffffff">
+
+<p>biogeme 3.3.6a1 [2026-12-17]</p>
+<p><a href="https://www.python.org/" target="_blank">Python</a> package</p>
+<p>Home page: <a href="http://biogeme.epfl.ch" target="_blank">http://biogeme.epfl.ch</a></p>
+<p>Submit questions to <a href="https://groups.google.com/d/forum/biogeme" target="_blank">https://groups.google.com/d/forum/biogeme</a></p>
+<p><a href="http://people.epfl.ch/michel.bierlaire">Michel Bierlaire</a>, <a href="http://transp-or.epfl.ch">Transport and Mobility Laboratory</a>, <a href="http://www.epfl.ch">Ecole Polytechnique F&#233;d&#233;rale de Lausanne (EPFL)</a></p>
+<p>This file has automatically been generated on 2026-12-17 12:34:39.953077</p>
+<table>
+<tr class=biostyle><td align=right><strong>Report file</strong>:	</td><td>generalized.html</td></tr>
+<tr class=biostyle><td align=right><strong>Database name</strong>:	</td><td>mdcev_example</td></tr>
+</table>
+
+<h1>Estimation report</h1>
+<table border="0">
+<tr class=biostyle><td align=right ><strong>Number of estimated parameters</strong>: </td> <td>30</td></tr>
+<tr class=biostyle><td align=right ><strong>Number of free parameters</strong>: </td> <td>29</td></tr>
+<tr class=biostyle><td align=right ><strong>Sample size</strong>: </td> <td>4413</td></tr>
+<tr class=biostyle><td align=right ><strong>Excluded observations</strong>: </td> <td>0</td></tr>
+<tr class=biostyle><td align=right ><strong>Init log likelihood</strong>: </td> <td>-21419.64</td></tr>
+<tr class=biostyle><td align=right ><strong>Final log likelihood</strong>: </td> <td>-16963.19</td></tr>
+<tr class=biostyle><td align=right ><strong>Likelihood ratio test for the init. model</strong>: </td> <td>8912.911</td></tr>
+<tr class=biostyle><td align=right ><strong>Rho-square for the init. model</strong>: </td> <td>0.208</td></tr>
+<tr class=biostyle><td align=right ><strong>Rho-square-bar for the init. model</strong>: </td> <td>0.207</td></tr>
+<tr class=biostyle><td align=right ><strong>Akaike Information Criterion</strong>: </td> <td>33986.38</td></tr>
+<tr class=biostyle><td align=right ><strong>Bayesian Information Criterion</strong>: </td> <td>34178.15</td></tr>
+<tr class=biostyle><td align=right ><strong>Final gradient norm</strong>: </td> <td>9.4562E-01</td></tr>
+<tr class=biostyle><td align=right ><strong>Bootstrapping time</strong>: </td> <td>None</td></tr>
+<tr class=biostyle><td align=right ><strong>Relative gradient</strong>: </td> <td>3.080224e-05</td></tr>
+<tr class=biostyle><td align=right ><strong>Cause of termination</strong>: </td> <td>Relative gradient = 3.1e-05 <= 4e-05</td></tr>
+<tr class=biostyle><td align=right ><strong>Number of function evaluations</strong>: </td> <td>433</td></tr>
+<tr class=biostyle><td align=right ><strong>Number of gradient evaluations</strong>: </td> <td>285</td></tr>
+<tr class=biostyle><td align=right ><strong>Number of hessian evaluations</strong>: </td> <td>142</td></tr>
+<tr class=biostyle><td align=right ><strong>Algorithm</strong>: </td> <td>Newton with trust region for simple bound constraints</td></tr>
+<tr class=biostyle><td align=right ><strong>Number of iterations</strong>: </td> <td>148</td></tr>
+<tr class=biostyle><td align=right ><strong>Proportion of Hessian calculation</strong>: </td> <td>142/142 = 100.0%</td></tr>
+<tr class=biostyle><td align=right ><strong>Optimization time</strong>: </td> <td>0:00:03.837111</td></tr>
+</table>
+
+<h1>Estimated parameters</h1>
+<table border="1">
+<tr class=biostyle><th>Id</th><th>Name</th><th>Value</th><th>Robust std err.</th><th>Robust t-stat.</th><th>Robust p-value</th><th></th></tr>
+<tr class=biostyle><td>20</td><td>age_15_40_recreation</td><td>0.0702</td><td>0.0155</td><td>4.53</td><td>5.93e-06</td></tr>
+<tr class=biostyle><td>4</td><td>age_15_40_shopping</td><td>0.0438</td><td>0.0133</td><td>3.29</td><td>0.000988</td></tr>
+<tr class=biostyle><td>24</td><td>age_41_60_personal</td><td>-0.032</td><td>0.0122</td><td>-2.62</td><td>0.00888</td></tr>
+<tr class=biostyle><td>12</td><td>age_41_60_socializing</td><td>-0.0378</td><td>0.0121</td><td>-3.13</td><td>0.00175</td></tr>
+<tr class=biostyle><td>28</td><td>alpha_personal</td><td>0.34</td><td>0.115</td><td>2.96</td><td>0.00307</td></tr>
+<tr class=biostyle><td>22</td><td>alpha_recreation</td><td>0.0001</td><td>0.145</td><td>0.000691</td><td>0.999</td><td>Active bound</td></tr>
+<tr class=biostyle><td>7</td><td>alpha_shopping</td><td>0.615</td><td>0.0771</td><td>7.98</td><td>1.55e-15</td></tr>
+<tr class=biostyle><td>15</td><td>alpha_socializing</td><td>0.791</td><td>0.0402</td><td>19.7</td><td>0</td></tr>
+<tr class=biostyle><td>25</td><td>bachelor_personal</td><td>-0.0264</td><td>0.00958</td><td>-2.75</td><td>0.00589</td></tr>
+<tr class=biostyle><td>13</td><td>bachelor_socializing</td><td>-0.0285</td><td>0.00884</td><td>-3.23</td><td>0.00125</td></tr>
+<tr class=biostyle><td>17</td><td>cte_recreation</td><td>-0.483</td><td>0.0784</td><td>-6.16</td><td>7.05e-10</td></tr>
+<tr class=biostyle><td>1</td><td>cte_shopping</td><td>-0.424</td><td>0.0703</td><td>-6.03</td><td>1.6e-09</td></tr>
+<tr class=biostyle><td>9</td><td>cte_socializing</td><td>-0.288</td><td>0.0477</td><td>-6.04</td><td>1.5e-09</td></tr>
+<tr class=biostyle><td>6</td><td>employed_shopping</td><td>0.0269</td><td>0.0105</td><td>2.55</td><td>0.0106</td></tr>
+<tr class=biostyle><td>29</td><td>gamma_personal</td><td>1.86</td><td>0.177</td><td>10.6</td><td>0</td></tr>
+<tr class=biostyle><td>23</td><td>gamma_recreation</td><td>27.3</td><td>8.59</td><td>3.18</td><td>0.00147</td></tr>
+<tr class=biostyle><td>8</td><td>gamma_shopping</td><td>2.09</td><td>0.348</td><td>5.99</td><td>2.11e-09</td></tr>
+<tr class=biostyle><td>16</td><td>gamma_socializing</td><td>2.86</td><td>0.397</td><td>7.21</td><td>5.46e-13</td></tr>
+<tr class=biostyle><td>19</td><td>male_recreation</td><td>0.128</td><td>0.0225</td><td>5.7</td><td>1.21e-08</td></tr>
+<tr class=biostyle><td>3</td><td>male_shopping</td><td>0.0573</td><td>0.0136</td><td>4.22</td><td>2.41e-05</td></tr>
+<tr class=biostyle><td>11</td><td>male_socializing</td><td>0.0737</td><td>0.014</td><td>5.25</td><td>1.54e-07</td></tr>
+<tr class=biostyle><td>2</td><td>metropolitan_shopping</td><td>0.0359</td><td>0.0143</td><td>2.52</td><td>0.0118</td></tr>
+<tr class=biostyle><td>18</td><td>number_members_recreation</td><td>0.0116</td><td>0.00371</td><td>3.13</td><td>0.00175</td></tr>
+<tr class=biostyle><td>10</td><td>number_members_socializing</td><td>0.00974</td><td>0.00288</td><td>3.39</td><td>0.000704</td></tr>
+<tr class=biostyle><td>0</td><td>scale</td><td>6.61</td><td>1.04</td><td>6.34</td><td>2.32e-10</td></tr>
+<tr class=biostyle><td>21</td><td>spouse_recreation</td><td>-0.0386</td><td>0.0108</td><td>-3.57</td><td>0.000356</td></tr>
+<tr class=biostyle><td>5</td><td>spouse_shopping</td><td>0.0362</td><td>0.0113</td><td>3.21</td><td>0.00134</td></tr>
+<tr class=biostyle><td>27</td><td>sunday_personal</td><td>0.053</td><td>0.0118</td><td>4.49</td><td>7.05e-06</td></tr>
+<tr class=biostyle><td>14</td><td>sunday_socializing</td><td>0.0569</td><td>0.0118</td><td>4.81</td><td>1.5e-06</td></tr>
+<tr class=biostyle><td>26</td><td>white_personal</td><td>-0.0519</td><td>0.0123</td><td>-4.24</td><td>2.27e-05</td></tr>
+</table>
+<h2>Correlation of coefficients</h2>
+<table border="1">
+<tr class=biostyle><th>Coefficient 1</th><th>Coefficient 2</th><th>Robust covariance</th><th>Robust correlation</th><th>Robust t-test</th><th>Robust p-value</th></tr><tr class=biostyle><td>cte_shopping</td><td>scale</td><td>0.0704</td><td>0.961</td><td>-7.21</td><td>5.54e-13</td></tr>
+<tr class=biostyle><td>metropolitan_shopping</td><td>scale</td><td>-0.00629</td><td>-0.424</td><td>-6.27</td><td>3.67e-10</td></tr>
+<tr class=biostyle><td>metropolitan_shopping</td><td>cte_shopping</td><td>-0.000554</td><td>-0.553</td><td>5.82</td><td>5.97e-09</td></tr>
+<tr class=biostyle><td>male_shopping</td><td>scale</td><td>-0.00929</td><td>-0.657</td><td>-6.23</td><td>4.66e-10</td></tr>
+<tr class=biostyle><td>male_shopping</td><td>cte_shopping</td><td>-0.00065</td><td>-0.682</td><td>6.01</td><td>1.9e-09</td></tr>
+<tr class=biostyle><td>male_shopping</td><td>metropolitan_shopping</td><td>5.55e-05</td><td>0.287</td><td>1.29</td><td>0.198</td></tr>
+<tr class=biostyle><td>age_15_40_shopping</td><td>scale</td><td>-0.00747</td><td>-0.538</td><td>-6.25</td><td>4.02e-10</td></tr>
+<tr class=biostyle><td>age_15_40_shopping</td><td>cte_shopping</td><td>-0.000552</td><td>-0.59</td><td>5.93</td><td>2.98e-09</td></tr>
+<tr class=biostyle><td>age_15_40_shopping</td><td>metropolitan_shopping</td><td>3.75e-05</td><td>0.198</td><td>0.455</td><td>0.649</td></tr>
+<tr class=biostyle><td>age_15_40_shopping</td><td>male_shopping</td><td>5.79e-05</td><td>0.321</td><td>-0.859</td><td>0.391</td></tr>
+<tr class=biostyle><td>spouse_shopping</td><td>scale</td><td>-0.00653</td><td>-0.555</td><td>-6.27</td><td>3.71e-10</td></tr>
+<tr class=biostyle><td>spouse_shopping</td><td>cte_shopping</td><td>-0.000483</td><td>-0.608</td><td>5.93</td><td>3.1e-09</td></tr>
+<tr class=biostyle><td>spouse_shopping</td><td>metropolitan_shopping</td><td>4.56e-05</td><td>0.283</td><td>0.023</td><td>0.982</td></tr>
+<tr class=biostyle><td>spouse_shopping</td><td>male_shopping</td><td>5.87e-05</td><td>0.383</td><td>-1.51</td><td>0.131</td></tr>
+<tr class=biostyle><td>spouse_shopping</td><td>age_15_40_shopping</td><td>7e-05</td><td>0.466</td><td>-0.592</td><td>0.554</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>scale</td><td>-0.00433</td><td>-0.394</td><td>-6.29</td><td>3.23e-10</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>cte_shopping</td><td>-0.000306</td><td>-0.413</td><td>5.99</td><td>2.06e-09</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>metropolitan_shopping</td><td>2.31e-05</td><td>0.154</td><td>-0.546</td><td>0.585</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>male_shopping</td><td>2.63e-05</td><td>0.184</td><td>-1.95</td><td>0.0515</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>age_15_40_shopping</td><td>-1.86e-06</td><td>-0.0132</td><td>-0.988</td><td>0.323</td></tr>
+<tr class=biostyle><td>employed_shopping</td><td>spouse_shopping</td><td>1.6e-05</td><td>0.135</td><td>-0.646</td><td>0.518</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>scale</td><td>0.0627</td><td>0.781</td><td>-6.09</td><td>1.11e-09</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>cte_shopping</td><td>0.0041</td><td>0.757</td><td>20.1</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>metropolitan_shopping</td><td>-0.000375</td><td>-0.341</td><td>6.98</td><td>3.06e-12</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>male_shopping</td><td>-0.000516</td><td>-0.494</td><td>6.59</td><td>4.32e-11</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>age_15_40_shopping</td><td>-0.000423</td><td>-0.412</td><td>6.84</td><td>7.66e-12</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>spouse_shopping</td><td>-0.00039</td><td>-0.447</td><td>6.99</td><td>2.67e-12</td></tr>
+<tr class=biostyle><td>alpha_shopping</td><td>employed_shopping</td><td>-0.000259</td><td>-0.318</td><td>7.26</td><td>4.02e-13</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>scale</td><td>0.00215</td><td>0.00592</td><td>-4.12</td><td>3.77e-05</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>cte_shopping</td><td>-0.00017</td><td>-0.00695</td><td>7.06</td><td>1.72e-12</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>metropolitan_shopping</td><td>4.49e-05</td><td>0.00906</td><td>5.88</td><td>4.01e-09</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>male_shopping</td><td>-0.000119</td><td>-0.0253</td><td>5.81</td><td>6.07e-09</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>age_15_40_shopping</td><td>-9.36e-05</td><td>-0.0202</td><td>5.85</td><td>4.78e-09</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>spouse_shopping</td><td>4.89e-05</td><td>0.0124</td><td>5.88</td><td>3.99e-09</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>employed_shopping</td><td>2.1e-05</td><td>0.00572</td><td>5.91</td><td>3.41e-09</td></tr>
+<tr class=biostyle><td>gamma_shopping</td><td>alpha_shopping</td><td>-0.0163</td><td>-0.606</td><td>3.68</td><td>0.000234</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>scale</td><td>0.0474</td><td>0.953</td><td>-6.92</td><td>4.64e-12</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>cte_shopping</td><td>0.0032</td><td>0.956</td><td>4.79</td><td>1.71e-06</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>metropolitan_shopping</td><td>-0.000278</td><td>-0.408</td><td>-5.89</td><td>3.96e-09</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>male_shopping</td><td>-0.000432</td><td>-0.667</td><td>-6</td><td>2.03e-09</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>age_15_40_shopping</td><td>-0.000344</td><td>-0.541</td><td>-5.93</td><td>3.07e-09</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>spouse_shopping</td><td>-0.000291</td><td>-0.54</td><td>-5.94</td><td>2.85e-09</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>employed_shopping</td><td>-0.000185</td><td>-0.367</td><td>-6.01</td><td>1.91e-09</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>alpha_shopping</td><td>0.00276</td><td>0.75</td><td>-17.4</td><td>0</td></tr>
+<tr class=biostyle><td>cte_socializing</td><td>gamma_shopping</td><td>-5.04e-05</td><td>-0.00304</td><td>-6.75</td><td>1.46e-11</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>scale</td><td>-0.00172</td><td>-0.575</td><td>-6.32</td><td>2.63e-10</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>cte_shopping</td><td>-0.000117</td><td>-0.578</td><td>6.03</td><td>1.68e-09</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>metropolitan_shopping</td><td>1.07e-05</td><td>0.262</td><td>-1.9</td><td>0.0579</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>male_shopping</td><td>1.54e-05</td><td>0.395</td><td>-3.74</td><td>0.000183</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>age_15_40_shopping</td><td>1.72e-05</td><td>0.45</td><td>-2.77</td><td>0.00552</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>spouse_shopping</td><td>1.28e-05</td><td>0.393</td><td>-2.52</td><td>0.0117</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>employed_shopping</td><td>4.94e-06</td><td>0.163</td><td>-1.64</td><td>0.101</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>alpha_shopping</td><td>-9.85e-05</td><td>-0.444</td><td>-7.72</td><td>1.15e-14</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>gamma_shopping</td><td>-1.03e-05</td><td>-0.0103</td><td>-5.96</td><td>2.51e-09</td></tr>
+<tr class=biostyle><td>number_members_socializing</td><td>cte_socializing</td><td>-9.32e-05</td><td>-0.68</td><td>6</td><td>2.01e-09</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>scale</td><td>-0.0119</td><td>-0.814</td><td>-6.2</td><td>5.66e-10</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>cte_shopping</td><td>-0.000796</td><td>-0.807</td><td>6.07</td><td>1.3e-09</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>metropolitan_shopping</td><td>6.93e-05</td><td>0.346</td><td>2.34</td><td>0.0194</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>male_shopping</td><td>0.000144</td><td>0.758</td><td>1.71</td><td>0.0878</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>age_15_40_shopping</td><td>7.89e-05</td><td>0.422</td><td>2.03</td><td>0.0424</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>spouse_shopping</td><td>7.23e-05</td><td>0.456</td><td>2.79</td><td>0.00527</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>employed_shopping</td><td>4.94e-05</td><td>0.333</td><td>3.23</td><td>0.00125</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>alpha_shopping</td><td>-0.000696</td><td>-0.643</td><td>-6.24</td><td>4.41e-10</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>gamma_shopping</td><td>3.59e-05</td><td>0.00734</td><td>-5.77</td><td>7.7e-09</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>cte_socializing</td><td>-0.000559</td><td>-0.834</td><td>6.04</td><td>1.52e-09</td></tr>
+<tr class=biostyle><td>male_socializing</td><td>number_members_socializing</td><td>1.94e-05</td><td>0.482</td><td>4.95</td><td>7.26e-07</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>scale</td><td>0.00615</td><td>0.489</td><td>-6.41</td><td>1.45e-10</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>cte_shopping</td><td>0.000435</td><td>0.513</td><td>5.95</td><td>2.69e-09</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>metropolitan_shopping</td><td>-3.08e-05</td><td>-0.179</td><td>-3.64</td><td>0.000277</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>male_shopping</td><td>-5.25e-05</td><td>-0.321</td><td>-4.56</td><td>5.13e-06</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>age_15_40_shopping</td><td>-0.000105</td><td>-0.653</td><td>-3.54</td><td>0.000405</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>spouse_shopping</td><td>-3.52e-05</td><td>-0.258</td><td>-3.99</td><td>6.54e-05</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>employed_shopping</td><td>-2.17e-06</td><td>-0.017</td><td>-4</td><td>6.23e-05</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>alpha_shopping</td><td>0.00034</td><td>0.365</td><td>-8.88</td><td>0</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>gamma_shopping</td><td>0.000116</td><td>0.0276</td><td>-6.1</td><td>1.06e-09</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>cte_socializing</td><td>0.000272</td><td>0.472</td><td>5.78</td><td>7.39e-09</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>number_members_socializing</td><td>-1.26e-05</td><td>-0.363</td><td>-3.55</td><td>0.000385</td></tr>
+<tr class=biostyle><td>age_41_60_socializing</td><td>male_socializing</td><td>-6.61e-05</td><td>-0.39</td><td>-5.11</td><td>3.16e-07</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>scale</td><td>0.00437</td><td>0.475</td><td>-6.39</td><td>1.64e-10</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>cte_shopping</td><td>0.000279</td><td>0.449</td><td>5.92</td><td>3.17e-09</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>metropolitan_shopping</td><td>-1.96e-05</td><td>-0.155</td><td>-3.6</td><td>0.000321</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>male_shopping</td><td>-3.78e-05</td><td>-0.315</td><td>-4.67</td><td>3.03e-06</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>age_15_40_shopping</td><td>-2.65e-05</td><td>-0.225</td><td>-4.12</td><td>3.76e-05</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>spouse_shopping</td><td>-1.66e-05</td><td>-0.166</td><td>-4.19</td><td>2.78e-05</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>employed_shopping</td><td>-1.24e-05</td><td>-0.133</td><td>-3.79</td><td>0.000151</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>alpha_shopping</td><td>0.000265</td><td>0.388</td><td>-8.68</td><td>0</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>gamma_shopping</td><td>-3.12e-05</td><td>-0.0101</td><td>-6.07</td><td>1.3e-09</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>cte_socializing</td><td>0.000175</td><td>0.414</td><td>5.8</td><td>6.5e-09</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>number_members_socializing</td><td>-5.12e-06</td><td>-0.201</td><td>-3.89</td><td>9.94e-05</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>male_socializing</td><td>-4.56e-05</td><td>-0.368</td><td>-5.34</td><td>9.4e-08</td></tr>
+<tr class=biostyle><td>bachelor_socializing</td><td>age_41_60_socializing</td><td>1.76e-05</td><td>0.165</td><td>0.674</td><td>0.5</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>scale</td><td>-0.0096</td><td>-0.779</td><td>-6.23</td><td>4.7e-10</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>cte_shopping</td><td>-0.000599</td><td>-0.722</td><td>6.07</td><td>1.28e-09</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>metropolitan_shopping</td><td>4.96e-05</td><td>0.294</td><td>1.34</td><td>0.179</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>male_shopping</td><td>8.09e-05</td><td>0.505</td><td>-0.033</td><td>0.974</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>age_15_40_shopping</td><td>6.32e-05</td><td>0.402</td><td>0.944</td><td>0.345</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>spouse_shopping</td><td>5.6e-05</td><td>0.42</td><td>1.66</td><td>0.0977</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>employed_shopping</td><td>3.99e-05</td><td>0.32</td><td>2.29</td><td>0.0222</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>alpha_shopping</td><td>-0.000547</td><td>-0.601</td><td>-6.59</td><td>4.42e-11</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>gamma_shopping</td><td>-7.72e-05</td><td>-0.0188</td><td>-5.82</td><td>5.92e-09</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>cte_socializing</td><td>-0.00043</td><td>-0.763</td><td>6.03</td><td>1.63e-09</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>number_members_socializing</td><td>1.47e-05</td><td>0.433</td><td>4.33</td><td>1.51e-05</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>male_socializing</td><td>0.000107</td><td>0.642</td><td>-1.51</td><td>0.13</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>age_41_60_socializing</td><td>-5.03e-05</td><td>-0.352</td><td>4.82</td><td>1.45e-06</td></tr>
+<tr class=biostyle><td>sunday_socializing</td><td>bachelor_socializing</td><td>-3.85e-05</td><td>-0.369</td><td>4.97</td><td>6.63e-07</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>scale</td><td>0.0363</td><td>0.867</td><td>-5.77</td><td>7.85e-09</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>cte_shopping</td><td>0.00235</td><td>0.831</td><td>28.2</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>metropolitan_shopping</td><td>-0.000211</td><td>-0.368</td><td>15.9</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>male_shopping</td><td>-0.000304</td><td>-0.557</td><td>14.9</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>age_15_40_shopping</td><td>-0.000257</td><td>-0.48</td><td>15.5</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>spouse_shopping</td><td>-0.000213</td><td>-0.469</td><td>16.2</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>employed_shopping</td><td>-0.000141</td><td>-0.332</td><td>17</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>alpha_shopping</td><td>0.00204</td><td>0.658</td><td>2.98</td><td>0.00288</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>gamma_shopping</td><td>0.000399</td><td>0.0285</td><td>-3.71</td><td>0.000211</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>cte_socializing</td><td>0.00158</td><td>0.823</td><td>39.8</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>number_members_socializing</td><td>-5.8e-05</td><td>-0.502</td><td>18.7</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>male_socializing</td><td>-0.000385</td><td>-0.681</td><td>14.1</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>age_41_60_socializing</td><td>0.000209</td><td>0.43</td><td>22.6</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>bachelor_socializing</td><td>0.00014</td><td>0.393</td><td>21.8</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_socializing</td><td>sunday_socializing</td><td>-0.000323</td><td>-0.679</td><td>15</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>scale</td><td>-0.0122</td><td>-0.0294</td><td>-3.33</td><td>0.000883</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>cte_shopping</td><td>-0.000712</td><td>-0.0255</td><td>8.12</td><td>4.44e-16</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>metropolitan_shopping</td><td>0.000122</td><td>0.0216</td><td>7.12</td><td>1.05e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>male_shopping</td><td>-1.3e-05</td><td>-0.00241</td><td>7.06</td><td>1.61e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>age_15_40_shopping</td><td>0.000202</td><td>0.0382</td><td>7.11</td><td>1.18e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>spouse_shopping</td><td>2.26e-05</td><td>0.00504</td><td>7.12</td><td>1.08e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>employed_shopping</td><td>-8.67e-06</td><td>-0.00207</td><td>7.14</td><td>9.16e-13</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>alpha_shopping</td><td>-0.000491</td><td>-0.0161</td><td>5.54</td><td>2.99e-08</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>gamma_shopping</td><td>-0.00114</td><td>-0.00825</td><td>1.46</td><td>0.143</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>cte_socializing</td><td>-0.000847</td><td>-0.0448</td><td>7.84</td><td>4.44e-15</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>number_members_socializing</td><td>3.78e-05</td><td>0.0331</td><td>7.19</td><td>6.46e-13</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>male_socializing</td><td>-3.31e-05</td><td>-0.00595</td><td>7.02</td><td>2.19e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>age_41_60_socializing</td><td>-0.000167</td><td>-0.0349</td><td>7.3</td><td>2.93e-13</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>bachelor_socializing</td><td>1.79e-05</td><td>0.00511</td><td>7.28</td><td>3.24e-13</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>sunday_socializing</td><td>8.91e-05</td><td>0.019</td><td>7.07</td><td>1.54e-12</td></tr>
+<tr class=biostyle><td>gamma_socializing</td><td>alpha_socializing</td><td>-0.00784</td><td>-0.491</td><td>4.95</td><td>7.26e-07</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>scale</td><td>0.0798</td><td>0.976</td><td>-7.34</td><td>2.12e-13</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>cte_shopping</td><td>0.00534</td><td>0.969</td><td>-2.94</td><td>0.00323</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>metropolitan_shopping</td><td>-0.000466</td><td>-0.417</td><td>-6.08</td><td>1.17e-09</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>male_shopping</td><td>-0.000707</td><td>-0.665</td><td>-6.14</td><td>8.11e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>age_15_40_shopping</td><td>-0.000595</td><td>-0.57</td><td>-6.08</td><td>1.19e-09</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>spouse_shopping</td><td>-0.00049</td><td>-0.554</td><td>-6.1</td><td>1.06e-09</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>employed_shopping</td><td>-0.000305</td><td>-0.369</td><td>-6.16</td><td>7.4e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>alpha_shopping</td><td>0.00462</td><td>0.764</td><td>-20.5</td><td>0</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>gamma_shopping</td><td>0.000106</td><td>0.00387</td><td>-7.2</td><td>5.87e-13</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>cte_socializing</td><td>0.00364</td><td>0.972</td><td>-5.75</td><td>8.92e-09</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>number_members_socializing</td><td>-0.000137</td><td>-0.608</td><td>-6.15</td><td>7.77e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>male_socializing</td><td>-0.000898</td><td>-0.816</td><td>-6.17</td><td>6.66e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>age_41_60_socializing</td><td>0.000494</td><td>0.522</td><td>-6.12</td><td>9.49e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>bachelor_socializing</td><td>0.000329</td><td>0.474</td><td>-6.1</td><td>1.09e-09</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>sunday_socializing</td><td>-0.000691</td><td>-0.746</td><td>-6.17</td><td>6.89e-10</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>alpha_socializing</td><td>0.00267</td><td>0.846</td><td>-25.8</td><td>0</td></tr>
+<tr class=biostyle><td>cte_recreation</td><td>gamma_socializing</td><td>-0.00089</td><td>-0.0286</td><td>-8.23</td><td>2.22e-16</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>scale</td><td>-0.002</td><td>-0.516</td><td>-6.32</td><td>2.69e-10</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>cte_shopping</td><td>-0.000132</td><td>-0.507</td><td>6.03</td><td>1.63e-09</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>metropolitan_shopping</td><td>1.37e-05</td><td>0.259</td><td>-1.76</td><td>0.0782</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>male_shopping</td><td>1.71e-05</td><td>0.34</td><td>-3.57</td><td>0.000356</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>age_15_40_shopping</td><td>1.26e-05</td><td>0.256</td><td>-2.5</td><td>0.0123</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>spouse_shopping</td><td>1.24e-05</td><td>0.295</td><td>-2.28</td><td>0.0227</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>employed_shopping</td><td>8.2e-06</td><td>0.209</td><td>-1.47</td><td>0.142</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>alpha_shopping</td><td>-0.000115</td><td>-0.402</td><td>-7.67</td><td>1.69e-14</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>gamma_shopping</td><td>-5.55e-06</td><td>-0.00429</td><td>-5.96</td><td>2.59e-09</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>cte_socializing</td><td>-9.64e-05</td><td>-0.544</td><td>6.02</td><td>1.74e-09</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>number_members_socializing</td><td>5.78e-06</td><td>0.541</td><td>0.581</td><td>0.561</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>male_socializing</td><td>2.16e-05</td><td>0.414</td><td>-4.79</td><td>1.66e-06</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>age_41_60_socializing</td><td>-8.14e-06</td><td>-0.182</td><td>3.73</td><td>0.000194</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>bachelor_socializing</td><td>-9.66e-06</td><td>-0.294</td><td>3.81</td><td>0.000141</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>sunday_socializing</td><td>1.78e-05</td><td>0.406</td><td>-4.17</td><td>3.09e-05</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>alpha_socializing</td><td>-6.73e-05</td><td>-0.45</td><td>-18.5</td><td>0</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>gamma_socializing</td><td>3.52e-05</td><td>0.0239</td><td>-7.19</td><td>6.71e-13</td></tr>
+<tr class=biostyle><td>number_members_recreation</td><td>cte_recreation</td><td>-0.000169</td><td>-0.581</td><td>6.14</td><td>8.26e-10</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>scale</td><td>-0.021</td><td>-0.895</td><td>-6.1</td><td>1.07e-09</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>cte_shopping</td><td>-0.00139</td><td>-0.878</td><td>6.09</td><td>1.13e-09</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>metropolitan_shopping</td><td>0.000125</td><td>0.392</td><td>4.31</td><td>1.64e-05</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>male_shopping</td><td>0.000221</td><td>0.724</td><td>4.5</td><td>6.86e-06</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>age_15_40_shopping</td><td>0.000142</td><td>0.475</td><td>4.22</td><td>2.44e-05</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>spouse_shopping</td><td>0.000127</td><td>0.502</td><td>4.72</td><td>2.32e-06</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>employed_shopping</td><td>8.54e-05</td><td>0.36</td><td>4.79</td><td>1.66e-06</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>alpha_shopping</td><td>-0.00121</td><td>-0.698</td><td>-5.17</td><td>2.3e-07</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>gamma_shopping</td><td>-4.21e-05</td><td>-0.00539</td><td>-5.61</td><td>2.04e-08</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>cte_socializing</td><td>-0.000939</td><td>-0.876</td><td>6.1</td><td>1.06e-09</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>number_members_socializing</td><td>3.34e-05</td><td>0.517</td><td>5.6</td><td>2.15e-08</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>male_socializing</td><td>0.00027</td><td>0.858</td><td>4.28</td><td>1.84e-05</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>age_41_60_socializing</td><td>-0.000116</td><td>-0.427</td><td>5.58</td><td>2.38e-08</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>bachelor_socializing</td><td>-8.41e-05</td><td>-0.424</td><td>5.71</td><td>1.12e-08</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>sunday_socializing</td><td>0.000185</td><td>0.697</td><td>4.3</td><td>1.75e-05</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>alpha_socializing</td><td>-0.000694</td><td>-0.769</td><td>-11.2</td><td>0</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>gamma_socializing</td><td>0.00013</td><td>0.0146</td><td>-6.89</td><td>5.76e-12</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>cte_recreation</td><td>-0.00159</td><td>-0.903</td><td>6.17</td><td>7.01e-10</td></tr>
+<tr class=biostyle><td>male_recreation</td><td>number_members_recreation</td><td>3.85e-05</td><td>0.462</td><td>5.54</td><td>3.03e-08</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>scale</td><td>-0.0111</td><td>-0.688</td><td>-6.21</td><td>5.39e-10</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>cte_shopping</td><td>-0.000755</td><td>-0.694</td><td>6.04</td><td>1.52e-09</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>metropolitan_shopping</td><td>5.97e-05</td><td>0.27</td><td>1.91</td><td>0.0566</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>male_shopping</td><td>9.65e-05</td><td>0.459</td><td>0.849</td><td>0.396</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>age_15_40_shopping</td><td>0.000133</td><td>0.644</td><td>2.14</td><td>0.0324</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>spouse_shopping</td><td>7.2e-05</td><td>0.411</td><td>2.27</td><td>0.0232</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>employed_shopping</td><td>2.9e-05</td><td>0.178</td><td>2.52</td><td>0.0116</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>alpha_shopping</td><td>-0.000624</td><td>-0.523</td><td>-6.32</td><td>2.6e-10</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>gamma_shopping</td><td>-0.000154</td><td>-0.0285</td><td>-5.77</td><td>7.7e-09</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>cte_socializing</td><td>-0.000495</td><td>-0.669</td><td>6.06</td><td>1.4e-09</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>number_members_socializing</td><td>1.98e-05</td><td>0.444</td><td>4.18</td><td>2.89e-05</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>male_socializing</td><td>0.000122</td><td>0.561</td><td>-0.252</td><td>0.801</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>age_41_60_socializing</td><td>-0.000124</td><td>-0.663</td><td>4.29</td><td>1.8e-05</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>bachelor_socializing</td><td>-4.02e-05</td><td>-0.293</td><td>4.94</td><td>7.66e-07</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>sunday_socializing</td><td>9.86e-05</td><td>0.539</td><td>0.987</td><td>0.324</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>alpha_socializing</td><td>-0.00037</td><td>-0.593</td><td>-14.1</td><td>0</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>gamma_socializing</td><td>9.8e-05</td><td>0.0159</td><td>-7.04</td><td>1.99e-12</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>cte_recreation</td><td>-0.000872</td><td>-0.718</td><td>6.14</td><td>8.33e-10</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>number_members_recreation</td><td>9.12e-06</td><td>0.158</td><td>3.81</td><td>0.000137</td></tr>
+<tr class=biostyle><td>age_15_40_recreation</td><td>male_recreation</td><td>0.000212</td><td>0.608</td><td>-3.23</td><td>0.00126</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>scale</td><td>0.00585</td><td>0.519</td><td>-6.41</td><td>1.46e-10</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>cte_shopping</td><td>0.000369</td><td>0.486</td><td>5.87</td><td>4.48e-09</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>metropolitan_shopping</td><td>-3.67e-05</td><td>-0.238</td><td>-3.76</td><td>0.000173</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>male_shopping</td><td>-4.69e-05</td><td>-0.319</td><td>-4.83</td><td>1.38e-06</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>age_15_40_shopping</td><td>-3.78e-05</td><td>-0.262</td><td>-4.29</td><td>1.79e-05</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>spouse_shopping</td><td>-1.58e-05</td><td>-0.129</td><td>-4.5</td><td>6.64e-06</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>employed_shopping</td><td>-2.09e-05</td><td>-0.183</td><td>-3.99</td><td>6.62e-05</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>alpha_shopping</td><td>0.00034</td><td>0.407</td><td>-8.91</td><td>0</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>gamma_shopping</td><td>1.02e-05</td><td>0.00271</td><td>-6.1</td><td>1.07e-09</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>cte_socializing</td><td>0.000251</td><td>0.486</td><td>5.74</td><td>9.34e-09</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>number_members_socializing</td><td>-8.97e-06</td><td>-0.288</td><td>-4.04</td><td>5.32e-05</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>male_socializing</td><td>-5.98e-05</td><td>-0.394</td><td>-5.39</td><td>6.97e-08</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>age_41_60_socializing</td><td>3.82e-05</td><td>0.292</td><td>-0.0619</td><td>0.951</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>bachelor_socializing</td><td>3.3e-05</td><td>0.345</td><td>-0.889</td><td>0.374</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>sunday_socializing</td><td>-5.19e-05</td><td>-0.406</td><td>-5.03</td><td>4.95e-07</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>alpha_socializing</td><td>0.000196</td><td>0.45</td><td>-22.6</td><td>0</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>gamma_socializing</td><td>-5.7e-05</td><td>-0.0133</td><td>-7.31</td><td>2.76e-13</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>cte_recreation</td><td>0.000399</td><td>0.47</td><td>6.01</td><td>1.8e-09</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>number_members_recreation</td><td>-1.76e-05</td><td>-0.438</td><td>-3.9</td><td>9.64e-05</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>male_recreation</td><td>-0.000115</td><td>-0.472</td><td>-5.71</td><td>1.12e-08</td></tr>
+<tr class=biostyle><td>spouse_recreation</td><td>age_15_40_recreation</td><td>-3.97e-05</td><td>-0.237</td><td>-5.21</td><td>1.92e-07</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>scale</td><td>-0.15</td><td>-0.996</td><td>-5.57</td><td>2.57e-08</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>cte_shopping</td><td>-0.00972</td><td>-0.956</td><td>1.99</td><td>0.0463</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>metropolitan_shopping</td><td>0.00082</td><td>0.398</td><td>-0.256</td><td>0.798</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>male_shopping</td><td>0.00128</td><td>0.65</td><td>-0.42</td><td>0.675</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>age_15_40_shopping</td><td>0.000996</td><td>0.517</td><td>-0.316</td><td>0.752</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>spouse_shopping</td><td>0.000875</td><td>0.536</td><td>-0.26</td><td>0.795</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>employed_shopping</td><td>0.000661</td><td>0.433</td><td>-0.191</td><td>0.848</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>alpha_shopping</td><td>-0.00874</td><td>-0.784</td><td>-2.92</td><td>0.00349</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>gamma_shopping</td><td>0.000168</td><td>0.00334</td><td>-5.54</td><td>3.07e-08</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>cte_socializing</td><td>-0.00654</td><td>-0.947</td><td>1.51</td><td>0.13</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>number_members_socializing</td><td>0.000233</td><td>0.56</td><td>-0.0674</td><td>0.946</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>male_socializing</td><td>0.00164</td><td>0.807</td><td>-0.551</td><td>0.582</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>age_41_60_socializing</td><td>-0.000846</td><td>-0.484</td><td>0.251</td><td>0.802</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>bachelor_socializing</td><td>-0.000607</td><td>-0.475</td><td>0.192</td><td>0.848</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>sunday_socializing</td><td>0.00128</td><td>0.746</td><td>-0.417</td><td>0.677</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>alpha_socializing</td><td>-0.00503</td><td>-0.865</td><td>-4.38</td><td>1.19e-05</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>gamma_socializing</td><td>0.0017</td><td>0.0296</td><td>-6.84</td><td>7.8e-12</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>cte_recreation</td><td>-0.0111</td><td>-0.976</td><td>2.18</td><td>0.0293</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>number_members_recreation</td><td>0.000279</td><td>0.519</td><td>-0.0807</td><td>0.936</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>male_recreation</td><td>0.00291</td><td>0.896</td><td>-1.02</td><td>0.306</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>age_15_40_recreation</td><td>0.00153</td><td>0.681</td><td>-0.521</td><td>0.603</td></tr>
+<tr class=biostyle><td>alpha_recreation</td><td>spouse_recreation</td><td>-0.000816</td><td>-0.521</td><td>0.257</td><td>0.797</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>scale</td><td>8.82</td><td>0.985</td><td>2.74</td><td>0.00618</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>cte_shopping</td><td>0.571</td><td>0.947</td><td>3.26</td><td>0.00113</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>metropolitan_shopping</td><td>-0.0501</td><td>-0.409</td><td>3.17</td><td>0.0015</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>male_shopping</td><td>-0.0753</td><td>-0.647</td><td>3.17</td><td>0.00152</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>age_15_40_shopping</td><td>-0.0599</td><td>-0.524</td><td>3.17</td><td>0.00151</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>spouse_shopping</td><td>-0.0528</td><td>-0.545</td><td>3.17</td><td>0.0015</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>employed_shopping</td><td>-0.0366</td><td>-0.404</td><td>3.18</td><td>0.00149</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>alpha_shopping</td><td>0.512</td><td>0.774</td><td>3.13</td><td>0.00174</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>gamma_shopping</td><td>-0.00131</td><td>-0.000437</td><td>2.94</td><td>0.00333</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>cte_socializing</td><td>0.385</td><td>0.941</td><td>3.23</td><td>0.00123</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>number_members_socializing</td><td>-0.0138</td><td>-0.56</td><td>3.18</td><td>0.00148</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>male_socializing</td><td>-0.0968</td><td>-0.803</td><td>3.17</td><td>0.00153</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>age_41_60_socializing</td><td>0.0501</td><td>0.483</td><td>3.19</td><td>0.00144</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>bachelor_socializing</td><td>0.0362</td><td>0.477</td><td>3.19</td><td>0.00144</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>sunday_socializing</td><td>-0.0766</td><td>-0.755</td><td>3.17</td><td>0.00152</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>alpha_socializing</td><td>0.288</td><td>0.835</td><td>3.1</td><td>0.00193</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>gamma_socializing</td><td>-0.0431</td><td>-0.0127</td><td>2.84</td><td>0.00447</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>cte_recreation</td><td>0.646</td><td>0.96</td><td>3.27</td><td>0.00109</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>number_members_recreation</td><td>-0.0163</td><td>-0.511</td><td>3.18</td><td>0.00148</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>male_recreation</td><td>-0.17</td><td>-0.883</td><td>3.16</td><td>0.00158</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>age_15_40_recreation</td><td>-0.0908</td><td>-0.682</td><td>3.17</td><td>0.00153</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>spouse_recreation</td><td>0.0481</td><td>0.518</td><td>3.19</td><td>0.00144</td></tr>
+<tr class=biostyle><td>gamma_recreation</td><td>alpha_recreation</td><td>-1.22</td><td>-0.984</td><td>3.13</td><td>0.00175</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>scale</td><td>0.00507</td><td>0.398</td><td>-6.4</td><td>1.57e-10</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>cte_shopping</td><td>0.000375</td><td>0.437</td><td>5.95</td><td>2.65e-09</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>metropolitan_shopping</td><td>-2.5e-05</td><td>-0.143</td><td>-3.38</td><td>0.000719</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>male_shopping</td><td>-4.4e-05</td><td>-0.265</td><td>-4.35</td><td>1.37e-05</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>age_15_40_shopping</td><td>-9.46e-05</td><td>-0.581</td><td>-3.34</td><td>0.000842</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>spouse_shopping</td><td>-2.86e-05</td><td>-0.207</td><td>-3.73</td><td>0.00019</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>employed_shopping</td><td>3.42e-06</td><td>0.0265</td><td>-3.7</td><td>0.000217</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>alpha_shopping</td><td>0.000288</td><td>0.306</td><td>-8.71</td><td>0</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>gamma_shopping</td><td>4.3e-05</td><td>0.0101</td><td>-6.08</td><td>1.2e-09</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>cte_socializing</td><td>0.000242</td><td>0.414</td><td>5.82</td><td>5.98e-09</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>number_members_socializing</td><td>-1.05e-05</td><td>-0.3</td><td>-3.12</td><td>0.0018</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>male_socializing</td><td>-5.39e-05</td><td>-0.314</td><td>-4.96</td><td>7.16e-07</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>age_41_60_socializing</td><td>0.000108</td><td>0.731</td><td>0.651</td><td>0.515</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>bachelor_socializing</td><td>1.74e-05</td><td>0.161</td><td>-0.249</td><td>0.803</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>sunday_socializing</td><td>-4.11e-05</td><td>-0.284</td><td>-4.61</td><td>4.01e-06</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>alpha_socializing</td><td>0.000175</td><td>0.357</td><td>-21.9</td><td>0</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>gamma_socializing</td><td>-0.000141</td><td>-0.0291</td><td>-7.28</td><td>3.24e-13</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>cte_recreation</td><td>0.000428</td><td>0.446</td><td>6.12</td><td>9.42e-10</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>number_members_recreation</td><td>-6.37e-06</td><td>-0.14</td><td>-3.29</td><td>0.00101</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>male_recreation</td><td>-9.42e-05</td><td>-0.343</td><td>-5.51</td><td>3.55e-08</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>age_15_40_recreation</td><td>-0.000113</td><td>-0.594</td><td>-4.12</td><td>3.78e-05</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>spouse_recreation</td><td>3.14e-05</td><td>0.237</td><td>0.465</td><td>0.642</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>alpha_recreation</td><td>-0.000697</td><td>-0.394</td><td>-0.214</td><td>0.83</td></tr>
+<tr class=biostyle><td>age_41_60_personal</td><td>gamma_recreation</td><td>0.0412</td><td>0.393</td><td>-3.19</td><td>0.00144</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>scale</td><td>0.00405</td><td>0.405</td><td>-6.39</td><td>1.69e-10</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>cte_shopping</td><td>0.000278</td><td>0.412</td><td>5.94</td><td>2.78e-09</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>metropolitan_shopping</td><td>-1.86e-05</td><td>-0.136</td><td>-3.42</td><td>0.000635</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>male_shopping</td><td>-3.38e-05</td><td>-0.26</td><td>-4.51</td><td>6.34e-06</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>age_15_40_shopping</td><td>-2.75e-05</td><td>-0.216</td><td>-3.9</td><td>9.57e-05</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>spouse_shopping</td><td>-1.46e-05</td><td>-0.135</td><td>-3.97</td><td>7.15e-05</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>employed_shopping</td><td>-1.08e-05</td><td>-0.107</td><td>-3.56</td><td>0.000375</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>alpha_shopping</td><td>0.000246</td><td>0.333</td><td>-8.62</td><td>0</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>gamma_shopping</td><td>-5.73e-05</td><td>-0.0172</td><td>-6.06</td><td>1.36e-09</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>cte_socializing</td><td>0.000193</td><td>0.423</td><td>5.89</td><td>3.97e-09</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>number_members_socializing</td><td>-6.64e-06</td><td>-0.241</td><td>-3.39</td><td>0.000691</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>male_socializing</td><td>-4.27e-05</td><td>-0.317</td><td>-5.17</td><td>2.32e-07</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>age_41_60_socializing</td><td>2.03e-05</td><td>0.175</td><td>0.812</td><td>0.417</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>bachelor_socializing</td><td>4.92e-05</td><td>0.581</td><td>0.252</td><td>0.801</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>sunday_socializing</td><td>-3.61e-05</td><td>-0.318</td><td>-4.78</td><td>1.78e-06</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>alpha_socializing</td><td>0.000139</td><td>0.36</td><td>-21.6</td><td>0</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>gamma_socializing</td><td>-0.000149</td><td>-0.0391</td><td>-7.27</td><td>3.57e-13</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>cte_recreation</td><td>0.000328</td><td>0.436</td><td>6.12</td><td>9.63e-10</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>number_members_recreation</td><td>-1.08e-05</td><td>-0.303</td><td>-3.37</td><td>0.000749</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>male_recreation</td><td>-7.66e-05</td><td>-0.356</td><td>-5.64</td><td>1.71e-08</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>age_15_40_recreation</td><td>-3.51e-05</td><td>-0.236</td><td>-4.82</td><td>1.46e-06</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>spouse_recreation</td><td>2.9e-05</td><td>0.279</td><td>0.996</td><td>0.319</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>alpha_recreation</td><td>-0.000556</td><td>-0.401</td><td>-0.178</td><td>0.859</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>gamma_recreation</td><td>0.0328</td><td>0.399</td><td>-3.19</td><td>0.00145</td></tr>
+<tr class=biostyle><td>bachelor_personal</td><td>age_41_60_personal</td><td>9.75e-06</td><td>0.0832</td><td>0.376</td><td>0.707</td></tr>
+<tr class=biostyle><td>white_personal</td><td>scale</td><td>0.00862</td><td>0.675</td><td>-6.44</td><td>1.2e-10</td></tr>
+<tr class=biostyle><td>white_personal</td><td>cte_shopping</td><td>0.000628</td><td>0.73</td><td>6.01</td><td>1.85e-09</td></tr>
+<tr class=biostyle><td>white_personal</td><td>metropolitan_shopping</td><td>-5.11e-05</td><td>-0.292</td><td>-4.11</td><td>3.88e-05</td></tr>
+<tr class=biostyle><td>white_personal</td><td>male_shopping</td><td>-7.15e-05</td><td>-0.43</td><td>-5</td><td>5.74e-07</td></tr>
+<tr class=biostyle><td>white_personal</td><td>age_15_40_shopping</td><td>-6.6e-05</td><td>-0.405</td><td>-4.47</td><td>7.9e-06</td></tr>
+<tr class=biostyle><td>white_personal</td><td>spouse_shopping</td><td>-5.13e-05</td><td>-0.371</td><td>-4.52</td><td>6.19e-06</td></tr>
+<tr class=biostyle><td>white_personal</td><td>employed_shopping</td><td>-3.34e-05</td><td>-0.258</td><td>-4.35</td><td>1.34e-05</td></tr>
+<tr class=biostyle><td>white_personal</td><td>alpha_shopping</td><td>0.000501</td><td>0.53</td><td>-9.35</td><td>0</td></tr>
+<tr class=biostyle><td>white_personal</td><td>gamma_shopping</td><td>1.55e-06</td><td>0.000363</td><td>-6.13</td><td>8.52e-10</td></tr>
+<tr class=biostyle><td>white_personal</td><td>cte_socializing</td><td>0.000442</td><td>0.757</td><td>6.02</td><td>1.72e-09</td></tr>
+<tr class=biostyle><td>white_personal</td><td>number_members_socializing</td><td>-1.43e-05</td><td>-0.407</td><td>-4.51</td><td>6.55e-06</td></tr>
+<tr class=biostyle><td>white_personal</td><td>male_socializing</td><td>-9.37e-05</td><td>-0.544</td><td>-5.43</td><td>5.59e-08</td></tr>
+<tr class=biostyle><td>white_personal</td><td>age_41_60_socializing</td><td>5.27e-05</td><td>0.356</td><td>-1.02</td><td>0.306</td></tr>
+<tr class=biostyle><td>white_personal</td><td>bachelor_socializing</td><td>3.33e-05</td><td>0.307</td><td>-1.84</td><td>0.0658</td></tr>
+<tr class=biostyle><td>white_personal</td><td>sunday_socializing</td><td>-7.42e-05</td><td>-0.512</td><td>-5.2</td><td>2.03e-07</td></tr>
+<tr class=biostyle><td>white_personal</td><td>alpha_socializing</td><td>0.000287</td><td>0.582</td><td>-24.4</td><td>0</td></tr>
+<tr class=biostyle><td>white_personal</td><td>gamma_socializing</td><td>-1.08e-05</td><td>-0.00223</td><td>-7.34</td><td>2.13e-13</td></tr>
+<tr class=biostyle><td>white_personal</td><td>cte_recreation</td><td>0.000705</td><td>0.733</td><td>6.17</td><td>6.81e-10</td></tr>
+<tr class=biostyle><td>white_personal</td><td>number_members_recreation</td><td>-1.69e-05</td><td>-0.371</td><td>-4.52</td><td>6.22e-06</td></tr>
+<tr class=biostyle><td>white_personal</td><td>male_recreation</td><td>-0.000167</td><td>-0.605</td><td>-5.72</td><td>1.04e-08</td></tr>
+<tr class=biostyle><td>white_personal</td><td>age_15_40_recreation</td><td>-9.36e-05</td><td>-0.493</td><td>-5.08</td><td>3.76e-07</td></tr>
+<tr class=biostyle><td>white_personal</td><td>spouse_recreation</td><td>4.85e-05</td><td>0.366</td><td>-1.02</td><td>0.308</td></tr>
+<tr class=biostyle><td>white_personal</td><td>alpha_recreation</td><td>-0.00119</td><td>-0.673</td><td>-0.34</td><td>0.734</td></tr>
+<tr class=biostyle><td>white_personal</td><td>gamma_recreation</td><td>0.0699</td><td>0.665</td><td>-3.19</td><td>0.00142</td></tr>
+<tr class=biostyle><td>white_personal</td><td>age_41_60_personal</td><td>4.54e-05</td><td>0.303</td><td>-1.38</td><td>0.168</td></tr>
+<tr class=biostyle><td>white_personal</td><td>bachelor_personal</td><td>3.63e-05</td><td>0.309</td><td>-1.96</td><td>0.0498</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>scale</td><td>-0.00868</td><td>-0.705</td><td>-6.24</td><td>4.44e-10</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>cte_shopping</td><td>-0.000529</td><td>-0.638</td><td>6.09</td><td>1.13e-09</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>metropolitan_shopping</td><td>4.53e-05</td><td>0.269</td><td>1.08</td><td>0.28</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>male_shopping</td><td>7.56e-05</td><td>0.472</td><td>-0.325</td><td>0.745</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>age_15_40_shopping</td><td>5.95e-05</td><td>0.379</td><td>0.654</td><td>0.513</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>spouse_shopping</td><td>5.16e-05</td><td>0.387</td><td>1.31</td><td>0.189</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>employed_shopping</td><td>3.55e-05</td><td>0.285</td><td>1.95</td><td>0.0517</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>alpha_shopping</td><td>-0.0005</td><td>-0.55</td><td>-6.68</td><td>2.41e-11</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>gamma_shopping</td><td>-1.21e-05</td><td>-0.00294</td><td>-5.83</td><td>5.44e-09</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>cte_socializing</td><td>-0.000365</td><td>-0.649</td><td>6.09</td><td>1.15e-09</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>number_members_socializing</td><td>1.42e-05</td><td>0.42</td><td>3.97</td><td>7.32e-05</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>male_socializing</td><td>9.71e-05</td><td>0.586</td><td>-1.73</td><td>0.083</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>age_41_60_socializing</td><td>-4.65e-05</td><td>-0.327</td><td>4.67</td><td>3.01e-06</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>bachelor_socializing</td><td>-3.52e-05</td><td>-0.337</td><td>4.81</td><td>1.53e-06</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>sunday_socializing</td><td>0.000107</td><td>0.767</td><td>-0.476</td><td>0.634</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>alpha_socializing</td><td>-0.000285</td><td>-0.601</td><td>-15.3</td><td>0</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>gamma_socializing</td><td>-6.42e-06</td><td>-0.00137</td><td>-7.08</td><td>1.48e-12</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>cte_recreation</td><td>-0.00061</td><td>-0.659</td><td>6.19</td><td>5.98e-10</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>number_members_recreation</td><td>1.63e-05</td><td>0.371</td><td>3.77</td><td>0.000164</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>male_recreation</td><td>0.000168</td><td>0.636</td><td>-4.28</td><td>1.87e-05</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>age_15_40_recreation</td><td>8.99e-05</td><td>0.492</td><td>-1.22</td><td>0.224</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>spouse_recreation</td><td>-4.84e-05</td><td>-0.379</td><td>4.88</td><td>1.07e-06</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>alpha_recreation</td><td>0.00114</td><td>0.667</td><td>0.386</td><td>0.699</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>gamma_recreation</td><td>-0.069</td><td>-0.681</td><td>-3.17</td><td>0.00152</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>age_41_60_personal</td><td>-3.8e-05</td><td>-0.263</td><td>4.45</td><td>8.56e-06</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>bachelor_personal</td><td>-3.14e-05</td><td>-0.277</td><td>4.63</td><td>3.62e-06</td></tr>
+<tr class=biostyle><td>sunday_personal</td><td>white_personal</td><td>-7.21e-05</td><td>-0.499</td><td>5.04</td><td>4.69e-07</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>scale</td><td>0.109</td><td>0.915</td><td>-6.68</td><td>2.41e-11</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>cte_shopping</td><td>0.00707</td><td>0.876</td><td>12.1</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>metropolitan_shopping</td><td>-0.000644</td><td>-0.394</td><td>2.51</td><td>0.0121</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>male_shopping</td><td>-0.000983</td><td>-0.632</td><td>2.28</td><td>0.0225</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>age_15_40_shopping</td><td>-0.000759</td><td>-0.497</td><td>2.43</td><td>0.0152</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>spouse_shopping</td><td>-0.000659</td><td>-0.509</td><td>2.51</td><td>0.0121</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>employed_shopping</td><td>-0.000422</td><td>-0.349</td><td>2.63</td><td>0.0085</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>alpha_shopping</td><td>0.00637</td><td>0.72</td><td>-3.45</td><td>0.000551</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>gamma_shopping</td><td>-0.000397</td><td>-0.00995</td><td>-4.75</td><td>2.05e-06</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>cte_socializing</td><td>0.00476</td><td>0.87</td><td>8.16</td><td>4.44e-16</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>number_members_socializing</td><td>-0.000182</td><td>-0.551</td><td>2.84</td><td>0.00457</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>male_socializing</td><td>-0.00124</td><td>-0.772</td><td>2.11</td><td>0.0346</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>age_41_60_socializing</td><td>0.000626</td><td>0.452</td><td>3.44</td><td>0.000588</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>bachelor_socializing</td><td>0.000434</td><td>0.428</td><td>3.31</td><td>0.000934</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>sunday_socializing</td><td>-0.00095</td><td>-0.701</td><td>2.29</td><td>0.0218</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>alpha_socializing</td><td>0.00361</td><td>0.783</td><td>-5.19</td><td>2.06e-07</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>gamma_socializing</td><td>-0.00081</td><td>-0.0178</td><td>-6.08</td><td>1.22e-09</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>cte_recreation</td><td>0.00804</td><td>0.894</td><td>14.5</td><td>0</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>number_members_recreation</td><td>-0.000211</td><td>-0.494</td><td>2.81</td><td>0.00491</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>male_recreation</td><td>-0.00216</td><td>-0.839</td><td>1.58</td><td>0.115</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>age_15_40_recreation</td><td>-0.00111</td><td>-0.624</td><td>2.16</td><td>0.0311</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>spouse_recreation</td><td>0.000591</td><td>0.476</td><td>3.44</td><td>0.000584</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>alpha_recreation</td><td>-0.0149</td><td>-0.898</td><td>1.34</td><td>0.179</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>gamma_recreation</td><td>0.88</td><td>0.893</td><td>-3.18</td><td>0.00148</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>age_41_60_personal</td><td>0.000512</td><td>0.365</td><td>3.35</td><td>0.000801</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>bachelor_personal</td><td>0.000403</td><td>0.366</td><td>3.28</td><td>0.00104</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>white_personal</td><td>0.000887</td><td>0.631</td><td>3.65</td><td>0.000267</td></tr>
+<tr class=biostyle><td>alpha_personal</td><td>sunday_personal</td><td>-0.000895</td><td>-0.661</td><td>2.33</td><td>0.0196</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>scale</td><td>-0.00197</td><td>-0.0107</td><td>-4.48</td><td>7.54e-06</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>cte_shopping</td><td>0.000219</td><td>0.0177</td><td>12.1</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>metropolitan_shopping</td><td>5.19e-05</td><td>0.0206</td><td>10.3</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>male_shopping</td><td>0.000119</td><td>0.0498</td><td>10.2</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>age_15_40_shopping</td><td>2.59e-05</td><td>0.011</td><td>10.3</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>spouse_shopping</td><td>1.48e-05</td><td>0.00743</td><td>10.3</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>employed_shopping</td><td>-4.81e-05</td><td>-0.0258</td><td>10.4</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>alpha_shopping</td><td>-0.00025</td><td>-0.0184</td><td>6.44</td><td>1.19e-10</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>gamma_shopping</td><td>0.00192</td><td>0.0312</td><td>-0.574</td><td>0.566</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>cte_socializing</td><td>0.000239</td><td>0.0284</td><td>11.9</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>number_members_socializing</td><td>2.69e-05</td><td>0.053</td><td>10.5</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>male_socializing</td><td>0.000121</td><td>0.0488</td><td>10.1</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>age_41_60_socializing</td><td>-2.28e-05</td><td>-0.0107</td><td>10.7</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>bachelor_socializing</td><td>9.38e-06</td><td>0.00601</td><td>10.7</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>sunday_socializing</td><td>-5.27e-05</td><td>-0.0253</td><td>10.2</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>alpha_socializing</td><td>5.09e-05</td><td>0.00716</td><td>5.94</td><td>2.91e-09</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>gamma_socializing</td><td>-0.000635</td><td>-0.00906</td><td>-2.29</td><td>0.0221</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>cte_recreation</td><td>0.000131</td><td>0.00949</td><td>12.2</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>number_members_recreation</td><td>3.64e-05</td><td>0.0555</td><td>10.5</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>male_recreation</td><td>0.000148</td><td>0.0372</td><td>9.8</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>age_15_40_recreation</td><td>-3.56e-05</td><td>-0.013</td><td>10.1</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>spouse_recreation</td><td>-1.8e-05</td><td>-0.00943</td><td>10.8</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>alpha_recreation</td><td>-0.000542</td><td>-0.0212</td><td>8.08</td><td>6.66e-16</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>gamma_recreation</td><td>0.0147</td><td>0.00968</td><td>-2.96</td><td>0.00304</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>age_41_60_personal</td><td>-1.14e-05</td><td>-0.00527</td><td>10.7</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>bachelor_personal</td><td>-4.69e-06</td><td>-0.00277</td><td>10.7</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>white_personal</td><td>-7.06e-05</td><td>-0.0326</td><td>10.8</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>sunday_personal</td><td>4.91e-05</td><td>0.0236</td><td>10.3</td><td>0</td></tr>
+<tr class=biostyle><td>gamma_personal</td><td>alpha_personal</td><td>-0.00805</td><td>-0.398</td><td>6.2</td><td>5.59e-10</td></tr>
+</table>
+<p>Smallest eigenvalue: 0.00485598</p>
+<p>Largest eigenvalue: 1.2446e+06</p>
+<p>Condition number: 2.56302e+08</p>
+
+</body>
+</html>

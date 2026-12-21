@@ -44,6 +44,14 @@ class FakeEstimationResults:
     def get_default_variance_covariance_matrix(self):
         return EstimateVarianceCovariance.ROBUST
 
+    def select_variance_covariance_type(self, variance_covariance_type=None):
+        if variance_covariance_type in (
+            None,
+            EstimateVarianceCovariance.BOOTSTRAP,
+        ):
+            return self.get_default_variance_covariance_matrix()
+        return variance_covariance_type
+
     def get_general_statistics(self):
         return {
             'Number of estimated parameters': 3,

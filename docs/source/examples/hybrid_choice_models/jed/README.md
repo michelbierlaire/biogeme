@@ -1,4 +1,4 @@
-# Running H04 on EPFL Jed
+# Running H03 on EPFL Jed
 
 These files run H04 from a pinned Biogeme checkout and keep results on shared
 storage. Re-submitting the same Git commit and profile uses the same YAML file:
@@ -41,7 +41,7 @@ your allocation requires an explicit account, add
 
 ```bash
 cd /home/bierlair/github/biogeme
-sbatch docs/source/examples/hybrid_choice_models/plot_h04_mode_lv_gauss_simult_preflight.run
+sbatch docs/source/examples/hybrid_choice_models/plot_h03_mode_lv_gauss_simult_preflight.run
 ```
 
 The preflight uses 1,000 draws and three optimization iterations. It validates
@@ -54,7 +54,7 @@ Academic users must copy the `.run` file and change both `--partition` and
 `--qos` to `academic` before submitting it.
 
 Inspect the job with `squeue --me`, its log under
-`/scratch/$USER/biogeme-h04/COMMIT/preflight/logs`, and the completed accounting
+`/scratch/$USER/biogeme-h03/COMMIT/preflight/logs`, and the completed accounting
 record with `Sjob JOB_ID` or `sacct -j JOB_ID`.
 
 ## 3. Submit the full run
@@ -63,7 +63,7 @@ After the preflight succeeds:
 
 ```bash
 cd /home/bierlair/github/biogeme
-sbatch docs/source/examples/hybrid_choice_models/plot_h04_mode_lv_gauss_simult.run
+sbatch docs/source/examples/hybrid_choice_models/plot_h03_mode_lv_gauss_simult.run
 ```
 
 The full profile requests 18 CPU cores, 7,000 MB per core, and 48 hours. This
@@ -72,8 +72,8 @@ elapsed time, peak memory, and CPU efficiency afterward, then revise the
 corresponding `#SBATCH` directives using the measured values.
 
 By default, persistent files live below
-`/scratch/$USER/biogeme-h04/GIT_COMMIT/{preflight,full}`. Set
-`BIOGEME_H04_RUN_BASE` before submission to use another shared filesystem.
+`/scratch/$USER/biogeme-h03/GIT_COMMIT/{preflight,full}`. Set
+`BIOGEME_H03_RUN_ROOT` before submission to use another shared filesystem.
 Never put the result directory only in node-local temporary storage.
 
 ## Restart and result semantics

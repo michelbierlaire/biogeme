@@ -1,6 +1,8 @@
+import copy
 import unittest
 from datetime import timedelta
 
+import numpy as np
 import pandas as pd
 
 from biogeme.results_processing import (
@@ -94,6 +96,72 @@ class TestPandasGeneration(unittest.TestCase):
         self.assertEqual(df.iloc[0]['Name'], 'beta1')
         self.assertEqual(df.iloc[0]['Value'], 1.2)
         self.assertIn('beta2', set(df['Name']))
+
+    def test_get_pandas_estimated_parameters_with_murphy_topel(self):
+        self.estimation_results.raw_estimation_results.murphy_topel = [
+            [4.0, 1.0],
+            [1.0, 9.0],
+        ]
+
+        result = get_pandas_estimated_parameters(
+            estimation_results=self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+
+        frame = result['Estimated parameters']
+        self.assertIn('Murphy-Topel std err.', frame.columns)
+        self.assertIn('Murphy-Topel t-stat.', frame.columns)
+        self.assertIn('Murphy-Topel p-value', frame.columns)
+        self.assertAlmostEqual(frame.iloc[0]['Murphy-Topel std err.'], 2.0)
+        self.assertAlmostEqual(frame.iloc[1]['Murphy-Topel std err.'], 3.0)
+        self.assertAlmostEqual(frame.iloc[0]['Murphy-Topel t-stat.'], 0.6)
+
+    def test_get_pandas_estimated_parameters_with_only_murphy_topel(self):
+        raw_results = copy.deepcopy(self.estimation_results.raw_estimation_results)
+        raw_results.gradient = None
+        raw_results.hessian = None
+        raw_results.bhhh = None
+        raw_results.gradient_bhhh_complete = False
+        raw_results.hessian_complete = False
+        raw_results.bootstrap = []
+        raw_results.bootstrap_time = None
+        raw_results.bootstrap_complete = False
+        raw_results.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+        results = EstimationResults(raw_results)
+
+        frame = get_pandas_estimated_parameters(results)['Estimated parameters']
+
+        self.assertIn('Murphy-Topel std err.', frame.columns)
+        self.assertAlmostEqual(frame.iloc[0]['Murphy-Topel std err.'], 2.0)
+        self.assertAlmostEqual(frame.iloc[1]['Murphy-Topel std err.'], 3.0)
+
+    def test_bootstrap_request_falls_back_to_available_default(self):
+        self.estimation_results.raw_estimation_results.bootstrap_complete = False
+
+        result = get_pandas_estimated_parameters(
+            estimation_results=self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        frame = result['Estimated parameters']
+        self.assertIn('Robust std err.', frame.columns)
+        self.assertNotIn('Bootstrap std err.', frame.columns)
+
+    def test_quick_estimate_style_results_report_nan_statistics(self):
+        raw_results = copy.deepcopy(self.estimation_results.raw_estimation_results)
+        raw_results.gradient = []
+        raw_results.hessian = [[]]
+        raw_results.bhhh = [[]]
+        raw_results.bootstrap = []
+        raw_results.bootstrap_time = None
+        results = EstimationResults(raw_results)
+
+        frame = get_pandas_estimated_parameters(results)['Estimated parameters']
+
+        self.assertIn('BHHH std err.', frame.columns)
+        self.assertTrue(np.isnan(frame['BHHH std err.']).all())
+        self.assertTrue(np.isnan(frame['BHHH t-stat.']).all())
+        self.assertTrue(np.isnan(frame['BHHH p-value']).all())
 
     def test_get_pandas_estimated_parameters_by_group(self):
         result = get_pandas_estimated_parameters(

@@ -8,6 +8,9 @@ Example of a discrete mixture of logit models, also called latent
  :ref:`plot_b15a_panel_discrete`, we integrate before the discrete
  mixture to show that it is equivalent.
 
+Finite-difference Hessians are used to report robust sandwich standard errors
+without evaluating an analytical Hessian.
+
 Michel Bierlaire, EPFL
 Sat Jun 21 2025, 17:22:38
 
@@ -43,6 +46,7 @@ from biogeme.expressions import (
 )
 from biogeme.models import logit
 from biogeme.results_processing import (
+    EstimateVarianceCovariance,
     EstimationResults,
     get_pandas_estimated_parameters,
 )
@@ -187,27 +191,31 @@ choice_probability = (
 log_probability = log(choice_probability)
 
 # %%
-# The model is complex, and there are numerical issues when calculating the second derivatives. Therefore,
-# we instruct Biogeme not to evaluate the second derivatives. As a consequence, the statistics reported after
-# estimation are based on the BHHH matrix instead of the Rao-Cramer bound.
+# The model is complex. We approximate the Hessian by finite differences of
+# the analytical gradient, which provides robust sandwich standard errors
+# without evaluating an analytical Hessian.
 the_biogeme = BIOGEME(
     database,
     log_probability,
     number_of_draws=5_000,
     seed=1223,
-    calculating_second_derivatives='never',
+    calculating_second_derivatives='finite_differences',
     group_of_parameters=PARAMETER_GROUPS,
 )
 the_biogeme.model_name = 'b15b_panel_discrete'
 
 # %%
 # Estimate the parameters.
+yaml_file_name = f'saved_results/{the_biogeme.model_name}.yaml'
 try:
-    results = EstimationResults.from_yaml_file(
-        filename=f'saved_results/{the_biogeme.model_name}.yaml'
-    )
+    results = EstimationResults.from_yaml_file(filename=yaml_file_name)
 except FileNotFoundError:
-    results = the_biogeme.estimate()
+    results = the_biogeme.estimate(yaml_file_name=yaml_file_name)
+else:
+    # Older checkpoints without a Hessian provide only BHHH inference.
+    # Re-estimate them so the report uses the robust sandwich.
+    if not results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST):
+        results = the_biogeme.estimate(yaml_file_name=yaml_file_name)
 
 # %%
 print(results.short_summary())

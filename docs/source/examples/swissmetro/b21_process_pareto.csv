@@ -1,0 +1,34 @@
+,Model_000000,Model_000001,Model_000002,Model_000003,Model_000004,Model_000005,Model_000006,Model_000007
+Number of estimated parameters,9,4,8,10,6,13,5,7
+Sample size,6768,6768,6768,6768,6768,6768,6768,6768
+Final log likelihood,-6118.679,-5432.297,-5010.262,-9296.688,-5398.543,-4862.365,-5430.191,-5391.536
+Akaike Information Criterion,12255.36,10872.59,10036.52,18613.38,10809.09,9750.73,10870.38,10797.07
+Bayesian Information Criterion,12316.74,10899.87,10091.08,18681.58,10850.01,9839.389,10904.48,10844.81
+asc_train_ref (t-test),-1.55  (-6.46),,0.0291  (0.335),-2.3  (-2.41),-0.741  (-7.99),-0.261  (-2.82),,0  (0)
+asc_train_diff_male (t-test),-0.5  (-2.66),,-1.34  (-16.9),-1.81  (-0.845),,-1.12  (-12.9),,
+asc_train_diff_GA (t-test),2.08  (12),,1.93  (21.6),0.64  (0.405),2.87  (28.6),1.99  (21.1),,0  (0)
+b_time (t-test),-2.18  (-9.94),-1.67  (-14.5),-1.72  (-20.3),-3.29  (-10.5),-2.7  (-21.2),-1.71  (-21.3),-1.7  (-9.9),-1.67  (-23)
+lambda_time (t-test),0.57  (8.55),,,1.65  (19.1),,0.329  (4.5),1  (6.16),0.51  (5.71)
+b_cost (t-test),-0.57  (-6.8),-1.1  (-15),-1.65  (-16.9),,-0.853  (-10.7),,-1.06  (-14.9),-1.08  (-14.3)
+asc_car_ref (t-test),-0.565  (-4.96),,-0.642  (-5.5),-0.142  (-1.2),-0.282  (-4.6),-0.453  (-4.4),,0  (0)
+asc_car_diff_male (t-test),-0.5  (-4.17),,0.757  (6.19),-0.0348  (-0.272),,0.449  (4.17),,
+asc_car_diff_GA (t-test),-0.307  (-1.31),,-0.678  (-2.31),-0.334  (-0.512),-1.1  (-1.81),-0.371  (-1.84),,0  (0)
+asc_train (t-test),,0  (0),,,,,0  (0),
+asc_car (t-test),,0  (0),,,,,0  (0),
+b_cost_ref (t-test),,,,-1.29  (-8.93),,-1.58  (-5.84),,
+b_cost_diff_GA (t-test),,,,-0.235  (-0.203),,,,
+b_cost_diff_inc-under50 (t-test),,,,,,-0.588  (-1.08),,
+b_cost_diff_inc-50-100 (t-test),,,,,,0.215  (0.69),,
+b_cost_diff_inc-100+ (t-test),,,,,,0.629  (2.29),,
+b_cost_diff_inc-unknown (t-test),,,,,,0.817  (2.56),,
+
+
+
+Model_000000,asc:MALE-GA;b_cost:no_seg;train_tt:boxcox
+Model_000001,asc:no_seg;b_cost:no_seg;train_tt:linear
+Model_000002,asc:MALE-GA;b_cost:no_seg;train_tt:log
+Model_000003,asc:MALE-GA;b_cost:GA;train_tt:boxcox
+Model_000004,asc:GA;b_cost:no_seg;train_tt:log
+Model_000005,asc:MALE-GA;b_cost:INCOME;train_tt:boxcox
+Model_000006,asc:no_seg;b_cost:no_seg;train_tt:boxcox
+Model_000007,asc:GA;b_cost:no_seg;train_tt:boxcox

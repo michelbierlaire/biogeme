@@ -25,10 +25,11 @@ The same specification is resolved under several build contexts:
 
 - maximum likelihood and Bayesian estimation modes,
 - log/exp and lower-bound parameterizations for positive parameters,
-- automatic normalization and an explicit normalization plan.
+- an empty normalization plan and an explicit illustrative plan.
 
 Only specification files and reports are generated. No estimation algorithm is
-run in this example.
+run in this example. An empty plan does not perform automatic normalization and
+is not an estimation-ready identification scheme.
 
 Michel Bierlaire
 Sat Jun 06 2026, 15:20:15
@@ -94,7 +95,9 @@ measurement_configuration = MeasurementConfiguration(
 # =============================================================================
 # Normalization plans used when resolving the specifications
 # =============================================================================
-# Plan A: empty plan. The resolver determines the required normalizations.
+# Plan A: empty plan. No explicit normalization fixings are supplied. The
+# resolver leaves the corresponding parameters free and reports any missing
+# reference-indicator warnings; it does not choose an identification scheme.
 plan_empty = NormalizationPlan()
 
 # Plan B: explicit plan. These fixings illustrate how expert-specified
@@ -252,7 +255,7 @@ def summarize_case(
 # We generate files for 8 cases:
 #   modes: maximum likelihood vs Bayesian,
 #   positivity: log/exp vs lower-bound parameterization,
-#   normalization plan: automatic vs explicit.
+#   normalization plan: empty vs explicit illustrative.
 #
 # Some combinations are not intended as recommended estimation settings. They
 # are included to exercise the specification resolver and code generators.

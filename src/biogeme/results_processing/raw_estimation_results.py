@@ -35,8 +35,15 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class RawEstimationResults:
-    """Data class containing the unprocessed estimation results. Must be simple and contain no method, in order to
-    serialize it easily."""
+    """Data class containing the unprocessed estimation results.
+
+    The object must remain simple and contain no method so that it can be
+    serialized easily. Optional provenance fields identify the second-derivative
+    method used during estimation, the covariance estimator selected for
+    reporting, the random seed, sequential-estimation provenance, and the
+    Murphy--Topel covariance decomposition. They default to ``None`` when
+    loading files written before these fields were introduced.
+    """
 
     model_name: str
     user_notes: str
@@ -69,6 +76,15 @@ class RawEstimationResults:
     analytical_hessian_mode: str | None = None
     hessian_parameter_block_size: int | None = None
     hessian_observation_batch_size: int | None = None
+    murphy_topel: list[list[float]] | None = None
+    murphy_topel_metadata: dict[str, Any] | None = None
+    second_derivatives_mode: str | None = None
+    variance_covariance_type: str | None = None
+    murphy_topel_naive_covariance: list[list[float]] | None = None
+    murphy_topel_first_stage_correction: list[list[float]] | None = None
+    murphy_topel_cross_term_correction: list[list[float]] | None = None
+    seed: int | None = None
+    sequential_metadata: dict[str, Any] | None = None
 
 
 # Register the custom handlers with PyYAML
@@ -181,4 +197,17 @@ def deserialize_from_yaml(filename: str) -> RawEstimationResults:
         analytical_hessian_mode=data.get('analytical_hessian_mode'),
         hessian_parameter_block_size=data.get('hessian_parameter_block_size'),
         hessian_observation_batch_size=data.get('hessian_observation_batch_size'),
+        murphy_topel=data.get('murphy_topel'),
+        murphy_topel_metadata=data.get('murphy_topel_metadata'),
+        second_derivatives_mode=data.get('second_derivatives_mode'),
+        variance_covariance_type=data.get('variance_covariance_type'),
+        murphy_topel_naive_covariance=data.get('murphy_topel_naive_covariance'),
+        murphy_topel_first_stage_correction=data.get(
+            'murphy_topel_first_stage_correction'
+        ),
+        murphy_topel_cross_term_correction=data.get(
+            'murphy_topel_cross_term_correction'
+        ),
+        seed=data.get('seed'),
+        sequential_metadata=data.get('sequential_metadata'),
     )

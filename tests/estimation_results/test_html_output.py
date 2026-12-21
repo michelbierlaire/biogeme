@@ -106,6 +106,22 @@ class TestHTMLGeneration(unittest.TestCase):
         self.assertIn('<td>beta2</td>', table)
         self.assertIn('<td>1.2</td>', table)
 
+    def test_get_html_estimated_parameters_with_murphy_topel(self):
+        self.estimation_results.raw_estimation_results.murphy_topel = [
+            [4.0, 1.0],
+            [1.0, 9.0],
+        ]
+
+        result = get_html_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+
+        self.assertIn('Murphy-Topel', result[''])
+        self.assertIn('<td>beta1</td>', result[''])
+        self.assertIn('<td>2</td>', result[''])
+        self.assertIn('<td>3</td>', result[''])
+
     def test_get_html_estimated_parameters_reuses_precomputed_matrix(self):
         variance_covariance_type = EstimateVarianceCovariance.ROBUST
         variance_covariance_matrix = (
@@ -124,6 +140,17 @@ class TestHTMLGeneration(unittest.TestCase):
         )
 
         self.assertEqual(with_precomputation, without_precomputation)
+
+    def test_bootstrap_request_falls_back_to_available_default(self):
+        self.estimation_results.raw_estimation_results.bootstrap_complete = False
+
+        result = get_html_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        self.assertIn('Robust std err.', result[''])
+        self.assertNotIn('Bootstrap std err.', result[''])
 
     def test_get_html_estimated_parameters_by_group(self):
         result = get_html_estimated_parameters(

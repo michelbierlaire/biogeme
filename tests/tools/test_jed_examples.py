@@ -42,7 +42,7 @@ def test_root_smoke_artifacts_are_explicitly_allowlisted(tmp_path: Path):
 
 def test_h04_uses_high_memory_profile(tmp_path: Path):
     config = load_config()
-    job = discover_jobs(config)['hybrid_choice_models/plot_h04_mode_lv_gauss_simult.py']
+    job = discover_jobs(config)['hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py']
 
     script = generated_script(config, job, tmp_path)
 
@@ -85,31 +85,60 @@ def test_explicit_selection_can_omit_dependencies_for_retries():
 
     selected = select_jobs(
         jobs,
-        ['hybrid_choice_models/plot_h03_mode_lv_gauss_seq.py'],
+        ['indicators/plot_b03simulation.py'],
         include_dependencies=False,
     )
 
-    assert list(selected) == ['hybrid_choice_models/plot_h03_mode_lv_gauss_seq.py']
+    assert list(selected) == ['indicators/plot_b03simulation.py']
 
 
-def test_hybrid_sequential_job_declares_predecessor_and_input():
+def test_hybrid_seqx_job_is_self_contained():
     jobs = discover_jobs(load_config())
-    job = jobs['hybrid_choice_models/plot_h03_mode_lv_gauss_seq.py']
+    job = jobs['hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py']
+
+    assert job.dependencies == ()
+    assert job.required_inputs == ()
+
+
+def test_hybrid_seq_posterior_job_is_self_contained():
+    jobs = discover_jobs(load_config())
+    job = jobs['hybrid_choice_models/plot_h09_mode_lv_gauss_seq_posterior.py']
+
+    assert job.dependencies == ()
+    assert job.required_inputs == ()
+    assert list(job.expected_outputs) == [
+        'plot_h09_model_lv_gauss_seq_posterior_mimic.yaml',
+        'plot_h09_model_lv_gauss_seq_posterior_mimic.html',
+        'plot_h09_model_lv_gauss_seq_posterior_seqp.yaml',
+        'plot_h09_model_lv_gauss_seq_posterior_seqp.html',
+    ]
+
+
+def test_hybrid_seqx_reuse_job_depends_on_mimic_results():
+    jobs = discover_jobs(load_config())
+    job_name = 'hybrid_choice_models/plot_h10_mode_lv_gauss_seq_reuse.py'
+    job = jobs[job_name]
 
     assert job.dependencies == ('hybrid_choice_models/plot_h02_lv_mimic_gauss.py',)
     assert job.required_inputs == ('saved_results/plot_h02_lv_mimic_gauss.yaml',)
+    assert list(job.expected_outputs) == [
+        'plot_h10_model_lv_gauss_seq_reuse_seqx.yaml',
+        'plot_h10_model_lv_gauss_seq_reuse_seqx.html',
+    ]
+    selected = select_jobs(jobs, [job_name])
+    assert 'hybrid_choice_models/plot_h02_lv_mimic_gauss.py' in selected
 
 
 def test_dependency_contract_rejects_mismatched_producer_output():
     config = load_config()
-    config['docs']['examples']['hybrid_choice_models/plot_h02_lv_mimic_gauss.py'][
+    config['docs']['examples']['indicators/plot_b02estimation.py'][
         'expected_outputs'
     ] = ['wrong.yaml']
 
     try:
         discover_jobs(config)
     except ValueError as error:
-        assert 'plot_h03_mode_lv_gauss_seq.py requires' in str(error)
+        assert 'plot_b03simulation.py requires' in str(error)
     else:  # pragma: no cover - assertion keeps the failure message explicit.
         raise AssertionError('Expected the dependency contract to be rejected')
 

@@ -28,6 +28,11 @@ from .pandas_output import (
     get_pandas_one_pair_of_parameters,
     get_pandas_one_parameter,
 )
+from .murphy_topel import (
+    MurphyTopelResults,
+    calculate_murphy_topel,
+    calculate_murphy_topel_from_scores,
+)
 from .pareto import pareto_optimal
 from .raw_estimation_results import (
     RawEstimationResults,
@@ -45,4 +50,5 @@ from .recycle_pickle import (
     read_pickle_biogeme_3_2_7,
     read_pickle_biogeme_3_2_8,
 )
+from .two_stage_results import TwoStageEstimationResults
 from .variance_covariance import EstimateVarianceCovariance

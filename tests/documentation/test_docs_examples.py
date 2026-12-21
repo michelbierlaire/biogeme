@@ -8,7 +8,7 @@ def test_fast_profile_is_small_and_dependency_selection_is_explicit():
 
     fast = docs_examples.select_specs(specs, 'fast', [])
     assert set(fast) == {
-        'hybrid_choice_models/plot_h08_mode_lv_parameter_overrides.py',
+        'hybrid_choice_models/plot_h07_mode_lv_parameter_overrides.py',
         'hybrid_choice_specs/plot_b00_normalization.py',
         'hybrid_choice_specs/plot_b01_model_specification.py',
         'montecarlo/plot_b01simple_integral.py',
@@ -88,7 +88,9 @@ def test_indicators_dependency_chain_and_artifact_contract():
     selected_revenues = docs_examples.select_specs(
         specs, None, ['indicators/plot_b05revenues.py']
     )
-    assert [spec.script for spec in docs_examples.topological_order(selected_revenues)] == [
+    assert [
+        spec.script for spec in docs_examples.topological_order(selected_revenues)
+    ] == [
         'indicators/plot_b02estimation.py',
         'indicators/plot_b05revenues.py',
     ]

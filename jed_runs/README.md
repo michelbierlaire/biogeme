@@ -191,7 +191,7 @@ example:
 
 ```bash
 $PY jed_runs/jed_examples.py launch --only \
-  hybrid_choice_models/plot_h04_mode_lv_gauss_simult.py \
+  hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py \
   --dry-run
 ```
 

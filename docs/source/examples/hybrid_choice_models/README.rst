@@ -10,9 +10,25 @@ The examples are described in the technical report
 by Michel Bierlaire, Moshe Ben-Akiva, and Joan Walker (Report TRANSP-OR
 260814).
 
-The build-only example
-:ref:`plot_h08_mode_lv_parameter_overrides` shows how to override a parameter
-created automatically by the latent-variable builder.  It follows the
-simultaneous Gaussian model, applies a fixed measurement loading, and stops
-before estimation so that the documentation focuses on expression
-construction.
+Shared specification and estimator selection
+--------------------------------------------
+The supporting module ``hybrid_model_spec.py`` constructs the latent model,
+measurement configuration, normalization, and choice probability with
+availability. H02 uses the same latent model for its standalone MIMIC example.
+H08 uses ``HybridEstimator.SEQ_X`` and writes separate ``_mimic`` and
+``_seqx`` results, including full Murphy--Topel inference. H03--H05 use the
+shared FIML expression with finite-difference Hessians and robust-aware
+checkpoints. H09 uses ``HybridEstimator.SEQ_POSTERIOR`` and writes separate
+``_mimic`` and ``_seqp`` results, including full Murphy--Topel inference and
+the posterior-integrated conditional-choice objective. H08 and H09 are
+self-contained. H10 instead loads H02's MIMIC YAML, adds a waiting-time
+coefficient only to the choice utility, and writes only new ``_seqx`` results.
+
+H06 is intentionally retained as a generated, low-level FIML implementation for
+inspecting the complete expression tree. H07 is build-only and demonstrates
+parameter overrides without estimation.
+
+See :doc:`/hybrid_estimation` for the complete workflow, mathematical formulas,
+reporting instructions, and current limitations. The high-level coordinator
+supports explicit first-stage reuse through ``first_stage_results``; it does not
+provide automatic ``estimate_or_load`` checkpointing for the two-stage workflow.

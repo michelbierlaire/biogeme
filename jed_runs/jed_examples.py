@@ -148,7 +148,7 @@ def default_profile(relative_script: str, source: str) -> str:
     if directory == 'montecarlo':
         return 'montecarlo'
     if directory == 'hybrid_choice_models' and source_has_estimation(source):
-        if relative_script.endswith('plot_h04_mode_lv_gauss_simult.py'):
+        if relative_script.endswith('plot_h03_mode_lv_gauss_simult.py'):
             return 'hybrid'
         return 'standard'
     if source_has_estimation(source):

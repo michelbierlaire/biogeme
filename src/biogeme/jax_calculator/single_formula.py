@@ -659,14 +659,103 @@ class CompiledFormulaEvaluator:
             parameters_minus[parameter_index] -= step
             gradient_plus = gradient_at(parameters_plus)
             gradient_minus = gradient_at(parameters_minus)
-            the_hessian[:, parameter_index] = (
-                gradient_plus - gradient_minus
-            ) / (2.0 * step)
+            the_hessian[:, parameter_index] = (gradient_plus - gradient_minus) / (
+                2.0 * step
+            )
 
         # The exact Hessian is symmetric.  Symmetrizing the finite-difference
         # approximation removes the small antisymmetric component caused by
         # independent floating-point rounding in the two parameter directions.
         return 0.5 * (the_hessian + the_hessian.T)
+
+    def evaluate_hessian(self, the_betas: dict[str, float]) -> FunctionOutput:
+        """Evaluate a Hessian without treating a zero gradient as a zero Hessian.
+
+        This method is intended for post-estimation calculations, where the
+        parameter vector is expected to be stationary but the curvature remains
+        essential. Analytical Hessians use the chunked implementation; finite
+        differences use the existing gradient-differencing implementation.
+
+        :param the_betas: Parameter names and values at which the expression is
+            evaluated. Missing free parameters receive their initial values.
+        :type the_betas: dict[str, float]
+        :return: Function value, aggregate gradient, and aggregate Hessian. The
+            Hessian is calculated even when the aggregate gradient is exactly
+            zero.
+        :rtype: FunctionOutput
+        :raises BiogemeError: If second derivatives are disabled or the selected
+            second-derivative mode is unknown.
+        """
+        if self.second_derivatives_mode == SecondDerivativesMode.NEVER:
+            raise BiogemeError('Second derivatives are disabled for this evaluator.')
+        if self.second_derivatives_mode == SecondDerivativesMode.ANALYTICAL:
+            return self.evaluate_chunked_hessian(
+                the_betas=the_betas,
+                block_size=self.hessian_parameter_block_size,
+                observation_batch_size=self.hessian_observation_batch_size,
+            )
+        if self.second_derivatives_mode != SecondDerivativesMode.FINITE_DIFFERENCES:
+            raise BiogemeError(
+                f'Unknown second derivatives mode: {self.second_derivatives_mode}'
+            )
+
+        free_betas_values = (
+            self.model_elements.expressions_registry.get_complete_betas_array(
+                betas_dict=the_betas
+            )
+        )
+        value, the_gradient = self.profiler.timed_call(
+            'value_and_grad_function',
+            self.value_and_grad_function,
+            free_betas_values,
+            self.data_jax,
+            self.draws_jax,
+            self.random_variables_jax,
+        )
+        hessian = self._evaluate_finite_difference_hessian(free_betas_values)
+        return FunctionOutput(
+            function=float(value),
+            gradient=np.asarray(the_gradient, dtype=NUMPY_FLOAT),
+            hessian=hessian,
+            bhhh=None,
+        )
+
+    def evaluate_individual_gradients(
+        self,
+        the_betas: dict[str, float],
+    ) -> np.ndarray:
+        r"""Evaluate the unweighted gradient of each observation's contribution.
+
+        The returned array has one row per database entry and one column per
+        free parameter, in ``free_betas_names`` order. Observation weights, if
+        any, are deliberately not applied; they must be introduced only when
+        aggregating scores or their outer products.
+
+        :param the_betas: Dictionary of parameter names to values. Missing free
+            parameters receive their initial values.
+        :type the_betas: dict[str, float]
+        :return: A NumPy array of individual gradients with shape
+            :math:`N\times p`, where :math:`N` is the number of database rows
+            and :math:`p` is the number of free parameters.
+        :rtype: numpy.ndarray
+        :raises BiogemeError: If the expression or its parameter registry is
+            invalid.
+        """
+        free_betas_values = jnp.asarray(
+            self.model_elements.expressions_registry.get_complete_betas_array(
+                betas_dict=the_betas
+            ),
+            dtype=JAX_FLOAT,
+        )
+        _, individual_gradients = self.profiler.timed_call(
+            'per_observation_value_and_grad_function',
+            self.per_observation_value_and_grad_function,
+            free_betas_values,
+            self.data_jax,
+            self.draws_jax,
+            self.random_variables_jax,
+        )
+        return np.asarray(individual_gradients, dtype=NUMPY_FLOAT)
 
     def evaluate_individual(
         self,

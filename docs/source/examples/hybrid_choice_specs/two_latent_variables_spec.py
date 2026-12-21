@@ -3,6 +3,12 @@ Latent variables (SPEC ONLY)
 
 Pure specification: what depends on what.
 
+This two-latent-variable example intentionally differs from the one-latent
+specification used by the Optima choice examples. It adds observed covariates
+and an ``environmental_attitude`` construct. The current choice module uses only
+``car_centric_attitude``; this file therefore remains a specification example,
+not a drop-in complete hybrid-choice model.
+
 Michel Bierlaire
 :Wed Mar 04 2026, 13:48:57
 """
@@ -25,7 +31,6 @@ car_centric_attitude = LatentVariable(
             "age_30_less",
             "ScaledIncome",
             "car_oriented_parents",
-            "high_education",
             "low_education",
             "male",
             "used_to_go_to_school_by_car",

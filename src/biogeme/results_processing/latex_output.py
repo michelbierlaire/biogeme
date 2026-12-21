@@ -349,10 +349,9 @@ def _get_latex_estimated_parameters(
         dictionary keep their original names.
     :return: LaTeX code for the table of selected estimated parameters.
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
-        )
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
 
     unknown_parameters = set(selected_parameters) - set(estimation_results.beta_names)
     if unknown_parameters:
@@ -806,25 +805,17 @@ def generate_latex_file(
     :param filename: Path to the LaTeX file to be created.
     :param overwrite: If True, overwrite the file if it already exists. Defaults to False.
     :param variance_covariance_type: select which type of variance-covariance matrix is used to generate the
-        statistics. If None, the bootstrap one is used if available. If not available, the robust one.
+        statistics. If None, the default available covariance estimator is used.
+        An unavailable explicit bootstrap request falls back to that default
+        with a warning.
     :param group_of_parameters: dictionary mapping subsection names to lists of
         parameter names. If None, all estimated parameters are reported in one
         table. If provided, one table is generated for each group, and another
         table is generated for parameters that do not appear in any group.
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
-        )
-    if (
-        variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP
-        and estimation_results.bootstrap_time is None
-    ):
-        logger.warning(
-            'No bootstrap data is available. The robust variance-covariance matrix is used instead.'
-        )
-        variance_covariance_type = EstimateVarianceCovariance.ROBUST
-
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
     if not overwrite and os.path.exists(filename):
         raise FileExistsError(f"The file '{filename}' already exists.")
 

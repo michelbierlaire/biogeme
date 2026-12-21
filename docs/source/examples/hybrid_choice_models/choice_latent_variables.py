@@ -1,4 +1,4 @@
-"""Choice model specification used in the latent-variable tutorial.
+r"""Choice model specification used in the latent-variable tutorial.
 
 This module defines the systematic utility functions of the mode-choice
 model. It illustrates how a choice model is specified independently of the
@@ -62,7 +62,7 @@ from biogeme.expressions import (
 def generate_utility_functions(
     latent_expressions: dict[str, Expression] | None = None,
 ) -> dict[int, Expression]:
-    """Generate the systematic utility functions of the choice model.
+    r"""Generate the systematic utility functions of the choice model.
 
     The function creates the utility expressions associated with the three
     transportation alternatives considered in the tutorial:

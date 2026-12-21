@@ -122,6 +122,82 @@ class TestRawEstimationResults(unittest.TestCase):
         self.assertTrue(loaded.bootstrap_complete)
         os.remove(temp_filename)
 
+    def test_provenance_round_trip_and_backward_compatibility(self):
+        self.test_data.second_derivatives_mode = 'finite_differences'
+        self.test_data.variance_covariance_type = 'Murphy-Topel'
+        self.test_data.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+        self.test_data.murphy_topel_naive_covariance = [
+            [2.0, 0.5],
+            [0.5, 6.0],
+        ]
+        self.test_data.murphy_topel_first_stage_correction = [
+            [1.0, 0.25],
+            [0.25, 2.0],
+        ]
+        self.test_data.murphy_topel_cross_term_correction = [
+            [1.0, 0.25],
+            [0.25, 1.0],
+        ]
+        self.test_data.murphy_topel_metadata = {
+            'estimator': 'SEQ-x',
+            'cross_terms': True,
+        }
+        self.test_data.seed = 123
+        self.test_data.sequential_metadata = {
+            'estimator': 'SEQ-x',
+            'first_stage_source': 'loaded',
+            'first_stage_model_name': 'saved_mimic',
+        }
+        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+            temp_filename = temp_file.name
+
+        serialize_to_yaml(self.test_data, temp_filename)
+        loaded = deserialize_from_yaml(temp_filename)
+        self.assertEqual(loaded.second_derivatives_mode, 'finite_differences')
+        self.assertEqual(loaded.variance_covariance_type, 'Murphy-Topel')
+        self.assertEqual(loaded.murphy_topel, [[4.0, 1.0], [1.0, 9.0]])
+        self.assertEqual(
+            loaded.murphy_topel_naive_covariance,
+            self.test_data.murphy_topel_naive_covariance,
+        )
+        self.assertEqual(
+            loaded.murphy_topel_first_stage_correction,
+            self.test_data.murphy_topel_first_stage_correction,
+        )
+        self.assertEqual(
+            loaded.murphy_topel_cross_term_correction,
+            self.test_data.murphy_topel_cross_term_correction,
+        )
+        self.assertEqual(loaded.murphy_topel_metadata['estimator'], 'SEQ-x')
+        self.assertTrue(loaded.murphy_topel_metadata['cross_terms'])
+        self.assertEqual(loaded.seed, 123)
+        self.assertEqual(
+            loaded.sequential_metadata,
+            self.test_data.sequential_metadata,
+        )
+
+        with open(temp_filename) as file:
+            content = load(file, Loader=SafeLoader)
+        provenance_fields = (
+            'second_derivatives_mode',
+            'variance_covariance_type',
+            'murphy_topel',
+            'murphy_topel_naive_covariance',
+            'murphy_topel_first_stage_correction',
+            'murphy_topel_cross_term_correction',
+            'murphy_topel_metadata',
+            'seed',
+            'sequential_metadata',
+        )
+        for field_name in provenance_fields:
+            content.pop(field_name)
+        with open(temp_filename, 'w') as file:
+            file.write(dump(content))
+        old_loaded = deserialize_from_yaml(temp_filename)
+        for field_name in provenance_fields:
+            self.assertIsNone(getattr(old_loaded, field_name))
+        os.remove(temp_filename)
+
     def test_atomic_serialization_preserves_previous_checkpoint(self):
         with tempfile.NamedTemporaryFile(delete=False) as temp_file:
             temp_filename = temp_file.name

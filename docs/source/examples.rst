@@ -63,6 +63,7 @@ Hybrid choice models, that is, choice models involving latent variables, can be 
 
   auto_examples/hybrid_choice_models/index.rst
   auto_examples/hybrid_choice_specs/index.rst
+  hybrid_estimation.rst
 
 Assisted specification algorithm
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

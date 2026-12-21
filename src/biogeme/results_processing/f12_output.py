@@ -32,10 +32,9 @@ def get_f12(
     :param variance_covariance_type: type of variance-covariance estimate to be used.
     :return: results formatted in F12 format
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
-        )
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
     covar_header = str(variance_covariance_type)
 
     # checkline1 = (
@@ -182,21 +181,13 @@ def generate_f12_file(
     :param filename: name of the file
     :param overwrite: if True and the file exists, it is overwritten
     :param variance_covariance_type: select which type of variance-covariance matrix is used to generate the
-        statistics. If None, the bootstrap one is used if available. If not available, the robust one.
+        statistics. If None, the default available covariance estimator is used.
+        An unavailable explicit bootstrap request falls back to that default
+        with a warning.
     """
-    if variance_covariance_type is None:
-        variance_covariance_type = (
-            estimation_results.get_default_variance_covariance_matrix()
-        )
-    if (
-        variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP
-        and estimation_results.bootstrap_time is None
-    ):
-        logger.warning(
-            'No bootstrap data is available. The robust variance-covariance matrix is used instead.'
-        )
-        variance_covariance_type = EstimateVarianceCovariance.ROBUST
-
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
     if not overwrite and os.path.exists(filename):
         raise FileExistsError(f"The file '{filename}' already exists.")
 

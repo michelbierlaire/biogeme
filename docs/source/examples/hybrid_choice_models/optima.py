@@ -25,11 +25,14 @@ Michel Bierlaire
 2023-04-12
 """
 
-import biogeme.database as db
+from pathlib import Path
+
 import pandas as pd
+
+import biogeme.database as db
 from biogeme.expressions import Variable
 
-data_file_path = 'optima.dat'
+data_file_path = Path(__file__).resolve().parent / 'optima.dat'
 
 
 # %%
@@ -65,7 +68,7 @@ def read_data() -> db.Database:
     df['number_of_cars'] = df['NbCar'].replace({3: 3, 4: 3, 6: 3})
     df.drop(df[df["number_of_cars"] == -1].index, inplace=True)
 
-    database = db.Database(name=data_file_path, dataframe=df)
+    database = db.Database(name=data_file_path.name, dataframe=df)
     _ = database.define_variable('livesInUrbanArea', UrbRur == 2)
     _ = database.define_variable('owningHouse', OwnHouse == 1)
     _ = database.define_variable('used_to_go_to_school_by_car', ModeToSchool == 1)

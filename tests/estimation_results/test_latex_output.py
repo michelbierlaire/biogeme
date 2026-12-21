@@ -7,7 +7,7 @@ Tue Oct 1 19:18:45 2024
 
 import unittest
 
-from biogeme.results_processing import latex_output
+from biogeme.results_processing import EstimateVarianceCovariance, latex_output
 from biogeme.results_processing.latex_output import (
     get_latex_estimated_parameters,
     get_sign_for_p_value,
@@ -32,6 +32,33 @@ class TestGroupedLatexOutput(unittest.TestCase):
         table = result['']
         self.assertIn('beta1', table)
         self.assertIn('beta2', table)
+
+    def test_get_latex_estimated_parameters_with_murphy_topel(self):
+        self.estimation_results.raw_estimation_results.murphy_topel = [
+            [4.0, 1.0],
+            [1.0, 9.0],
+        ]
+
+        result = get_latex_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+
+        table = result['']
+        self.assertIn('Murphy-Topel', table)
+        self.assertIn('beta1', table)
+        self.assertIn('beta2', table)
+
+    def test_bootstrap_request_falls_back_to_available_default(self):
+        self.estimation_results.raw_estimation_results.bootstrap_complete = False
+
+        result = get_latex_estimated_parameters(
+            self.estimation_results,
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        self.assertIn('Robust', result[''])
+        self.assertNotIn('Bootstrap', result[''])
 
     def test_get_latex_estimated_parameters_by_group(self):
         result = get_latex_estimated_parameters(

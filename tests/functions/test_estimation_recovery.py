@@ -95,10 +95,14 @@ def test_hessian_failure_leaves_resumable_optimization_checkpoint(
     assert completed.raw_estimation_results.analytical_hessian_mode == 'chunked'
     assert completed.raw_estimation_results.hessian_parameter_block_size == 1
     assert completed.raw_estimation_results.hessian_observation_batch_size == 2
+    assert completed.raw_estimation_results.second_derivatives_mode == 'analytical'
+    assert completed.raw_estimation_results.variance_covariance_type == 'Robust'
 
     reloaded = EstimationResults.from_yaml_file(filename=str(checkpoint))
     assert reloaded.raw_estimation_results.hessian_complete
     assert reloaded.hessian is not None
+    assert reloaded.raw_estimation_results.second_derivatives_mode == 'analytical'
+    assert reloaded.raw_estimation_results.variance_covariance_type == 'Robust'
 
 
 def test_bhhh_failure_preserves_optimum_and_resume_completes_all_derivatives(
@@ -190,6 +194,19 @@ def test_bootstrap_failure_can_resume_without_optimization(
     completed = biogeme.estimate_or_load(yaml_file_name=str(checkpoint))
     assert completed.raw_estimation_results.bootstrap_complete
     assert len(completed.bootstrap) == 1
+
+
+def test_estimate_records_provenance_in_final_yaml(tmp_path: Path) -> None:
+    checkpoint = tmp_path / 'provenance.yaml'
+    results = make_biogeme().estimate(yaml_file_name=str(checkpoint))
+
+    raw_results = results.raw_estimation_results
+    assert raw_results.second_derivatives_mode == 'analytical'
+    assert raw_results.variance_covariance_type == 'Robust'
+
+    loaded = EstimationResults.from_yaml_file(filename=str(checkpoint))
+    assert loaded.raw_estimation_results.second_derivatives_mode == 'analytical'
+    assert loaded.raw_estimation_results.variance_covariance_type == 'Robust'
 
 
 def test_configured_chunked_hessian_matches_full_hessian(

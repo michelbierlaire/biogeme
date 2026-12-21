@@ -5,6 +5,7 @@ Michel Bierlaire
 Fri Oct 4 09:52:23 2024
 """
 
+import copy
 import unittest
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
@@ -192,6 +193,347 @@ class TestEstimationResults(unittest.TestCase):
             self.estimation_results.bootstrap_variance_covariance_matrix
         )
         self.assertEqual(bootstrap_var_covar.shape, (2, 2))
+
+    def test_murphy_topel_variance_covariance_and_standard_errors(self):
+        self.raw_results.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+
+        matrix = self.estimation_results.get_variance_covariance_matrix(
+            EstimateVarianceCovariance.MURPHY_TOPEL
+        )
+
+        np.testing.assert_array_equal(matrix, [[4.0, 1.0], [1.0, 9.0]])
+        self.assertAlmostEqual(
+            self.estimation_results.get_parameter_std_err_from_index(
+                0, EstimateVarianceCovariance.MURPHY_TOPEL
+            ),
+            2.0,
+        )
+        self.assertAlmostEqual(
+            self.estimation_results.get_parameter_std_err_from_index(
+                1, EstimateVarianceCovariance.MURPHY_TOPEL
+            ),
+            3.0,
+        )
+        # A stored two-stage covariance is the safe default for this result.
+        self.assertEqual(
+            self.estimation_results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+
+    def test_murphy_topel_missing_does_not_fall_back(self):
+        with self.assertRaisesRegex(BiogemeError, 'Murphy-Topel'):
+            self.estimation_results.get_variance_covariance_matrix(
+                EstimateVarianceCovariance.MURPHY_TOPEL
+            )
+
+    def test_murphy_topel_rejects_incompatible_matrix_shape(self):
+        self.raw_results.murphy_topel = [[1.0]]
+        with self.assertRaisesRegex(BiogemeError, 'Murphy-Topel'):
+            EstimationResults(self.raw_results)
+
+    def _raw_without_one_stage_derivatives(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.gradient = None
+        raw_results.hessian = None
+        raw_results.bhhh = None
+        raw_results.gradient_bhhh_complete = False
+        raw_results.hessian_complete = False
+        raw_results.bootstrap = []
+        raw_results.bootstrap_time = None
+        raw_results.bootstrap_complete = False
+        raw_results.murphy_topel = None
+        return raw_results
+
+    def test_rao_cramer_available_without_gradient_or_bhhh(self):
+        raw_results = self._raw_without_one_stage_derivatives()
+        raw_results.hessian = [[-0.5, -0.2], [-0.2, -0.4]]
+        raw_results.hessian_complete = True
+        results = EstimationResults(raw_results)
+
+        self.assertTrue(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.RAO_CRAMER
+            )
+        )
+        self.assertFalse(
+            results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST)
+        )
+        self.assertFalse(
+            results.is_variance_covariance_available(EstimateVarianceCovariance.BHHH)
+        )
+        self.assertEqual(
+            results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.RAO_CRAMER,
+        )
+        self.assertFalse(results.variance_covariance_missing)
+        np.testing.assert_allclose(
+            results.get_variance_covariance_matrix(
+                EstimateVarianceCovariance.RAO_CRAMER
+            ),
+            -np.linalg.pinv(np.asarray(raw_results.hessian)),
+        )
+
+    def test_murphy_topel_available_without_one_stage_derivatives(self):
+        raw_results = self._raw_without_one_stage_derivatives()
+        raw_results.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+        results = EstimationResults(raw_results)
+
+        self.assertTrue(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.MURPHY_TOPEL
+            )
+        )
+        self.assertEqual(
+            results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+        self.assertFalse(results.variance_covariance_missing)
+        np.testing.assert_array_equal(
+            results.get_variance_covariance_matrix(None),
+            raw_results.murphy_topel,
+        )
+        self.assertAlmostEqual(
+            results.get_parameter_std_err_from_index(
+                0, EstimateVarianceCovariance.MURPHY_TOPEL
+            ),
+            2.0,
+        )
+        np.testing.assert_array_equal(
+            results.get_sub_variance_covariance_matrix(
+                ['beta2'], EstimateVarianceCovariance.MURPHY_TOPEL
+            ),
+            [[9.0]],
+        )
+
+    def test_bootstrap_available_without_one_stage_derivatives(self):
+        raw_results = self._raw_without_one_stage_derivatives()
+        raw_results.bootstrap = [[1.0, 2.0], [1.1, 2.1]]
+        raw_results.bootstrap_complete = True
+        results = EstimationResults(raw_results)
+
+        self.assertTrue(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        )
+        self.assertEqual(
+            results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.BOOTSTRAP,
+        )
+        self.assertFalse(results.variance_covariance_missing)
+        self.assertEqual(
+            results.get_variance_covariance_matrix(
+                EstimateVarianceCovariance.BOOTSTRAP
+            ).shape,
+            (2, 2),
+        )
+        self.assertTrue(
+            np.isfinite(
+                results.get_parameter_std_err_from_index(
+                    0, EstimateVarianceCovariance.BOOTSTRAP
+                )
+            )
+        )
+        self.assertEqual(
+            results.get_sub_variance_covariance_matrix(
+                ['beta1'], EstimateVarianceCovariance.BOOTSTRAP
+            ).shape,
+            (1, 1),
+        )
+
+    def test_incomplete_bootstrap_is_unavailable_and_falls_back(self):
+        self.raw_results.bootstrap_complete = False
+
+        self.assertFalse(
+            self.estimation_results.is_variance_covariance_available(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        )
+        self.assertEqual(
+            self.estimation_results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.ROBUST,
+        )
+        with self.assertRaisesRegex(BiogemeError, 'bootstrap'):
+            _ = self.estimation_results.bootstrap_variance_covariance_matrix
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ):
+            selected = self.estimation_results.select_variance_covariance_type(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        self.assertEqual(selected, EstimateVarianceCovariance.ROBUST)
+        self.assertEqual(self.raw_results.variance_covariance_type, 'Robust')
+
+    def test_reporting_selection_records_covariance_type(self):
+        self.assertIsNone(self.raw_results.variance_covariance_type)
+
+        selected = self.estimation_results.select_variance_covariance_type(
+            EstimateVarianceCovariance.RAO_CRAMER
+        )
+
+        self.assertEqual(selected, EstimateVarianceCovariance.RAO_CRAMER)
+        self.assertEqual(self.raw_results.variance_covariance_type, 'Rao-Cramer')
+
+        self.raw_results.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+        selected = self.estimation_results.select_variance_covariance_type()
+        self.assertEqual(selected, EstimateVarianceCovariance.MURPHY_TOPEL)
+        self.assertEqual(self.raw_results.variance_covariance_type, 'Murphy-Topel')
+
+    def test_single_bootstrap_draw_is_unavailable(self):
+        self.raw_results.bootstrap = [[1.0, 2.0]]
+
+        self.assertFalse(
+            self.estimation_results.is_variance_covariance_available(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        )
+        self.assertEqual(
+            self.estimation_results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.ROBUST,
+        )
+        with self.assertRaisesRegex(BiogemeError, 'bootstrap'):
+            _ = self.estimation_results.bootstrap_variance_covariance_matrix
+
+    def test_completion_flags_control_covariance_availability(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.gradient_bhhh_complete = False
+        raw_results.bootstrap = []
+        raw_results.bootstrap_time = None
+        raw_results.bootstrap_complete = False
+        results = EstimationResults(raw_results)
+
+        self.assertFalse(
+            results.is_variance_covariance_available(EstimateVarianceCovariance.BHHH)
+        )
+        self.assertFalse(
+            results.is_variance_covariance_available(EstimateVarianceCovariance.ROBUST)
+        )
+        self.assertTrue(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.RAO_CRAMER
+            )
+        )
+        self.assertEqual(
+            results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.RAO_CRAMER,
+        )
+
+        raw_results.hessian_complete = False
+        self.assertFalse(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.RAO_CRAMER
+            )
+        )
+        self.assertTrue(results.variance_covariance_missing)
+        with self.assertRaisesRegex(BiogemeError, 'No variance-covariance'):
+            results.get_default_variance_covariance_matrix()
+
+    def test_no_covariance_available(self):
+        results = EstimationResults(self._raw_without_one_stage_derivatives())
+
+        for covariance_type in EstimateVarianceCovariance:
+            self.assertFalse(results.is_variance_covariance_available(covariance_type))
+        self.assertTrue(results.variance_covariance_missing)
+        with self.assertRaisesRegex(BiogemeError, 'No variance-covariance'):
+            results.get_default_variance_covariance_matrix()
+
+    def test_empty_derivative_sentinels_are_unavailable(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.gradient = []
+        raw_results.hessian = [[]]
+        raw_results.bhhh = [[]]
+        raw_results.bootstrap = []
+        raw_results.bootstrap_time = None
+        results = EstimationResults(raw_results)
+
+        self.assertFalse(results.is_hessian_available)
+        for covariance_type in EstimateVarianceCovariance:
+            self.assertFalse(results.is_variance_covariance_available(covariance_type))
+        self.assertTrue(results.variance_covariance_missing)
+        with self.assertRaisesRegex(BiogemeError, 'No variance-covariance'):
+            results.get_default_variance_covariance_matrix()
+
+    def test_nonfinite_derivative_matrices_are_rejected(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.hessian[0][0] = np.nan
+        results = EstimationResults(raw_results)
+        with self.assertRaisesRegex(BiogemeError, 'NaN or infinite'):
+            _ = results.rao_cramer_variance_covariance_matrix
+        with self.assertRaisesRegex(BiogemeError, 'NaN or infinite'):
+            results.eigen_structure()
+
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.bhhh[0][0] = np.inf
+        results = EstimationResults(raw_results)
+        with self.assertRaisesRegex(BiogemeError, 'NaN or infinite'):
+            _ = results.bhhh_variance_covariance_matrix
+        with self.assertRaisesRegex(BiogemeError, 'NaN or infinite'):
+            _ = results.robust_variance_covariance_matrix
+
+    def test_rank_deficient_hessian_warns_and_uses_pseudo_inverse(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.hessian = [[-1.0, 0.0], [0.0, 0.0]]
+        results = EstimationResults(raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as logs:
+            matrix = results.rao_cramer_variance_covariance_matrix
+
+        self.assertTrue(any('rank deficient' in message for message in logs.output))
+        np.testing.assert_allclose(matrix, -np.linalg.pinv(raw_results.hessian))
+
+    def test_ill_conditioned_hessian_warns(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.hessian = [[-1.0, 0.0], [0.0, -1.0e-14]]
+        results = EstimationResults(raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as logs:
+            _ = results.rao_cramer_variance_covariance_matrix
+
+        self.assertTrue(any('ill-conditioned' in message for message in logs.output))
+
+    def test_non_positive_semidefinite_derivative_matrices_warn(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.hessian = [[1.0, 0.0], [0.0, -1.0]]
+        raw_results.bhhh = [[1.0, 0.0], [0.0, -1.0]]
+        results = EstimationResults(raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as hessian_logs:
+            _ = results.rao_cramer_variance_covariance_matrix
+        self.assertTrue(
+            any(
+                'Negative Hessian matrix is not positive semi-definite' in message
+                for message in hessian_logs.output
+            )
+        )
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as bhhh_logs:
+            _ = results.bhhh_variance_covariance_matrix
+        self.assertTrue(
+            any(
+                'BHHH matrix is not positive semi-definite' in message
+                for message in bhhh_logs.output
+            )
+        )
+
+    def test_asymmetric_hessian_warns(self):
+        raw_results = copy.deepcopy(self.raw_results)
+        raw_results.hessian = [[-1.0, 0.5], [0.0, -1.0]]
+        results = EstimationResults(raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as logs:
+            _ = results.rao_cramer_variance_covariance_matrix
+
+        self.assertTrue(any('not symmetric' in message for message in logs.output))
 
     def test_short_summary(self):
         """Test the short summary method."""

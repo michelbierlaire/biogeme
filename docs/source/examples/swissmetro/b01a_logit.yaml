@@ -1,0 +1,102 @@
+# File b01a_logit.yaml has automatically been generated on 2026-12-17 12:42:12.486234
+# biogeme 3.3.6a1 [2026-12-17]
+
+analytical_hessian_mode: full
+beta_names:
+- asc_train
+- b_time
+- b_cost
+- asc_car
+beta_values:
+- -0.7011872849436406
+- -1.2778589565196712
+- -1.083790037120771
+- -0.15463267198926292
+bhhh:
+- - 733.7008446811509
+  - 451.057408610036
+  - -42.959693574810636
+  - -119.73496095332902
+- - 451.057408610036
+  - 1535.599870747964
+  - -253.75845160553197
+  - 381.5042636408422
+- - -42.959693574810636
+  - -253.75845160553197
+  - 744.756566203412
+  - -333.3113689793876
+- - -119.73496095332902
+  - 381.5042636408422
+  - -333.3113689793876
+  - 973.9543123555976
+bootstrap: []
+bootstrap_complete: true
+bootstrap_time: null
+convergence: true
+data_name: swissmetro
+draws_processing_time: '0.0'
+final_log_likelihood: -5331.252006916163
+gradient:
+- -0.0001648075913323055
+- -0.0005774874304123045
+- -7.954730977388635e-05
+- -0.00016865400948518072
+gradient_bhhh_complete: true
+hessian:
+- - -761.3930729524457
+  - -452.91243706152994
+  - 59.47900343271361
+  - 197.06839508519903
+- - -452.9124370615299
+  - -825.7767685469627
+  - 235.8693078482421
+  - -362.6823680036084
+- - 59.47900343271351
+  - 235.86930784824216
+  - -467.4184797536382
+  - 258.8164662874522
+- - 197.068395085199
+  - -362.68236800360864
+  - 258.81646628745233
+  - -1026.1866666977105
+hessian_complete: true
+hessian_observation_batch_size: 100
+hessian_parameter_block_size: 4
+initial_log_likelihood: -6964.662979192191
+lower_bounds:
+- null
+- null
+- null
+- null
+model_name: b01a_logit
+monte_carlo: false
+murphy_topel: null
+murphy_topel_cross_term_correction: null
+murphy_topel_first_stage_correction: null
+murphy_topel_metadata: null
+murphy_topel_naive_covariance: null
+null_log_likelihood: -6964.662979192191
+number_of_draws: 10000
+number_of_excluded_data: 3960
+number_of_observations: 6768
+optimization_complete: true
+optimization_messages:
+  Algorithm: Newton with trust region for simple bound constraints
+  Cause of termination: Relative gradient = 1.1e-07 <= 6.1e-06
+  Number of function evaluations: 13
+  Number of gradient evaluations: 9
+  Number of hessian evaluations: 4
+  Number of iterations: '4'
+  Optimization time: '0.282461'
+  Proportion of Hessian calculation: 4/4 = 100.0%
+  Relative gradient: 1.0595595040904127e-07
+sample_size: 6768
+second_derivatives_mode: analytical
+types_of_draws: null
+upper_bounds:
+- null
+- null
+- null
+- null
+user_notes: null
+variance_covariance_type: Robust

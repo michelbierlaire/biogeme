@@ -20,10 +20,8 @@ from time import perf_counter
 from biogeme.biogeme import BIOGEME
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE_DIRECTORY = (
-    PROJECT_ROOT / 'docs/source/examples/hybrid_choice_models'
-)
-EXAMPLE = EXAMPLE_DIRECTORY / 'plot_h04_mode_lv_gauss_simult.py'
+EXAMPLE_DIRECTORY = PROJECT_ROOT / 'docs/source/examples/hybrid_choice_models'
+EXAMPLE = EXAMPLE_DIRECTORY / 'plot_h03_mode_lv_gauss_simult.py'
 
 
 def build_expression():
@@ -32,7 +30,7 @@ def build_expression():
     namespace = {'__name__': 'chunked_hessian_benchmark'}
     sys.path.insert(0, str(EXAMPLE_DIRECTORY))
     exec(compile(construction, str(EXAMPLE), 'exec'), namespace)
-    return namespace['database'], namespace['log_likelihood']
+    return namespace['database'], namespace['hybrid_model'].fiml_log_likelihood
 
 
 def main() -> None:
@@ -85,9 +83,7 @@ def main() -> None:
                 'method': args.method,
                 'block_size': args.block_size if args.method == 'chunked' else None,
                 'observation_batch_size': (
-                    args.observation_batch_size
-                    if args.method == 'chunked'
-                    else None
+                    args.observation_batch_size if args.method == 'chunked' else None
                 ),
                 'rows': args.rows,
                 'draws': args.draws,

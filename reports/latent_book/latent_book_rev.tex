@@ -1,0 +1,3230 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{geometry}
+\geometry{left=2cm, top=1.5cm, right=2cm, bottom=1.5cm}
+
+\usepackage{michel} \usetikzlibrary{arrows.meta,positioning}
+\usepackage[dcucite,abbr]{harvard}
+\harvardparenthesis{none}\harvardyearparenthesis{round}
+\usepackage{hyperref} \usepackage{varioref} \usepackage{longtable}
+\usepackage{siunitx}
+\sisetup{
+  parse-numbers=false,      % Prevents automatic parsing (needed for parentheses & superscripts)
+  detect-inline-weight=math,% Ensures proper formatting in tables
+  tight-spacing=true        % Keeps spacing consistent
+}
+\usepackage{placeins}
+\usepackage{listings} \usepackage{color} \lstset{language=Python}
+\lstset{numbers=none, basicstyle=\footnotesize,
+  numberstyle=\tiny,keywordstyle=\color{blue},stringstyle=\ttfamily,showstringspaces=false}
+\lstset{backgroundcolor=\color[rgb]{0.95 0.95 0.95}}
+\lstdefinestyle{numbers}{numbers=left, stepnumber=1,
+  numberstyle=\tiny,basicstyle=\tiny, numbersep=10pt}
+\lstdefinestyle{nonumbers}{numbers=none} \lstset{ breaklines=true,  breakatwhitespace=true, }
+
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+
+\newcolumntype{P}[1]{%
+  >{\raggedright\arraybackslash
+    \hangindent=1.5em
+    \hangafter=1
+    \let\OrigUnderscore\_
+    \def\_{\OrigUnderscore\penalty0\hspace{0pt}}%
+  }p{#1}%
+}
+% Trip purpose
+\newcommand{\PurpHWH}{\mathrm{PurpHWH}}
+
+% Travel times
+\newcommand{\TimeCar}{\mathrm{TimeCar}}
+\newcommand{\TimePT}{\mathrm{TimePT}}
+
+% Costs
+\newcommand{\CostCar}{\mathrm{CostCar}}
+\newcommand{\MarginalCostPT}{\mathrm{MarginalCostPT}}
+
+% Distance
+\newcommand{\distance}{\mathrm{Distance}}
+
+% Indicator function
+\newcommand{\ind}[1]{\mathbf{1}\{#1\}}
+
+% Alternative labels
+\newcommand{\AltCar}{\mathrm{Car}}
+\newcommand{\AltPT}{\mathrm{PT}}\newcommand{\AltSlow}{\mathrm{Slow}}
+
+% Explanatory variables (structural equation)
+\newcommand{\highEducation}{\mathrm{HighEducation}}
+\newcommand{\lowEducation}{\mathrm{LowEducation}}
+\newcommand{\topManager}{\mathrm{TopManager}}
+\newcommand{\carOrientedParents}{\mathrm{CarOrientedParents}}
+\newcommand{\usedToGoToSchoolByCar}{\mathrm{UsedToGoToSchoolByCar}}
+
+\title{Estimating hybrid choice models with Biogeme} \author{Michel
+  Bierlaire \and Moshe Ben-Akiva \and Joan Walker} \date{December 17, 2026}
+
+
+\begin{document}
+
+
+\begin{titlepage}
+\pagestyle{empty}
+
+\maketitle
+\vspace{2cm}
+
+\begin{center}
+\small Report TRANSP-OR 260814 \\ Transport and Mobility Laboratory
+\\ School of Architecture, Civil and Environmental Engineering
+\\ Ecole Polytechnique F\'ed\'erale de Lausanne
+\\ \verb+transp-or.epfl.ch+
+\begin{center}
+\textsc{Series on Biogeme}
+\end{center}
+\end{center}
+
+
+\clearpage
+\end{titlepage}
+
+\begin{titlepage}
+\tableofcontents
+\end{titlepage}
+
+The package Biogeme (\texttt{biogeme.epfl.ch}) is designed to estimate
+the parameters of various models using maximum likelihood
+estimation. It is particularly designed for discrete choice models.
+In this document, we present how to estimate choice models involving
+latent variables: hybrid choice models.
+
+We assume that the reader is already familiar with discrete choice
+models, and has successfully installed Biogeme. This document has been
+written using Biogeme 3.3.3 and 3.3.4.
+
+
+
+\section{Models and notations}
+\label{sec:model}
+The literature on discrete choice models with latent variables is vast
+(\cite{walker2001extended}, \cite{ashok2002extending},
+\cite{greene2003latent}, \cite{ben2002integration}, Ben-Akiva et al.,
+\citeyear{BenAMcFaTraiEtal02}, to cite just a few early
+references). This document presents a practical introduction to the
+specification and estimation of hybrid choice models using Biogeme. It
+introduces the main concepts and notation underlying these models,
+discusses the associated normalization issues, and illustrates their
+implementation through a sequence of progressively richer examples. The
+examples show how latent variables, structural equations,
+measurement equations, and choice models can be combined within a
+unified estimation framework.
+
+\subsection{Structural equations}
+A \emph{latent variable} is a variable that cannot be directly
+observed. It is typically modeled using a \textbf{structural
+  equation}, which expresses the latent variable as a function of
+observed (explanatory) variables and an error term. An asterisk
+(\(^*\)) is used to denote latent variables, distinguishing them from
+observed variables.  A general form of such a structural equation is:
+\begin{equation}
+\label{eq:structural}
+x_{nk}^* = x^*(x_n; \psi_k) + \omega_{nk},
+\end{equation}
+where $n$ indexes individuals, $x_{nk}^*$ is the $k$th latent variable
+of interest, $x_n$ is a vector of observed explanatory variables,
+$\psi_k$ is a vector of parameters to be estimated, and $\omega_{nk}$
+is a stochastic error term.
+
+A common specification assumes a linear functional form with
+i.i.d. normally distributed error terms:
+\begin{equation}
+\label{eq:linearStructural}
+ x_{nk}^* = \sum_s \psi_{sk} x_{ns} + \sigma_{\omega k} \omega_{nk},
+\end{equation}
+where $\omega_{nk} \sim N(0, 1)$, and $\sigma_{\omega k}$ is a scaling
+parameter for the error term.
+
+Information about latent variables is obtained indirectly through
+\emph{measurements}, which are observable manifestations of the
+underlying latent constructs. For example, in discrete choice models,
+utility is not directly observed but is inferred from the choices
+individuals make. The relationship between a latent variable and its
+associated measurements is described by \textbf{measurement
+  equations}. The specific form of these equations depends on the
+nature of the observed measurements (e.g., continuous, or ordinal).
+
+
+\subsection{Measurement equations: the continuous case}
+\label{sec:continuous}
+
+Since latent variables cannot be directly observed, analysts rely on
+indirect measurements to infer their values. A common approach
+involves asking respondents to rate the perceived magnitude of the
+latent construct on an arbitrary scale. For example: \emph{``How would
+you rate the level of pain that you are experiencing, from 0 (no pain)
+to 10 (worst pain imaginable)?''}
+
+Each such rating is referred to as an \emph{indicator}, indexed by
+$\ell=1, \ldots, L_n$, and is modeled using a \textbf{measurement
+  equation}. This equation relates the observed indicator to the
+latent variables and, sometimes, other explanatory variables:
+\begin{equation}
+\label{eq:continuousMeasurement}
+I_{n\ell} = I_\ell(x_n, x_n^*;\lambda_\ell) + \upsilon_{n\ell}, \;
+\forall \ell=1, \ldots, L_n, \forall n,
+\end{equation}
+where $I_{n\ell}$ denotes the response provided by individual $n$ for
+indicator $\ell$, $x_n^*$ is the latent variable of interest (e.g.,
+pain perception), $x_n$ is a vector of observed explanatory variables
+(such as socio-demographic characteristics), $\lambda_\ell$ is a
+vector of parameters to be estimated, and $\upsilon_{n\ell}$ is the
+random error term.
+
+A common specification of the measurement function assumes linearity
+and i.i.d. normally distributed errors:
+\begin{equation}
+\label{eq:linearMeasurement}
+I_{n\ell} = \lambda_{\ell 0} + \sum_k \lambda_{\ell k} x_{nk}^* +
+\sigma_{\upsilon \ell} \upsilon_{n\ell}, \quad \forall \ell,
+\end{equation}
+where $\lambda_{\ell k}$ are unknown parameters to be estimated,
+$\sigma_{\upsilon \ell}$ is an indicator-specific scale parameter, and
+$\upsilon_{n\ell} \sim N(0, 1)$.
+
+If we observe a vector of continuous indicators \( I_n = (I_{n1},
+\ldots, I_{nL_n}) \) for individual \( n \), the contribution to the
+likelihood function, \emph{conditional on the latent variables} \(
+x_n^* \), and assuming conditional independence of the indicators
+given \( x_n^* \), is given by:
+\begin{equation}
+  \label{eq:conditional_likelihood_continuous}
+  \prod_{\ell=1}^{L_n}
+  \frac{1}{\sigma_{\upsilon \ell}}
+  \phi\left(
+  \frac{I_{n\ell} - \lambda_{\ell 0}
+  - \sum_k \lambda_{\ell k} x_{nk}^*}
+  {\sigma_{\upsilon \ell}}
+  \right),
+\end{equation}
+where \( \phi(\cdot) \) denotes the probability density function (pdf)
+of the standard normal distribution.
+
+If other types of observations are available for the same individual
+(such as discrete choices), the corresponding components of the
+likelihood can be multiplied with the expression above. Once all
+relevant components are combined, the latent variables must be
+integrated out, as discussed later.
+
+For instance, if the continuous indicators are the only data available
+for individual \( n \), the contribution to the unconditional
+likelihood becomes:
+\begin{equation}
+  \label{eq:likelihood_continuous}
+  \int_{x_n^*}
+  \left[
+  \prod_{\ell=1}^{L_n}
+  \frac{1}{\sigma_{\upsilon \ell}}
+  \phi\left(
+  \frac{I_{n\ell}
+    - \lambda_{\ell 0}
+    - \sum_k \lambda_{\ell k} x_{nk}^*}
+  {\sigma_{\upsilon \ell}}
+  \right)
+  \right]
+  f(x_n^*|x_n;\alpha)\,
+  dx_n^*.
+\end{equation}
+where \( f(x_n^*|x_n;\alpha) \) is the conditional joint probability
+density function of the latent variables \(x_n^*\) given the observed
+explanatory variables \(x_n\). The vector \(\alpha\) contains all
+parameters appearing in the structural equations  \req{eq:linearStructural}, including the
+coefficients \(\psi\) and the scale parameters of the structural
+disturbances.
+  As this
+integral does not have a closed-form expression, it is approximated
+using Monte Carlo integration (see \cite{Bier19} for a discussion
+about performing Monte-Carlo integration with Biogeme).
+
+
+
+
+\subsection{Measurement equation: the ordinal case}
+\label{sec:likert}
+
+Another type of indicator arises when respondents are asked to
+evaluate a statement using an ordinal scale. A typical context for
+this type of measurement is the use of a Likert scale
+(\cite{likert1932technique}), where individuals express their degree
+of agreement or disagreement with a given statement.
+For the case study, valid responses are represented by the ordered
+labels \(1,2,3,4,5\). The numerical labels are arbitrary; only their
+ordering matters. The values \(6\) and \(-1\) are non-informative
+labels and are not valid response categories.
+
+
+In practice, ordinal indicators are sometimes treated as if they were
+continuous variables. This approximation is common when the scale
+contains several ordered categories and the distances between adjacent
+categories are assumed to be approximately equal. In that case, the
+indicator can be modeled using the continuous measurement equation
+presented in the previous section. If, however, the discrete and
+ordered nature of the indicator is to be explicitly taken into
+account, a different specification is required. The approach
+presented below models the indicator as an ordered discrete variable
+and directly accounts for the ordinal structure of the response scale.
+
+To model these types of indicators, we represent the observed
+measurement as an \emph{ordered discrete variable} $I_{n\ell}$, which
+takes values in a finite, ordered set $\{j_1, j_2, \ldots,
+j_{M_\ell}\}$. The measurement equation involves two stages:
+
+\paragraph{Step 1: Latent response formulation.} We first define a continuous response variable, as explained in Section~\ref{sec:continuous}, except that it happens to be unobserved (latent) in this case:
+\begin{equation}
+I^*_{n\ell} = I^*_\ell(x_n, x_n^*; \lambda_\ell) + \upsilon_{n\ell},
+\end{equation}
+where $I^*_{n\ell}$ is a continuous latent variable underlying the
+reported response, $x_n^*$ is a vector of relevant latent variables
+(e.g., environmental concern), $x_n$ is a vector of observed
+explanatory variables (e.g., age, income), $\lambda$ is a vector of
+parameters to be estimated, and $\upsilon_{n\ell}$ is a random error
+term.
+
+\paragraph{Step 2: Discretization via thresholds.} Since $I^*_{n\ell}$ is not observed, we relate it to the reported discrete measurement $I_{n\ell}$ through a set of threshold parameters:
+\begin{equation}
+\label{eq:discreteMeas-b}
+I_{n\ell} = \left\{
+\begin{array}{ll}
+j_1 & \text{if } I^*_{n\ell} < \tau_{\ell 1}, \\ j_2 & \text{if }
+\tau_{\ell 1} \leq I^*_{n\ell} < \tau_{\ell 2}, \\ \vdots \\ j_m &
+\text{if } \tau_{\ell, m-1} \leq I^*_{n\ell} < \tau_{\ell m},
+\\ \vdots \\ j_M & \text{if } \tau_{\ell, M_\ell-1} \leq I^*_{n\ell},
+\end{array}
+\right.
+\end{equation}
+where $\tau_{\ell 1}, \ldots, \tau_{\ell, M_\ell-1}$ are threshold
+parameters to be estimated, satisfying the ordering constraint:
+\begin{equation}
+\label{eq:discreteMeas-c}
+\tau_{\ell 1} \leq \tau_{\ell 2} \leq \cdots \leq \tau_{\ell
+  M_\ell-1}.
+\end{equation}
+The formulation above associates a distinct set of threshold
+parameters $\tau_{\ell 1}, \ldots, \tau_{\ell,M_\ell-1}$ with each
+indicator $\ell$. In practice, this specification may involve a large
+number of parameters when many ordinal indicators are included in the
+model. A common simplification is to impose a common set of thresholds
+for groups of indicators that share the same response scale and are
+intended to measure similar constructs. In that case, the thresholds
+are no longer indicator-specific and the index $\ell$ can be dropped.
+
+From a statistical perspective, this restriction reduces the
+flexibility of the model, as the relative distances between response
+categories are assumed to be identical across the corresponding
+indicators. The model is therefore more constrained than the fully
+general specification. However, the resulting reduction in the number
+of parameters can be substantial, leading to more stable estimation,
+shorter computation times, and improved interpretability. Whether such
+a simplification is appropriate depends on the application and on the
+degree of similarity among the indicators.
+
+The case study presented in Section~\ref{sec:example} adopts this
+simplified specification and uses a common set of thresholds across
+all ordinal indicators.
+
+Defining $\tau_{\ell 0}=-\infty$ and $\tau_{\ell M_\ell}=+\infty$, it
+simplifies to
+\begin{equation}
+  \label{eq:prob_indicator}
+I_{n\ell} = j_m \text{ if } \tau_{\ell, m-1} \leq I^*_{n\ell} <
+\tau_{\ell m}, \; m=1, \ldots, M_\ell.
+\end{equation}
+If we consider a linear specification,
+\begin{equation}
+  \label{eq:measurement_latent}
+I^*_{n\ell} = \lambda_{\ell 0} + \sum_k \lambda_{\ell k} x_{nk}^* +
+\sigma_{\upsilon \ell} \upsilon_{n\ell}, \quad \forall \ell,
+\end{equation}
+where the error term \(\upsilon_{n\ell} \sim N(0,1)\), the
+probability of observing category \(j_m\) is equal to the probability
+that the latent response \(I^*_{n\ell}\) falls between the two
+thresholds defining that category, namely
+\(\tau_{\ell,m-1}\) and \(\tau_{\ell,m}\). Therefore, the
+contribution of indicator \(\ell\) for observation \(n\) to the
+likelihood function, conditional on the latent variables, can be
+derived directly from the distribution of the disturbance term:
+\begin{equation}
+  \label{eq:discreteMeas-d}
+  \begin{aligned}
+    \prob(I_{n\ell}=j_m \mid x_n^*,x_n;\lambda_\ell,\sigma_{\upsilon\ell})
+    &=
+    \prob\!\left(
+      \tau_{\ell,m-1}
+      \le
+      I^*_{n\ell}
+      <
+      \tau_{\ell,m}
+    \right)
+    \\
+    &=
+    \prob\!\left(
+      I^*_{n\ell}
+      <
+      \tau_{\ell,m}
+    \right)
+    -
+    \prob\!\left(
+      I^*_{n\ell}
+      <
+      \tau_{\ell,m-1}
+    \right)
+    \\
+    &=
+    \prob\!\left(
+      \upsilon_{n\ell}
+      \le
+      \frac{
+        \tau_{\ell,m}
+        -\lambda_{\ell0}
+        -\sum_k \lambda_{\ell k} x_{nk}^*
+      }{\sigma_{\upsilon\ell}}
+    \right)
+    \\
+    &\quad -
+    \prob\!\left(
+      \upsilon_{n\ell}
+      \le
+      \frac{
+        \tau_{\ell,m-1}
+        -\lambda_{\ell0}
+        -\sum_k \lambda_{\ell k} x_{nk}^*
+      }{\sigma_{\upsilon\ell}}
+    \right)
+    \\
+    &=
+    \Phi\!\left(
+      \frac{
+        \tau_{\ell,m}
+        -\lambda_{\ell0}
+        -\sum_k \lambda_{\ell k} x_{nk}^*
+      }{\sigma_{\upsilon\ell}}
+    \right)
+    \\
+    &\quad -
+    \Phi\!\left(
+      \frac{
+        \tau_{\ell,m-1}
+        -\lambda_{\ell0}
+        -\sum_k \lambda_{\ell k} x_{nk}^*
+      }{\sigma_{\upsilon\ell}}
+    \right),
+  \end{aligned}
+\end{equation}
+where \(j_m\) is the observed category for respondent \(n\) and
+indicator \(\ell\), and \(\Phi(\cdot)\) denotes the cumulative
+distribution function of the standard normal distribution.
+
+The probability of observing a category is therefore obtained as the
+difference between two cumulative probabilities. Intuitively, the
+latent response must fall within the interval delimited by the two
+thresholds associated with that category. The above specification
+computes this probability using the normal distribution of the
+disturbance term. It is known as the \emph{ordered probit model} and
+is widely used for modeling ordinal responses that depend on latent
+constructs.
+
+An alternative specification is obtained by assuming that the
+disturbance term follows a standard logistic distribution,
+\[
+\upsilon_{n\ell}\sim \text{Logistic}(0,1),
+\]
+instead of a standard normal distribution. In that case, the
+cumulative distribution function \(\Phi(\cdot)\) in
+Eq.~\eqref{eq:discreteMeas-d} is replaced by the logistic cumulative
+distribution function
+\[
+F(t)=\frac{1}{1+\exp(-t)},
+\]
+yielding the \emph{ordered logit model}. The resulting category
+probabilities are therefore
+\begin{equation}
+\label{eq:ordered_logit_probability}
+\begin{aligned}
+\prob(I_{n\ell}=j_m \mid x_n^*,x_n)
+=
+F\!\left(
+\frac{
+\tau_{\ell,m}
+-\lambda_{\ell0}
+-\sum_k \lambda_{\ell k} x_{nk}^*
+}{\sigma_{\upsilon\ell}}
+\right)
+-
+F\!\left(
+\frac{
+\tau_{\ell,m-1}
+-\lambda_{\ell0}
+-\sum_k \lambda_{\ell k} x_{nk}^*
+}{\sigma_{\upsilon\ell}}
+\right).
+\end{aligned}
+\end{equation}
+
+The ordered probit and ordered logit models differ only through the
+assumed distribution of the disturbance term. Since the normal and
+logistic cumulative distribution functions have similar shapes, the
+two specifications often lead to very similar empirical results. Both
+models are implemented in Biogeme and illustrated in the examples of
+Section~\ref{sec:example}.
+
+
+If we observe a vector of ordinal indicators \( I_n = (I_{n1}, \ldots,
+I_{nL_n}) \) for individual \( n \), the contribution to the
+likelihood function, \emph{conditional on the latent variables} \(
+x^*_{n} \), is given by:
+\begin{equation}
+\prod_{\ell=1}^{L_n} \prob(I_{n\ell} = j_m| x^*_n, x_n ; \lambda_\ell,
+\Sigma_{\upsilon \ell}).
+\end{equation}
+
+As in the continuous case, if other types of observations are available
+for the same individual (such as choices), the corresponding
+components of the likelihood can be multiplied with the expression
+above. Once all relevant components are combined, the latent variables
+must be integrated out, as discussed later.
+
+If the ordinal indicators are the only data available for
+individual \( n \), the contribution to the unconditional likelihood
+becomes:
+\begin{equation}
+\int_{x_n^*} \left[ \prod_{\ell=1}^{L_n} \prob(I_{n\ell} = j_m| x^*_n,
+  x_n ; \lambda_\ell, \Sigma_{\upsilon \ell}) \right] f(x_n^*|x_n;\alpha) \,
+dx_n^*,
+\end{equation}
+where \( f(x_n^*|x_n;\alpha) \) is the conditional pdf of the latent
+variables given the observed explanatory variables, and
+\(\alpha\) denotes the parameters of the structural equations. It includes the coefficients $\psi$ of the structural equations
+as well as the parameters governing the distribution of the structural
+disturbances in Equation \req{eq:linearStructural}.  Again, this integral is approximated using Monte-Carlo
+integration.
+
+
+\section{Normalization and identification}
+\label{sec:normalization}
+
+Models with latent variables contain parameters that are not uniquely
+identified from the data unless additional restrictions are imposed.
+These restrictions, referred to as \emph{normalizations}, are not
+behavioral assumptions; rather, they fix the arbitrary units of
+measurement (location and scale) that are inherent to latent
+constructs and ordinal measurement schemes.
+
+This section explains why normalization is required, where
+non-identification arises, and how to impose a consistent and
+non-redundant set of normalizations. We distinguish between
+normalizations that identify the \emph{latent variables themselves}
+and those that identify the \emph{ordinal measurement layers}. In
+principle, there are infinitely many equivalent normalization schemes,
+all leading to statistically equivalent models and identical
+behavioral conclusions. The choice of a normalization is therefore a
+matter of convention rather than substance. Among the possible
+approaches, we present the reference-indicator strategy, which is
+widely used because of its interpretability.
+
+\subsection{Why normalization is required}
+
+Latent-variable models are invariant to specific transformations of
+latent variables and associated parameters. Without normalization,
+multiple parameter vectors generate exactly the same likelihood. In
+such cases, estimation is ill-posed: the likelihood exhibits flat
+directions, standard errors are unreliable, and numerical optimization
+or Bayesian sampling may be unstable.
+
+At the level of latent variables, two fundamental sources of
+non-identification arise:
+\begin{itemize}
+  \item \textbf{Location invariance}: the origin of a latent variable
+    is arbitrary;
+  \item \textbf{Scale invariance}: the unit in which a latent variable
+    is measured is arbitrary.
+\end{itemize}
+Both must be addressed for each latent variable in the model.
+
+The need for normalization is closely analogous to identification
+issues in logit and related random utility models. Utilities are
+latent and only differences in utility matter; as a consequence,
+utilities are invariant to the addition of a constant and to
+multiplication by a positive scalar. Standard practice therefore
+requires fixing one alternative-specific constant (location) and
+fixing the utility scale, typically by normalizing the variance of the
+error term.
+
+Latent variables play a similar role: they enter the likelihood only
+through systematic components and relative comparisons. Measurement
+equations --- whether continuous or ordinal --- therefore require
+explicit normalizations to fix both location and scale.
+
+\subsection{Normalization of latent variables}
+
+Consider the linear structural and measurement equations introduced in
+Section~\ref{sec:model}. If measurement intercepts are estimated, any
+shift of a latent variable can be absorbed by a compensating shift in
+the intercepts. Likewise, any rescaling of a latent variable can be
+offset by rescaling factor loadings and structural parameters. As a
+result, neither the location nor the scale of the latent variable is
+identified from the data alone.
+
+For each latent variable, exactly two normalizations are therefore
+required:
+\begin{itemize}
+  \item one to fix its \emph{location};
+  \item one to fix its \emph{scale}.
+\end{itemize}
+These two normalizations are necessary and sufficient to remove the
+two degrees of freedom associated with location and scale
+invariance. Any additional restriction affecting these dimensions
+would be redundant and may lead to over-constrained specifications.
+
+A practical and interpretable approach is the
+\emph{reference-indicator strategy}. Consider the measurement
+equation~\eqref{eq:linearMeasurement}. For each latent variable $k$,
+one indicator $\ell(k)$ is selected as its reference indicator.
+Location is fixed by setting the corresponding intercept parameter
+$\lambda_{\ell(k)0}$ to zero, and scale is fixed by setting the
+corresponding factor loading $\lambda_{\ell(k)k}$ to either $+1$ or
+$-1$. The sign choice determines the orientation of the latent scale
+and should be chosen to preserve semantic consistency between the
+latent variable and its indicators.
+
+Once these two constraints are imposed, remaining parameters—such as
+measurement error variances and non-reference loadings—become
+meaningful and interpretable.
+
+\subsection{Normalization of ordinal measurement models}
+
+We now consider ordinal indicators modeled using ordered response
+specifications, such as the ordered probit and ordered logit models
+introduced in Section~\ref{sec:likert}. In this
+case, the observed response reveals only the interval in which an
+underlying latent response lies. This introduces additional sources of
+non-identification beyond those associated with the latent variables
+themselves.
+
+For each ordered probit measurement equation, two additional
+invariances arise:
+\begin{itemize}
+  \item \textbf{Threshold-location invariance}: adding the same
+    constant to the latent response, the measurement intercept, and
+    all thresholds leaves observed probabilities unchanged;
+  \item \textbf{Threshold-scale invariance}: multiplying the latent
+    response, all thresholds, and the measurement error standard
+    deviation by the same positive constant leaves probabilities
+    unchanged.
+\end{itemize}
+
+ These invariances are \emph{specific to each independent set of
+ thresholds}, that is, to each group of indicators that shares a
+ common latent response scale and threshold parameters.  Consequently,
+ normalization of the ordinal measurement layer must be performed
+ \emph{separately for each threshold system}, even when multiple
+ indicators share the same response scale.
+
+Identification therefore requires, for each threshold system, one
+normalization to fix \emph{location} and one to fix \emph{scale}.
+
+The phrase \emph{threshold system} is important here. If each ordinal
+indicator has its own thresholds, then each indicator defines its own
+threshold system and requires its own location and scale
+normalizations. If, instead, several indicators are constrained to
+share the same thresholds, these indicators form a single threshold
+system. In that case, the location and scale normalizations are imposed
+only once for the group, not once per indicator.
+
+For example, if a set of Likert indicators is modeled with common
+thresholds
+\[
+  \tau_1,\ldots,\tau_{M-1},
+\]
+then one location normalization, such as fixing one threshold or
+imposing symmetry around zero, and one scale normalization, such as
+fixing the ordered-probit error variance, identify the ordinal
+measurement layer for the whole group. Imposing the same
+normalizations separately for each indicator in the group would be
+redundant, because the indicators no longer have separate threshold
+locations or scales.
+
+Using common thresholds therefore reduces not only the number of
+threshold parameters, but also the number of ordinal-layer
+normalizations required. The general rule is that normalizations are
+attached to independent threshold systems, not to individual
+indicators.
+
+\paragraph{Location normalization.}
+The location of the ordinal measurement layer is not identified. One
+location normalization is therefore required for each independent
+threshold system.
+
+A common approach is to fix one threshold, for example
+\[
+\tau_{\ell 1}=0,
+\]
+which anchors the location of the latent response scale.
+
+An alternative is to impose a centered threshold structure. When the
+response categories are themselves designed to be symmetric, as in
+many Likert scales (e.g., strongly disagree, disagree, neutral,
+agree, strongly agree), it may be reasonable to constrain the
+threshold system to be symmetric around zero. This specification
+simultaneously fixes the location of the threshold system and imposes
+an additional structural assumption reflecting the symmetry of the
+response scale. It also reduces the number of free parameters and
+often improves interpretability.
+
+When symmetry is imposed, a convenient parameterization for $M_\ell=5$
+response categories is:
+\[
+\begin{aligned}
+  \tau_{\ell 1} &= -\delta_{\ell 0} - \delta_{\ell 1}, \\ \tau_{\ell
+    2} &= -\delta_{\ell 0}, \\ \tau_{\ell 3} &=
+  \phantom{-}\delta_{\ell 0}, \\ \tau_{\ell 4} &=
+  \phantom{-}\delta_{\ell 0} + \delta_{\ell 1},
+\end{aligned}
+\]
+with $\delta_{\ell 0}>0$ and $\delta_{\ell 1}>0$. This guarantees
+strict ordering and centers the threshold system at zero, aligning the
+statistical specification with the semantics of balanced response
+scales.
+
+
+\paragraph{Scale normalization.}
+Ordered response models do not identify the scale of the latent
+response relative to threshold spacing and measurement noise. A scale
+normalization is therefore required for each independent threshold
+system.
+
+For both ordered probit and ordered logit models, the disturbance term
+is assumed to follow a standardized distribution (respectively a
+standard normal or a standard logistic distribution). The scale of the
+latent response is then governed by the measurement scale parameter
+\(\sigma_{\upsilon\ell}\). Because only relative scales are
+identified, one scale normalization must be imposed for each
+independent threshold system.
+
+When several indicators share a common threshold system, this
+normalization is applied only once for the entire group. When
+different groups of indicators have distinct threshold systems, a
+separate scale normalization is required for each group.
+
+
+\subsection{Summary}
+
+The normalizations discussed above can be understood as fixing the
+\emph{origins} and \emph{units} of unobserved
+scales. Reference-indicator restrictions anchor each latent variable
+to an observed indicator, thereby fixing its location and
+scale. Separately, each ordered probit threshold system requires its
+own location and scale normalization, because only differences between
+the latent response and thresholds are identified.
+
+Table~\ref{tab:normalization_summary} summarizes these requirements
+and makes explicit how often each restriction must be applied to avoid
+redundancy.
+
+\begin{sidewaystable}[htbp]
+\centering
+\caption{Summary of recommended normalization requirements in latent-variable and
+  ordered probit models}
+\label{tab:normalization_summary}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{R{4.5cm} R{5.0cm} R{6.0cm} R{4.5cm}}
+\hline \textbf{Model component} & \textbf{Source of
+  non-identification} & \textbf{Normalization required} &
+\textbf{Applied how often} \\ \hline
+
+Latent variable $x_k^*$ & Location invariance & Fix one measurement
+intercept (reference indicator) & Once per latent variable \\
+
+Latent variable $x_k^*$ & Scale invariance & Fix one loading to $\pm
+1$ (reference indicator) & Once per latent variable \\
+
+\hline
+
+Continuous measurement equation & None beyond latent-variable
+invariance & No additional normalization & --- \\
+
+\hline
+
+Ordinal measurement (ordered probit) & Location invariance &
+Fix one threshold to zero \emph{or} impose symmetry & Once per
+independent threshold system \\
+
+Ordinal measurement (ordered probit) & Scale invariance &
+Fix measurement error scale (e.g.\ $\sigma=1$) & Once per independent
+threshold system \\
+
+
+\hline
+\end{tabular}
+\end{sidewaystable}
+%================================================================
+\section{Hybrid choice models}
+\label{sec:hcm}
+%================================================================
+
+This section builds on the notation and model components introduced in
+Section~\ref{sec:model}. We combine the structural equations for the
+latent variables, the measurement equations for the indicators
+(continuous or ordinal), and a discrete choice model, into two
+frameworks of increasing scope: the \emph{MIMIC} model and the
+\emph{hybrid choice model}.
+
+We use the same notations as in Section~\ref{sec:model}: $n$ indexes
+individuals, $x_n$ denotes the observed explanatory variables, $x_n^*$
+the vector of latent variables, $I_n$ the vector of observed
+indicators, and $i_n\in\mathcal C_n$ the observed choice.
+
+%----------------------------------------------------------------
+\subsection{The MIMIC model}
+\label{sec:mimic}
+%----------------------------------------------------------------
+
+A \emph{Multiple Indicators Multiple Causes} (MIMIC) model is obtained
+by combining:
+\begin{itemize}
+  \item the structural part (``multiple causes''), which explains each
+    latent variable as a function of observed covariates through the
+    structural equations \req{eq:linearStructural}; and
+  \item the measurement part (``multiple indicators''), which explains
+    each indicator as a function of the latent variables through
+    measurement equations (continuous indicators:
+    \req{eq:linearMeasurement}; ordinal indicators: ordered probit,
+    \req{eq:discreteMeas-d}).
+\end{itemize}
+
+More specifically, the latent variables are generated by the
+structural equations \eqref{eq:structural} (or their linear
+specification \eqref{eq:linearStructural}), and they enter the
+measurement equations \eqref{eq:continuousMeasurement} or
+\eqref{eq:measurement_latent}, depending on whether the indicators are
+continuous or ordinal.
+
+The purpose of the MIMIC model is to infer latent variables from their
+observable manifestations (the indicators) while simultaneously
+explaining how these latent constructs vary with observed covariates.
+
+As in the likelihood expressions derived in Section~\ref{sec:model},
+we assume that the indicators are conditionally independent given the
+latent variables. For a given individual $n$, the contribution of the
+indicators to the likelihood \emph{conditional on the latent
+variables} $x_n^*$ is obtained by multiplying the indicator-specific
+contributions:
+\begin{equation}
+  \label{eq:mimic_conditional_indicator_likelihood}
+  \Lambda_n^{I}(I_n\mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau)
+=
+\prod_{\ell=1}^{L_n}
+g_\ell(I_{n\ell}\mid x_n^*,x_n;\lambda_\ell,\sigma_{\upsilon\ell},\tau_\ell),
+\end{equation}
+where
+\[
+g_\ell(\cdot)
+=
+\begin{cases}
+\text{normal density implied by
+Eq.~\eqref{eq:linearMeasurement}},
+\\
+\text{ordered-probit probability given by
+Eq.~\eqref{eq:discreteMeas-d}}.
+\end{cases}
+\]
+For continuous indicators, \(g_\ell\) depends on the measurement
+parameters \(\lambda_\ell\) and the scale parameter
+\(\sigma_{\upsilon\ell}\). For ordinal indicators, it also depends on
+the threshold parameters \(\tau_\ell\), or on the common threshold
+system \(\tau\) when thresholds are shared across indicators.
+
+Because $x_n^*$ is not observed, the individual likelihood
+contribution integrates the conditional indicator likelihood over the
+distribution of the latent variables implied by the structural
+equations:
+\begin{equation}
+  \label{eq:mimic_likelihood}
+  \Lambda_n^{\text{MIMIC}}(\alpha,\lambda,\sigma_{\upsilon},\tau)
+=
+\int_{x_n^*}
+\Lambda_n^{I}(I_n\mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau)
+f(x_n^*\mid x_n;\alpha)
+dx_n^*,
+\end{equation}
+where \(f(x_n^*|x_n;\alpha)\) denotes the joint density of the latent
+variables implied by the structural equations
+\eqref{eq:structural}--\eqref{eq:linearStructural}.
+
+This expression is the direct extension of the unconditional
+likelihoods derived in
+Eqs.~\eqref{eq:likelihood_continuous} and the corresponding ordinal
+case.
+
+%----------------------------------------------------------------
+\subsection{Hybrid choice model (choice model with latent variables)}
+\label{sec:hybrid_choice_model}
+%----------------------------------------------------------------
+
+A \emph{hybrid choice model} extends the MIMIC model by adding a
+discrete choice component in which latent variables enter the
+systematic utilities.  The key modeling idea is that attitudes or
+perceptions (latent variables) may influence choices, while being
+measured only indirectly through the indicators.
+
+In the notation introduced in Section~\ref{sec:model}, the latent
+variables \(x_n^*\) generated by the structural equations become
+additional explanatory variables in the utility specification.
+
+Let $V(x_{in},x_n^*;\beta)$ denote the systematic utility of
+alternative $i$ for individual $n$. The probability of the observed
+choice $i_n$ conditional on the latent variables is
+\begin{equation}
+  \label{eq:hcm_choice_conditional}
+  P(i_n \mid x_n^*,x_n;\beta, \mu) \;=\;
+  \frac{\exp\!\left(\mu\,V(x_{in},x_n^*;\beta)\right)}
+       {\sum_{j\in\mathcal
+           C_n}\exp\!\left(\mu\,V(x_{jn},x_n^*;\beta)\right)},
+\end{equation}
+where $\mu$ is the scale parameter of the logit model and $\beta$ is
+the vector of utility parameters. Note that the logit model is adopted
+here for expositional convenience and because it is a widely used
+specification. However, the framework is fully general and can
+accommodate alternative discrete choice models, such as nested logit
+or cross-nested logit models, without any conceptual modification.
+
+For a given individual \(n\), the observed data consist of the choice
+\(i_n\) and the vector of indicators \(I_n\). Conditional on $x_n^*$, the hybrid choice model
+contribution to the likelihood is the product of:
+\begin{itemize}
+  \item the conditional choice probability from
+    Eq.~\eqref{eq:hcm_choice_conditional},
+  \item the conditional indicator likelihood from
+    Eq.~\eqref{eq:mimic_conditional_indicator_likelihood}.
+\end{itemize}
+That is,
+\begin{equation}
+  \label{eq:hcm_joint_conditional_likelihood}
+  \Lambda_n\!\left(i_n,I_n \mid x_n^*,x_n;\beta,\mu,\lambda,\sigma_{\upsilon},\tau\right)
+=
+P(i_n\mid x_n^*,x_n;\beta, \mu)\;
+\Lambda_n^{I}\!\left(I_n \mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau\right).
+\end{equation}
+This factorization relies on the assumption that, conditional on the
+latent variables, the choice and the indicators are independent.
+
+Because $x_n^*$ is latent, the individual likelihood contribution
+integrates \eqref{eq:hcm_joint_conditional_likelihood} over
+$f(x_n^*\mid x_n;\alpha)$ implied by the structural equations
+\req{eq:linearStructural}:
+\begin{equation}
+  \label{eq:hcm_likelihood}
+  \Lambda_n^{\text{HCM}}(\alpha,\beta,\mu,\lambda,\sigma_{\upsilon},\tau)
+=
+\int_{x_n^*}
+P(i_n\mid x_n^*,x_n;\beta,\mu)
+\Lambda_n^{I}(I_n\mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau)
+f(x_n^*\mid x_n;\alpha)
+dx_n^*.
+\end{equation}
+Let $\theta$ denote the full parameter vector, including the utility parameters \(\beta\), the scale parameter $\mu$, the structural parameters
+\(\alpha\), the measurement parameters \(\lambda\), the threshold
+parameters \(\tau\) for ordinal indicators, and any scale parameters.
+The parameter vector \(\theta\) is assumed to satisfy the
+normalization conditions discussed in
+Section~\ref{sec:normalization}.
+
+The sample
+log-likelihood is
+\begin{equation}
+  \label{eq:hcm_loglikelihood}
+  \begin{aligned}
+    \LL(\theta) & = \sum_n \ln \Lambda_n^{\text{HCM}}(\alpha,\beta,\mu,\lambda,\sigma_{\upsilon},\tau) \\ &= \sum_n \ln
+    \left[ \int_{x_n^*} P(i_n\mid x_n^*,x_n;\beta,\mu) \Lambda_n^{I}(I_n\mid
+      x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau) f(x_n^*\mid x_n;\alpha) dx_n^* \right].
+  \end{aligned}
+\end{equation}
+
+The integral in \eqref{eq:hcm_loglikelihood} typically has no closed
+form and is evaluated by Monte-Carlo integration.
+
+\subsection{Standard errors and inference}
+\label{sec:standard_errors}
+
+The standard errors reported in this document are asymptotic and depend
+on the covariance estimator used. For a one-stage maximum-likelihood
+estimator \(\hat\theta\), let
+\(s_n(\theta)=\nabla_\theta \ln \Lambda_n(\theta)\) be the individual
+score and define
+\begin{equation}
+  A(\theta) = -\frac{1}{N}\sum_{n=1}^N \nabla^2_\theta \ln \Lambda_n(\theta),
+  \qquad
+  \Omega(\theta) = \frac{1}{N}\sum_{n=1}^N s_n(\theta)s_n(\theta)'.
+\end{equation}
+The general sandwich covariance is
+\begin{equation}
+  \widehat{\operatorname{Var}}(\hat\theta)
+  = \frac{1}{N} A(\hat\theta)^{-1}\Omega(\hat\theta)A(\hat\theta)^{-1}.
+\end{equation}
+Under correct specification, the information equality
+\(A(\theta)=\Omega(\theta)\) holds, and the covariance simplifies to the
+Rao--Cramer (inverse-Hessian) estimate
+\begin{equation}
+  \widehat{\operatorname{Var}}(\hat\theta)
+  = \frac{1}{N}A(\hat\theta)^{-1}
+  = \left(-\nabla^2_\theta \LL(\hat\theta)\right)^{-1},
+\end{equation}
+or to the BHHH estimate
+\begin{equation}
+  \widehat{\operatorname{Var}}(\hat\theta)
+  = \frac{1}{N}\Omega(\hat\theta)^{-1}
+  = \left(\sum_{n=1}^N s_n(\hat\theta)s_n(\hat\theta)'\right)^{-1}.
+\end{equation}
+The sandwich estimate is robust to failure of the information equality
+and is the default in Biogeme when the Hessian is available.
+
+Biogeme exposes these choices through
+\texttt{EstimateVarianceCovariance}: \texttt{Rao-Cramer},
+\texttt{BHHH}, \texttt{Robust}, \texttt{Bootstrap}, and
+\texttt{Murphy-Topel}. The header of each parameter table identifies
+the estimator used. When the Hessian is not computed during estimation,
+as in the hybrid examples where
+\texttt{calculating\_second\_derivatives='never'} is used for
+computational reasons, the default is \texttt{BHHH}. The BHHH estimate
+is asymptotically valid under correct specification, but it can differ
+from the inverse-Hessian and robust estimates in finite samples.
+Computing the Hessian at the solution makes the robust sandwich
+available without changing the optimizer.
+
+For models estimated by Monte Carlo integration, the likelihood is a
+simulated likelihood. The derivatives used for the standard errors are
+computed for the simulated likelihood with the draws held fixed. The
+reported standard errors are therefore conditional on the simulation
+draws and do not include Monte Carlo variability. With 50,000 draws
+this variability is expected to be small, but it can be checked by
+increasing the number of draws or by replicating the estimation with
+different seeds. The high-level hybrid estimator reuses the frozen
+draw managers from the estimation stages when it computes scores and
+Hessians, so the covariance calculation corresponds to the same
+simulated likelihood as the optimization.
+
+For the prior-integrated sequential estimator SEQ-\(x\), the second
+stage maximizes \(\ell_2(\hat\theta_1,\theta_2)\) with the first-stage
+estimate \(\hat\theta_1\) held fixed. The conventional second-stage
+covariance,
+\begin{equation}
+  \frac{1}{N}A_{22}^{-1}\Omega_2 A_{22}^{-1},
+\end{equation}
+treats \(\hat\theta_1\) as known and ignores both the sampling
+variability of the first stage and the covariance between the two
+stages' scores. The full Murphy--Topel covariance is
+\begin{equation}
+  \widehat{\operatorname{Var}}(\hat\theta_2)
+  = \frac{1}{N}\left[
+  A_{22}^{-1}\Omega_2 A_{22}^{-1}
+  + C\Omega_1 C'
+  - A_{22}^{-1}\Gamma C'
+  - C\Gamma' A_{22}^{-1}
+  \right],
+\end{equation}
+where
+\begin{equation}
+  C = A_{22}^{-1}A_{21}A_{11}^{-1},\qquad
+  \Omega_1 = \frac{1}{N}\sum_n s_{1n}s_{1n}',\qquad
+  \Omega_2 = \frac{1}{N}\sum_n s_{2n}s_{2n}',\qquad
+  \Gamma = \frac{1}{N}\sum_n s_{2n}s_{1n}',
+\end{equation}
+and \(A_{11}\), \(A_{22}\), and \(A_{21}\) are the average negative
+Hessian blocks of the first-stage and second-stage objectives. The
+cross terms can be positive or negative, so conventional second-stage
+standard errors can be too small or too large. The implementation uses
+Hessian-based bread matrices and does not assume the information
+equality; it reports the naive covariance, the first-stage
+transmission term, and the cross-term correction separately. A
+two-stage bootstrap that repeats both stages on each resample is an
+alternative, but it is not implemented in production;
+posterior-integrated SEQ is not covered by this document.
+
+For FIML, the joint likelihood is maximized in one step, so the usual
+one-stage asymptotic covariance applies and no Murphy--Topel correction
+is needed. FIML and SEQ-\(x\) standard errors are not directly
+comparable because they refer to different estimators and objectives.
+
+\section{A case study}
+\label{sec:example}
+
+This case study illustrates, step by step, how the modeling
+ingredients introduced in Sections~\ref{sec:model},
+\ref{sec:normalization}, and \ref{sec:hcm} can be implemented with
+Biogeme. Rather than presenting directly the most general hybrid
+specification, we adopt a progressive approach. At each step, only one
+modeling dimension is modified, so that the role of each component can
+be understood clearly: the choice model, the latent variables, the
+measurement equations, the estimation strategy, and the implementation
+style.
+
+The empirical application is based on revealed-preference data
+collected in Switzerland in the context of the OPTIMA project
+(\cite{OptimaRP2011}). The survey was conducted between 2009 and 2010
+on behalf of CarPostal, the public transport operator of the Swiss
+Postal Service. Its objective was to better understand travel behavior
+in low-density areas, which represent the typical service environment
+of CarPostal. In addition to observed mode choices and explanatory
+variables, the survey contains several psychometric indicators that
+can be used to infer latent constructs. The data file and its
+description are available on the
+\href{http://biogeme.epfl.ch/#data}{Biogeme webpage}. A description of
+the variables is also provided in Appendix~\ref{sec:variables}.
+
+The sequence of examples is organized as a set of increasingly rich
+specifications. We start with a standard discrete choice model without
+latent variables, which serves as a reference specification. We then
+introduce latent variables in isolation through a MIMIC model, using
+the continuous case for the measurement equations in order to focus on
+the structural equation, the measurement equation, and the associated
+normalization issues. Once this foundation is established, the latent
+variable is incorporated into a mode choice model, first using the
+prior-integrated sequential estimator SEQ-\(x\) and then using
+full-information maximum likelihood (FIML). This allows us to contrast
+the two estimation strategies for the full hybrid formulation described
+in Section~\ref{sec:hcm}.
+
+In a second stage, we replace the continuous measurement equations by
+ordinal measurement equations. This is an important step because the
+psychometric indicators available in the data are naturally
+interpreted as ordinal responses rather than as continuous
+measurements. Two variants are considered: ordered logit and ordered
+probit. The goal is not to change the behavioral content of the model,
+but to show how the same latent-variable and choice structure can be
+combined with different ordinal measurement schemes and with the
+corresponding normalization of threshold systems.
+
+We now present the examples in the order described above.
+
+\subsection{Running the examples}
+\label{sec:running_examples}
+
+The example files are located in
+\texttt{docs/source/examples/hybrid\_choice\_models}. The data file
+\texttt{optima.dat} is included in that directory, and the data-loading
+helper anchors its path to the helper's own location. The scripts can
+therefore be launched from another working directory; relative output
+paths, such as \texttt{saved\_results}, are still interpreted relative
+to the working directory. A typical invocation from the example
+directory is:
+
+\begin{verbatim}
+cd docs/source/examples/hybrid_choice_models
+uv run python plot_h01_mode_logit.py
+\end{verbatim}
+
+The recommended execution order is:
+
+\begin{enumerate}
+  \item \texttt{plot\_h01\_mode\_logit.py}: baseline mode-choice model;
+  \item \texttt{plot\_h02\_lv\_mimic\_gauss.py}: Gaussian MIMIC model;
+  \item \texttt{plot\_h03\_mode\_lv\_gauss\_seq.py}: self-contained prior-integrated SEQ-\(x\) hybrid model;
+  \item \texttt{plot\_h04\_mode\_lv\_gauss\_simult.py}: Gaussian FIML model;
+  \item \texttt{plot\_h05\_mode\_lv\_ordlogit\_simult.py}: ordered-logit FIML model;
+  \item \texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}: ordered-probit FIML model;
+  \item \texttt{plot\_h07\_mode\_lv\_ordprobit\_simult\_generated.py}: generated low-level implementation of H06;
+  \item \texttt{plot\_h08\_mode\_lv\_parameter\_overrides.py}: build-only parameter-override example.
+\end{enumerate}
+
+H03 runs its own MIMIC and marginal-choice stages and does not read the
+H02 YAML file. H02 and H04--H07 retain their checkpoint-based workflows;
+H08 stops after expression construction and performs no estimation. The
+examples otherwise share the same data preparation and latent-variable
+structure.
+
+The hybrid examples use 50,000 simulation draws and may require
+substantial computation time. For an initial smoke test, the shared
+\texttt{number\_of\_draws.py} setting can be reduced in a temporary
+working copy. Results created with a small number of draws should not be
+used for scientific interpretation.
+
+\subsection{Example 1: baseline mode choice model}
+\label{sec:example_mode_logit}
+
+We start with the simplest specification considered in this tutorial,
+a standard logit model for mode choice, without explicit latent
+variables. Its role is to provide a reference specification against
+which the richer models introduced later can be compared.
+
+For each individual $n$, let $\mathcal C_n$ denote the set of
+available transport modes, and let $i_n \in \mathcal C_n$ be the
+observed mode choice. In the application, three alternatives are
+considered:
+\begin{itemize}
+\item public transport,
+\item car,
+\item slow modes.
+\end{itemize}
+
+Their systematic utilities depend only on observed explanatory
+variables. Using the notation introduced in
+Section~\ref{sec:hybrid_choice_model}, they are specified as follows.
+
+For public transport,
+\begin{equation}
+  \label{eq:example1_v_pt}
+  V_{\text{PT},n} = \beta_{\text{asc,PT}} + \beta_{\text{time,PT}} \,
+  \TimePT_n + \beta_{\text{cost}} \, \MarginalCostPT_n.
+\end{equation}
+
+For car,
+\begin{equation}
+  \label{eq:example1_v_car}
+  V_{\text{Car},n} = \beta_{\text{asc,Car}} + \beta_{\text{time,Car}}
+  \, \TimeCar_n + \beta_{\text{cost}} \, \CostCar_n.
+\end{equation}
+
+For slow modes,
+\begin{equation}
+  \label{eq:example1_v_slow}
+  V_{\text{Slow},n} = \beta_{\text{dist},n} \, \distance_n,
+\end{equation}
+where the distance coefficient is specified as a function of the trip
+purpose:
+\begin{equation}
+  \label{eq:example1_beta_dist}
+  \beta_{\text{dist},n} = \beta_{\text{dist,work}} \, \mathbf{1}\{
+  \PurpHWH_n = 1\} + \beta_{\text{dist,other}} \, \mathbf{1}\{
+  \PurpHWH_n \neq 1\}.
+\end{equation}
+
+In these expressions, $\TimePT_n$, $\TimeCar_n$, $\MarginalCostPT_n$,
+$\CostCar_n$, and $\distance_n$ denote the observed travel attributes
+for individual $n$, while $\mathbf{1}\{\cdot\}$ is the indicator
+function selecting work trips from all other trip purposes.
+
+As discussed in Section~\ref{sec:normalization}, discrete choice
+models require normalization to ensure identification. In the present
+specification, the location of the utility scale is fixed by setting
+the alternative-specific constant associated with slow modes to zero.
+This normalization is implicit in the specification
+\eqref{eq:example1_v_slow}, where no constant term is included for
+slow modes.
+
+The scale of utility is identified by normalizing the cost coefficient
+to
+\[
+\beta_{\text{cost}}=-1.
+\]
+Indeed, only relative utility differences are identified in discrete
+choice models, and multiplying all utility coefficients by a common
+positive constant leaves the choice probabilities unchanged up to a
+corresponding rescaling of the logit scale parameter. Fixing the cost
+coefficient therefore defines the unit in which utility is measured.
+
+With this normalization in place, the scale parameter appearing in the
+logit model can be estimated. The systematic utilities are multiplied
+by a positive scale parameter \(\mu\).
+
+At this stage, the systematic utilities depend only on observed
+variables. No additional latent construct $x_n^*$ is introduced in the
+specification. The objective of this first example is therefore to
+isolate the choice component before augmenting it later with
+structural equations for latent variables and with psychometric
+indicators.
+
+Under the logit specification introduced in
+Eq.~\eqref{eq:hcm_choice_conditional}, the probability of the observed
+choice is
+\begin{equation}
+  \label{eq:example1_logit_probability}
+  P(i_n \mid x_n;\beta) = \frac{\exp\!\left(\mu V(x_{i_n,n};\beta)\right)} {\sum_{j \in \mathcal C_n} \exp\!\left(\mu
+    V(x_{jn};\beta)\right)},
+\end{equation}
+where $\mu$ is the scale parameter of the logit model and $\beta$ is
+the vector collecting all utility parameters.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    >=latex, node distance=1.8cm, latent/.style={ draw, ellipse,
+      thick, align=center, minimum width=5.2cm, minimum height=1.6cm
+    }, observed/.style={
+      draw, rectangle, rounded corners=2pt, thick, align=center,
+      minimum width=4.8cm, minimum height=1.6cm }, structural/.style={
+      ->, thick }, measurement/.style={ ->, thick, dashed },
+    noise/.style={ ->, thick, dotted } ]
+
+% Observed explanatory variables
+\node[observed] (x) {
+  \(\TimePT_n\)\\ \(\MarginalCostPT_n\)\\ \(\TimeCar_n\)\\ \(\CostCar_n\)\\ \(\distance_n\)\\ \(\PurpHWH_n\)
+};
+
+% Latent utilities
+\node[latent, below=of x] (u) {
+  \(U_{\mathrm{PT},n}\)\\ \(U_{\mathrm{Car},n}\)\\ \(U_{\mathrm{Slow},n}\)
+};
+
+% Random term
+\node[above left=0.5cm and 1.6cm of u] (eps) {
+  \(\varepsilon_n\) };
+
+% Observed choice
+\node[observed, below=of u, minimum width=2.4cm, minimum height=0.9cm]
+(choice) { \(i_n\) };
+
+% Arrows
+\draw[structural] (x.south) -- node[right] {\(\beta\)} (u.north);
+\draw[noise] (eps.south east) -- node[midway, sloped, above] {\(\mu\)}
+(u.north west); \draw[measurement] (u.south) -- node[right]
+     {\(\arg\max_{j \in \mathcal C_n} U_{jn}\)} (choice.north);
+
+\end{tikzpicture}
+\caption{Graphical representation of the baseline mode choice model.}
+\label{fig:baseline_logit_tikz}
+\end{figure}
+
+Figure~\ref{fig:baseline_logit_tikz} provides a graphical
+representation of the baseline mode choice model.
+
+The observed explanatory variables \(x_n\), listed in the upper node,
+enter the specification of the random utility functions
+\(U_{\mathrm{PT},n}\), \(U_{\mathrm{Car},n}\), and
+\(U_{\mathrm{Slow},n}\) through their deterministic component. This
+corresponds to the structural specification of the model, where the
+systematic part of utility is constructed as a function of observed
+attributes and parameters \(\beta\).
+
+The random term \(\varepsilon_n\)
+captures unobserved factors affecting utility. It enters the utility
+functions with a scale parameter \(\mu\), reflecting the normalization
+of the variance of the error terms.
+
+The lower node represents the observed choice \(i_n\), which is linked
+to the latent utilities through the utility-maximization rule. The
+dashed arrow captures this measurement relation: the observed choice
+reveals which alternative attains the maximum utility. Under the
+assumption that the error terms are i.i.d.\ extreme value, this
+behavioral rule leads to the logit probability model defined in
+Eq.~\eqref{eq:hcm_choice_conditional}.
+
+Because no additional latent variable \(x_n^*\) is introduced in this
+first example, there is no structural equation of the form
+\eqref{eq:linearStructural} describing latent constructs beyond the
+utility functions themselves, and no psychometric indicators
+contributing through the conditional indicator likelihood
+\eqref{eq:mimic_conditional_indicator_likelihood}.  As a consequence,
+the individual contribution to the likelihood reduces to the choice
+component alone:
+\begin{equation}
+  \label{eq:example1_likelihood}
+  \Lambda_n(\beta) = P(i_n \mid x_n;\beta).
+\end{equation}
+The sample log-likelihood is therefore
+\begin{equation}
+  \label{eq:example1_loglikelihood}
+  \LL(\beta) = \sum_n \ln P(i_n \mid x_n;\beta).
+\end{equation}
+
+This specification is implemented in the script
+\texttt{plot\_h01\_mode\_logit.py}. The corresponding utility
+functions are generated in the module
+\begin{center}
+  \texttt{choice\_latent\_variables.py}.
+\end{center}
+Although that module is written
+so that latent-variable terms can be added later, these terms are not
+activated in the present example.
+
+This first example is deliberately simple. It establishes the choice
+component of the case study before introducing, in the following
+examples, explicit latent variables, structural equations, indicator
+equations, normalization issues, and the Monte-Carlo integration
+required to evaluate the hybrid choice model likelihood
+\eqref{eq:hcm_loglikelihood}.
+
+\begin{table}[htbp]
+\centering \small \ttfamily
+\begin{tabular}{ll}
+Number of estimated parameters & 7 \\
+Sample size & 889 \\
+Init log likelihood & -5937.274 \\
+Final log likelihood & -508.6166 \\
+Akaike Information Criterion & 1031.233 \\
+Bayesian Information Criterion & 1064.764 \\
+Optimization time & \verb$0:00:01.416986$ \\
+\end{tabular}
+
+\vspace{0.5cm}
+
+\begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                        &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust}  &  \multicolumn{4}{l}{}  \\
+              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+\hline
+ choice\_scale\_parameter & 0&0782 & 0&0187 & 4&18 & 2&97e-05 \\
+ choice\_asc\_car & -3&07 & 5&03 & -0&609 & 0&542 \\
+ choice\_asc\_pt & -8&71 & 5&90 & -1&48 & 0&140 \\
+ choice\_beta\_time\_pt & -12&2 & 4&26 & -2&86 & 0&00424 \\
+ choice\_beta\_time\_car & -26&0 & 8&84 & -2&94 & 0&00328 \\
+ choice\_beta\_dist\_work & -2&61 & 0&840 & -3&11 & 0&00186 \\
+ choice\_beta\_dist\_other\_purposes & -4&12 & 1&22 & -3&38 & 0&000732 \\
+\end{tabular}
+\caption{Estimation results for the baseline mode choice model}
+\label{tab:example1_results}
+\end{table}
+
+The estimation results reported in Table~\ref{tab:example1_results}
+are consistent with expectations. The estimated coefficients
+associated with travel time and distance are all negative and
+statistically significant, indicating that longer travel times and
+greater distances reduce utility. Because the cost coefficient is
+fixed to \(-1\), the time coefficients can be interpreted as values of
+time expressed in monetary units. Their magnitudes suggest a larger
+value of time for car users than for public transport users. Distance
+has a significant effect on the utility of slow modes, with a stronger
+impact for non-work trips than for work trips. Finally, the estimated
+scale parameter is positive and statistically significant, confirming
+the validity of the chosen normalization.
+
+\FloatBarrier
+
+\subsection{Example 2: MIMIC model in the continuous case}
+\label{sec:example_mimic_gauss}
+
+We now introduce the first latent-variable specification of the case
+study. In contrast with Example~\ref{sec:example_mode_logit}, this
+model contains no choice component. It is therefore a pure
+\emph{Multiple Indicators Multiple Causes} (MIMIC) model, as described
+in Section~\ref{sec:mimic}. Its purpose is to introduce the latent
+variable, its structural equation, the associated measurement
+equations, and the normalization strategy, without the additional
+complexity of a choice model.
+
+Although this example contains no choice likelihood, it uses the common
+data-preparation function \texttt{read\_data}. The resulting sample is
+therefore also subject to the choice-oriented filters used in the other
+examples. This ensures that the MIMIC and hybrid models are estimated
+on the same observations, but it means that the MIMIC example is not an
+analysis of all respondents with valid psychometric indicators.
+
+
+
+In this example, a single latent variable is considered, $x^*_{n,\text{car}}$,
+interpreted as a \emph{car-centric attitude}. The structural equation
+follows the linear specification of Eq.~\eqref{eq:linearStructural}:
+\begin{equation}
+\label{eq:example2_structural}
+\begin{aligned}
+x^*_{n,\text{car}} = &\ \psi_0 + \psi_1 \, \highEducation_n + \psi_2 \,
+\topManager_n  \\ &+ \psi_3 \,
+\carOrientedParents_n + \psi_4 \, \lowEducation_n \\ &+ \psi_5 \,
+\usedToGoToSchoolByCar_n + \sigma_{\omega,\text{car}} \, \omega_n.
+\end{aligned}
+\end{equation}
+where \(\omega_n \sim N(0,1)\). The explanatory variables included in
+the structural equation are exactly those declared in the semantic
+specification used by the script: \texttt{top\_manager},
+\texttt{car\_oriented\_parents},
+\texttt{high\_education}, \texttt{low\_education}, and
+\texttt{used\_to\_go\_to\_school\_by\_car}.  As in the implementation,
+the error scale \(\sigma_{\omega,\text{car}}\) is estimated and
+constrained to be positive.
+
+The latent variable \(x^*_{n,\text{car}}\) is measured using the
+following Likert indicators:
+
+\begin{description}
+\item[\texttt{Envir01}] Fuel price should be increased to reduce
+congestion and air pollution.
+\item[\texttt{Envir02}] More public transportation is needed, even
+if taxes are set to pay the additional costs.
+\item[\texttt{Envir06}] Actions and decision making are needed to
+limit greenhouse gas emissions.
+\item[\texttt{Mobil03}] I use the time of my trip in a productive
+way.
+\item[\texttt{Mobil05}] I reconsider frequently my mode choice.
+\item[\texttt{Mobil08}] I do not feel comfortable when I travel
+close to people I do not know.
+\item[\texttt{Mobil09}] Taking the bus helps making the city more
+comfortable and welcoming.
+\item[\texttt{Mobil10}] It is difficult to take the public transport
+when I travel with my children.
+\item[\texttt{LifSty07}] The pleasure of having something beautiful
+consists in showing it.
+\end{description}
+
+In the Optima data, the valid Likert responses use the labels
+\(1,\ldots,5\), while \(6\) and \(-1\) denote non-informative
+responses.
+
+All these indicators are treated as ordinal variables defined on a
+common symmetric Likert scale with five categories. They provide
+indirect observations of the latent construct \(x^*_{n,\text{car}}\),
+which is not directly observed and must be inferred through the
+measurement equations introduced in Section~\ref{sec:likert}.
+
+Although these indicators are observed on ordinal response scales,
+they are treated here according to the \emph{continuous case}
+introduced in Section~\ref{sec:continuous}. This is a deliberate
+simplification for pedagogical purposes: it allows us to focus first
+on the latent variable itself and on its identification, before
+introducing ordinal measurement equations in later examples.
+
+For each indicator \(\ell\) in the above set, the measurement equation
+is written as
+\begin{equation}
+  \label{eq:example2_measurement}
+  I_{n\ell} = \lambda_{\ell 0} + \lambda_{\ell 1} x^*_{n,\text{car}} +
+  \sigma_{\upsilon \ell} \upsilon_{n\ell},
+\end{equation}
+where \(\upsilon_{n\ell} \sim N(0,1)\). Therefore, conditional on the
+latent variable, the contribution of the indicators to the likelihood
+is
+\begin{equation}
+  \label{eq:example2_conditional_likelihood}
+  \Lambda_n^{I}\!\left(I_n \mid x^*_{n,\text{car}},x_n\right) =
+  \prod_{\ell=1}^{L_n} \frac{1}{\sigma_{\upsilon\ell}}
+\phi\left( \frac{ I_{n\ell} - \lambda_{\ell 0}
+    - \lambda_{\ell 1} x^*_{n,\text{car}} }{\sigma_{\upsilon \ell}}
+  \right),
+\end{equation}
+where \(\phi(\cdot)\) denotes the standard normal density.
+
+Because the latent variable is not observed, the likelihood
+contribution of individual \(n\) is obtained by integrating out
+\(x^*_{n,\text{car}}\):
+\begin{equation}
+  \label{eq:example2_unconditional_likelihood}
+  \Lambda_n^{\text{MIMIC}} = \int_{x^*_{n,\text{car}}} \Lambda_n^{I}\!\left(I_n
+  \mid x^*_{n,\text{car}},x_n\right) f\!\left(x^*_{n,\text{car}} \mid
+  x_n\right) dx^*_{n,\text{car}},
+\end{equation}
+where \(f(x^*_{n,\text{car}} \mid x_n;\alpha)\) is the conditional density
+implied by the structural equation \eqref{eq:example2_structural}. As
+discussed in Section~\ref{sec:continuous}, this integral has no closed
+form and is evaluated by Monte-Carlo integration\footnote{For the particular linear-Gaussian MIMIC specification used
+here, the integral can in fact be evaluated analytically because the
+marginal distribution of the indicators is multivariate normal. The
+implementation nevertheless evaluates it by Monte Carlo in order to
+use the same generic construction as the later hybrid choice models,
+for which no such closed form is generally available.}.
+
+\paragraph{Normalization.}
+As explained in Section~\ref{sec:normalization}, identification of the
+latent variable requires fixing its location and its scale. In the
+implementation, this is achieved by adopting a reference-indicator
+strategy based on indicator \texttt{Envir01}. Its intercept is fixed
+to zero:
+\begin{equation}
+  \lambda_{\texttt{Envir01},0}=0,
+\end{equation}
+which anchors the location of the latent-variable scale. Its loading
+on the latent variable is fixed to \(-1\):
+\begin{equation}
+  \lambda_{\texttt{Envir01},1}=-1,
+\end{equation}
+which anchors the scale and the orientation of the latent variable.
+With this sign convention, larger values of the car-centric attitude
+correspond to lower expected values of \texttt{Envir01}. Once these
+two constraints are imposed, the remaining intercepts and loadings are
+interpreted relative to the reference indicator.
+
+This specification is implemented in the script
+\texttt{plot\_h02\_lv\_mimic\_gauss.py}. The semantic specification of
+the latent variable itself is defined separately in
+\texttt{one\_latent\_variable\_spec.py}; the example script then adds
+the continuous measurement equations, the normalization constraints,
+and the maximum-likelihood estimation setup. The resulting model is
+the first example in the tutorial where the latent-variable machinery
+is used explicitly.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    >=latex, node distance=1.8cm, latent/.style={ draw, ellipse,
+      thick, align=center, minimum width=5.2cm, minimum height=1.4cm
+    },  observed/.style={
+      draw, rectangle, rounded corners=2pt, thick, align=center,
+      minimum width=5.4cm, minimum height=1.6cm }, structural/.style={
+      ->, thick }, measurement/.style={ ->, thick, dashed },
+    noise/.style={ ->, thick, dotted } ]
+
+% Observed explanatory variables
+\node[observed] (x) {
+  \(\highEducation_n\)\\ \(\topManager_n\)\\  \(\carOrientedParents_n\)\\ \(\lowEducation_n\)\\ \(\usedToGoToSchoolByCar_n\)
+};
+
+% Latent variable
+\node[latent, below=of x] (lv) { \(x^*_{n,\mathrm{car}}\) };
+
+% Structural disturbance
+\node[above left=0.5cm and 1.6cm of lv] (omega) {
+  \(\omega_n\) };
+
+% Observed indicators
+\node[observed, below=of lv] (indicators) {
+  \(\mathrm{Envir01}_n\)\\ \(\mathrm{Envir02}_n\)\\ \(\mathrm{Envir06}_n\)\\ \(\mathrm{Mobil03}_n\)\\ \(\mathrm{Mobil05}_n\)\\ \(\mathrm{Mobil08}_n\)\\ \(\mathrm{Mobil09}_n\)\\ \(\mathrm{Mobil10}_n\)\\ \(\mathrm{LifSty07}_n\)
+};
+
+% Measurement disturbances
+\node[above left=0.5cm and 1.6cm of indicators] (upsilon)
+     { \(\upsilon_n\) };
+
+% Arrows
+\draw[structural] (x.south) -- node[right] {\(\psi\)} (lv.north);
+\draw[noise] (omega.south east) -- node[midway, sloped, above]
+     {\(\sigma_{\omega,\mathrm{car}}\)} (lv.north west);
+
+  \draw[measurement] (lv.south) -- node[right] {\(\lambda\)}
+  (indicators.north); \draw[noise] (upsilon.south east) --
+  node[midway, sloped, above] {\(\sigma_{\upsilon}\)}
+  (indicators.north west);
+
+\end{tikzpicture}
+\caption{Graphical representation of the MIMIC model for the
+  car-centric latent variable.}
+\label{fig:mimic_gauss_tikz}
+\end{figure}
+
+\begin{table}[htb]
+  \centering \small \ttfamily
+  \begin{tabular}{ll}
+    Number of estimated parameters & 32 \\
+Sample size & 889 \\
+Init log likelihood & -26577.53 \\
+Final log likelihood & -13029.98 \\
+Akaike Information Criterion & 26123.95 \\
+Bayesian Information Criterion & 26277.24 \\
+Number of draws & 50000 \\
+Optimization time & \verb$0:25:49.527588$ \\
+\end{tabular}
+\caption{Estimation results for the MIMIC model (continuous
+  measurement): summary statistics}
+\label{tab:example2_results_summary} 
+\end{table}
+
+\begin{table}[htb]
+  \centering \small \ttfamily
+\begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+        &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ struct\_car\_centric\_attitude\_intercept & -2&64 & 0&115 & -23&0 & 0&00 \\ 
+ struct\_car\_centric\_attitude\_top\_manager & 0&0914 & 0&143 & 0&638 & 0&523 \\ 
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&237 & 0&102 & 2&32 & 0&0203 \\ 
+ struct\_car\_centric\_attitude\_high\_education & -0&541 & 0&130 & -4&15 & 3&27e-05 \\ 
+ struct\_car\_centric\_attitude\_low\_education & 0&123 & 0&125 & 0&983 & 0&326 \\ 
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&0998 & 0&560 & 0&178 & 0&859 \\ 
+ struct\_car\_centric\_attitude\_sigma\_log & -0&00271 & 0&0740 & -0&0366 & 0&971 \\ 
+\end{tabular}
+\caption{Estimation results for the MIMIC model (continuous
+  measurement): structural equation}
+\label{tab:example2_results_structural}
+\end{table}
+{\small \ttfamily \centering
+\begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+ Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+ \hline
+ measurement\_Envir01\_sigma\_log & 0&00969 & 0&0450 & 0&215 & 0&829 \\ 
+\hline
+ measurement\_intercept\_Envir02 & 1&76 & 0&160 & 11&0 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&597 & 0&0574 & -10&4 & 0&00 \\ 
+ measurement\_Envir02\_sigma\_log & 0&0247 & 0&0271 & 0&910 & 0&363 \\ 
+\hline
+ measurement\_intercept\_Envir06 & 3&30 & 0&101 & 32&8 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&376 & 0&0385 & -9&77 & 0&00 \\ 
+ measurement\_Envir06\_sigma\_log & -0&303 & 0&0183 & -16&5 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil03 & 2&86 & 0&156 & 18&3 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&150 & 0&0550 & -2&73 & 0&00629 \\ 
+ measurement\_Mobil03\_sigma\_log & 0&289 & 0&0286 & 10&1 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil05 & 2&42 & 0&172 & 14&0 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&339 & 0&0607 & -5&59 & 2&25e-08 \\ 
+ measurement\_Mobil05\_sigma\_log & 0&320 & 0&0288 & 11&1 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil08 & 3&22 & 0&150 & 21&4 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&336 & 0&0550 & 6&11 & 9&73e-10 \\ 
+ measurement\_Mobil08\_sigma\_log & 0&141 & 0&0255 & 5&52 & 3&36e-08 \\ 
+\hline
+ measurement\_intercept\_Mobil09 & 2&95 & 0&133 & 22&1 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&351 & 0&0498 & -7&05 & 1&80e-12 \\ 
+ measurement\_Mobil09\_sigma\_log & 0&0575 & 0&0196 & 2&94 & 0&00329 \\ 
+\hline
+ measurement\_intercept\_Mobil10 & 5&30 & 0&266 & 19&9 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&533 & 0&0896 & 5&95 & 2&73e-09 \\ 
+ measurement\_Mobil10\_sigma\_log & 0&594 & 0&0428 & 13&9 & 0&00 \\ 
+\hline
+ measurement\_intercept\_LifSty07 & 2&49 & 0&141 & 17&7 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&0866 & 0&0488 & 1&77 & 0&0761 \\ 
+ measurement\_LifSty07\_sigma\_log & 0&217 & 0&0247 & 8&76 & 0&00 \\
+ \hline
+\caption{Estimation results for the MIMIC model (continuous
+  measurement): measurement equations}
+\label{tab:example2_results_measurement}
+\end{longtable}
+}
+
+The estimation results for the structural equation are reported in
+Table~\ref{tab:example2_results_structural}. The estimated intercept
+is negative and highly significant, indicating a low average level of
+the car-centric attitude in the population under the chosen
+normalization. Among the explanatory variables, having
+car-oriented parents is associated with a significantly higher
+car-centric attitude, whereas a high level of education is associated
+with a significantly lower one. The remaining variables, namely
+\texttt{top\_manager}, \texttt{low\_education}, and
+\texttt{used\_to\_go\_to\_school\_by\_car}, are not statistically
+significant in this specification. The estimated scale parameter of
+the structural disturbance is close to one, as
+\(\exp(-0.00271)\approx 1\), indicating that a substantial share of
+the variability of the latent attitude remains unexplained by the
+observed socio-demographic characteristics.
+
+The estimation results for the measurement equations are reported in
+Table~\ref{tab:example2_results_measurement}. With the exception of
+\texttt{LifSty07}, all indicator loadings are statistically
+significant and therefore provide information about the latent
+construct. The signs of the coefficients are consistent with the
+normalization adopted through the reference indicator
+\texttt{Envir01}: larger values of the car-centric attitude are
+associated with lower expected values of the environmental and
+public-transport-related indicators (\texttt{Envir02},
+\texttt{Envir06}, \texttt{Mobil05}, and \texttt{Mobil09}), while they
+are associated with higher expected values of indicators reflecting
+greater discomfort with public transport or a stronger attachment to
+private mobility (\texttt{Mobil08} and \texttt{Mobil10}). The loading
+of \texttt{Mobil03} is statistically significant but comparatively
+small, suggesting a weaker relationship with the latent construct.
+Overall, the estimated loadings confirm that the indicators capture a
+common underlying attitudinal dimension that can reasonably be
+interpreted as a car-centric attitude.
+
+\FloatBarrier
+
+\subsection{Example 3: hybrid mode choice model with prior-integrated sequential estimation (SEQ-\(x\))}
+\label{sec:example_mode_lv_gauss_seq}
+
+We now extend the baseline mode choice model by introducing the latent
+variable estimated in Section~\ref{sec:example_mimic_gauss} into the
+utility specification. This is our first hybrid choice model,
+estimated using the prior-integrated sequential estimator SEQ-\(x\).
+
+Let \(x^*_{n,\text{car}}\) denote the car-centric latent variable
+introduced in Section~\ref{sec:example_mimic_gauss}. As in the
+selected implementation, its structural equation is not re-estimated
+jointly with the choice model. Instead, the structural parameters
+estimated in the MIMIC model are treated as fixed and the latent
+variable is specified as
+\begin{align}
+  x^*_{n,\text{car}}
+  =
+  &\;
+  \hat{\psi}_0
+  + \hat{\psi}_1 \highEducation_n
+  + \hat{\psi}_2 \topManager_n
+  \notag \\
+  &+
+  \hat{\psi}_4 \carOrientedParents_n
+  + \hat{\psi}_5 \lowEducation_n
+  + \hat{\psi}_6 \usedToGoToSchoolByCar_n \notag\\
+  &+ \hat{\sigma}_{\omega,\text{car}}\,\omega_n,
+\end{align}
+where \(\omega_n\sim N(0,1)\). Therefore, although the structural
+parameters are fixed, the latent variable remains random through the
+structural disturbance term.
+
+The systematic utilities are then augmented with this latent variable.
+The specifications for public transport and slow modes remain
+unchanged with respect to Example~\ref{sec:example_mode_logit}. For
+the car alternative, the utility function explicitly incorporates the
+latent variable as follows:
+\begin{equation}
+  \label{eq:example3_v_car}
+  V_{\text{Car},n} = \beta_{\text{asc,Car}} + \beta_{\text{time,Car}}
+  \, \TimeCar_n + \beta_{\text{cost}} \, \CostCar_n +
+  \beta_{\text{car,LV}} \, x^*_{n,\text{car}},
+\end{equation}
+where \(\beta_{\text{car,LV}}\) captures the impact of the car-centric
+attitude on the utility of the car alternative.
+
+The conditional choice probability keeps the standard logit form:
+\begin{equation}
+  \label{eq:example3_logit}
+  P(i_n \mid x_n, x^*_{n,\text{car}};\beta) = \frac{\exp\!\left(V(x_{i_n,n},x^*_{n,\text{car}};\beta)\right)} {\sum_{j \in \mathcal
+      C_n} \exp\!\left(V(x_{jn},x^*_{n,\text{car}};\beta)\right)}.
+\end{equation}
+
+Because the latent variable is random, the individual likelihood
+contribution involves integration over its distribution:
+\begin{equation}
+  \label{eq:example3_likelihood}
+  \Lambda_n(\beta) = \int_{x^*_{n,\text{car}}} P(i_n \mid x_n,
+  x^*_{n,\text{car}};\beta)\, f(x^*_{n,\text{car}}\mid x_n;\alpha)\,
+  dx^*_{n,\text{car}},
+\end{equation}
+and the log-likelihood is
+\begin{equation}
+  \label{eq:example3_loglikelihood}
+  \LL(\beta) = \sum_n \ln \left[ \int_{x^*_{n,\text{car}}} P(i_n \mid
+    x_n, x^*_{n,\text{car}};\beta)\, f(x^*_{n,\text{car}}\mid x_n;\alpha)\,
+    dx^*_{n,\text{car}} \right].
+\end{equation}
+
+In this specification, the indicators used in the previous example do
+not appear explicitly in the likelihood. They intervene only
+indirectly through the previously estimated structural parameters
+\(\hat{\psi}\). This is the defining feature of the
+\emph{prior-integrated} sequential estimator, called SEQ-\(x\): the
+latent variable is first estimated from the measurement model, and the
+choice probability is then integrated over the structural density
+\(f(x_n^*\mid x_n;\alpha)\). It is distinct from posterior-integrated
+SEQ, which integrates over \(f(x_n^*\mid x_n,I_n;\theta_1)\) and is not
+covered by this example.
+
+A consequence of the sequential procedure is that uncertainty from the
+first-stage MIMIC estimation is not propagated into conventional
+second-stage standard errors. The conventional second-stage covariance
+matrix is conditional on the estimated structural and measurement
+parameters from the first stage. For SEQ-\(x\), the cross-covariance
+between the two stages' scores is generally non-zero, so these standard
+errors can be too small \emph{or} too large. Valid two-stage inference
+requires the full Murphy--Topel covariance, including the cross terms,
+or a bootstrap that repeats both stages on each resample. The
+high-level \texttt{HybridChoiceEstimator} API automates both stages from
+one model specification and calculates this full covariance. The manual
+implementation below is retained for transparency; its conventional
+standard errors and \(p\)-values are not valid final SEQ-\(x\) inference.
+
+This model is implemented in the script
+\texttt{plot\_h03\_mode\_lv\_gauss\_seq.py}. The script uses the shared
+hybrid specification and the high-level estimator to run both stages and
+calculate the full Murphy--Topel covariance.
+
+While this approach is simple and useful for illustration, it does not
+maximize the full hybrid likelihood of Eq.~\eqref{eq:hcm_loglikelihood},
+because the measurement equations are not estimated jointly with the
+choice model. Instead, the second stage maximizes the marginal choice
+likelihood. In the ICLV specification considered here, where indicators
+do not enter the utility directly, this is a consistent two-stage
+estimator under the usual identification and regularity conditions. The
+next example moves to joint FIML estimation, which is asymptotically
+efficient under correct specification.
+
+
+
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    >=latex, node distance=1.5cm and 2.5cm, latent/.style={ draw,
+      ellipse, thick, align=center, minimum width=4.3cm, minimum
+      height=1.2cm }, 
+    observed/.style={ draw, rectangle, rounded corners=2pt, thick,
+      align=center, minimum width=4.3cm, minimum height=1.2cm },
+    structural/.style={ ->, thick }, measurement/.style={ ->, thick,
+      dashed }, noise/.style={ ->, thick, dotted } ]
+
+%--------------------------------
+% Left part: choice model
+%--------------------------------
+\node[observed] (xchoice) {
+  \(\TimePT_n\)\\ \(\MarginalCostPT_n\)\\ \(\TimeCar_n\)\\ \(\CostCar_n\)\\ \(\distance_n\)\\ \(\PurpHWH_n\)
+};
+
+\node[latent, below=of xchoice] (u) {
+  \(U_{\mathrm{PT},n}\)\\ \(U_{\mathrm{Car},n}\)\\ \(U_{\mathrm{Slow},n}\)
+};
+
+\node[above left=0.5cm and 1.6cm of u] (eps) {
+  \(\varepsilon_n\) };
+
+\node[observed, below=of u, minimum width=2.2cm, minimum height=0.9cm]
+(choice) { \(i_n\) };
+
+\draw[structural] (xchoice.south) -- node[right] {\(\beta\)}
+(u.north); \draw[noise] (eps.south east) -- node[midway, sloped,
+  above] {\(\mu\)} (u.north west); \draw[measurement] (u.south) --
+node[right] {\(\arg\max_{j \in \mathcal C_n} U_{jn}\)} (choice.north);
+
+%--------------------------------
+% Right part: latent variable
+%--------------------------------
+\node[latent, right=5.5cm of u] (lv) { \(x^*_{n,\mathrm{car}}\) };
+
+\node[observed, above=of lv] (xlv) {
+  \(\highEducation_n\)\\ \(\topManager_n\)\\  \(\carOrientedParents_n\)\\ \(\lowEducation_n\)\\ \(\usedToGoToSchoolByCar_n\)
+};
+
+\node[above left=0.5cm and 1.6cm of lv] (omega) {
+  \(\omega_n\) };
+
+\draw[structural] (xlv.south) -- node[right] {\(\hat{\psi}\)}
+(lv.north); \draw[noise] (omega.south east) -- node[midway, sloped,
+  above] {\(\hat{\sigma}_{\omega,\mathrm{car}}\)} (lv.north west);
+
+%--------------------------------
+% Horizontal hybrid link
+%--------------------------------
+\draw[structural] (lv.west) -- node[above] {\(\beta_{\mathrm{LV}}\)}
+(u.east);
+
+\end{tikzpicture}
+\caption{Graphical representation of the sequential hybrid choice
+  model with one latent variable.}
+\label{fig:hybrid_one_lv_seq_tikz}
+\end{figure}
+
+Figure~\ref{fig:hybrid_one_lv_seq_tikz} provides a graphical
+representation of the sequential hybrid choice model with one latent
+variable. The figure combines the choice model (left) and the latent
+variable model (right), together with the link between them.
+
+On the left-hand side, the observed explanatory variables \(x_n\),
+listed in the upper node, enter the specification of the random
+utility functions \(U_{\mathrm{PT},n}\), \(U_{\mathrm{Car},n}\), and
+\(U_{\mathrm{Slow},n}\). This corresponds to the structural part of
+the choice model, with parameters \(\beta\). The random utilities are
+also affected by an unobserved disturbance \(\varepsilon_n\), scaled
+by the parameter \(\mu\). The observed choice \(i_n\) results from the
+selection of the alternative with the highest utility, represented by
+the mapping \(i_n = \arg\max_{j \in \mathcal C_n} U_{jn}\).
+
+On the right-hand side, the latent variable \(x^*_{n,\mathrm{car}}\)
+is specified through a structural equation as a function of observed
+characteristics, with parameters \(\hat{\psi}\).  It is also affected
+by a random term \(\omega_n\), scaled by
+\(\hat{\sigma}_{\omega,\mathrm{car}}\). In the sequential estimation
+approach, these parameters are estimated in a first step using the
+measurement model and are treated as fixed in the subsequent choice
+model estimation.
+
+The horizontal link between the latent variable and the utility
+functions captures the role of attitudes in the choice process. The
+latent variable enters the utility specification through the parameter
+\(\beta_{\mathrm{LV}}\), thereby influencing the relative
+attractiveness of the alternatives. This representation highlights the
+two-stage nature of the sequential approach: the latent variable is
+first constructed from its structural equation, and then incorporated
+as an explanatory factor in the choice model.
+
+The following tables are retained from the earlier manual implementation
+for historical comparison. They are not the results of the current
+high-level workflow and must not be used for inference.
+
+\begin{table}[htb]
+  \centering \small \ttfamily
+  \begin{tabular}{ll}
+Number of estimated parameters & 8 \\
+Sample size & 889 \\
+Init log likelihood & -5607.637 \\
+Final log likelihood & -507.5701 \\
+Akaike Information Criterion & 1031.14 \\
+Bayesian Information Criterion & 1069.461 \\
+Number of draws & 50000 \\
+Optimization time & \verb$0:00:53.058620$ \\
+  \end{tabular}
+\caption{Legacy manual SEQ-\(x\) results: summary statistics}
+\label{tab:example3_results_summary} 
+\end{table}
+
+\begin{table}[htbp]
+\centering \small \ttfamily
+\begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                        &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust}  &  \multicolumn{4}{l}{}  \\
+              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+\hline
+ choice\_scale\_parameter & 0&0782 & 0&0190 & 4&12 & 3&80e-05 \\ 
+ choice\_asc\_pt & -8&79 & 5&95 & -1&48 & 0&140 \\ 
+ choice\_beta\_time\_pt & -12&3 & 4&34 & -2&84 & 0&00457 \\ 
+ choice\_asc\_car & -2&65 & 5&04 & -0&527 & 0&598 \\ 
+ choice\_beta\_time\_car & -26&2 & 9&01 & -2&91 & 0&00361 \\ 
+ choice\_beta\_car\_centric\_attitude\_car & 3&80 & 2&32 & 1&64 & 0&101 \\ 
+ choice\_beta\_dist\_work & -2&62 & 0&845 & -3&10 & 0&00195 \\ 
+ choice\_beta\_dist\_other\_purposes & -4&14 & 1&24 & -3&35 & 0&000813 \\ 
+\end{tabular}
+\caption{Legacy manual SEQ-\(x\) results (conventional second-stage output, not corrected two-stage inference)}
+\label{tab:example3_results}
+\end{table}
+
+The legacy estimation results are reported in
+Table~\ref{tab:example3_results}. The coefficients associated with
+travel time and distance remain remarkably stable compared to those
+obtained for the baseline mode choice model in
+Table~\ref{tab:example1_results}. They retain the same signs,
+magnitudes, and levels of statistical significance, indicating that
+the introduction of the latent variable does not substantially modify
+the effects of the observed travel attributes. As in the baseline
+model, the implied value of time is larger for car than for public
+transport, and distance has a stronger impact on the utility of slow
+modes for non-work trips than for work trips. The coefficient
+associated with the car-centric latent variable is positive, implying
+that individuals with a stronger car-oriented attitude tend to derive
+greater utility from the car alternative. The conventional second-stage
+output reports \(p=0.101\), but this value does not account for
+first-stage uncertainty or for the cross-covariance between the two
+stages. It must therefore not be used for a significance statement. A
+valid conclusion requires the full Murphy--Topel covariance or a
+bootstrap repeating both stages. The estimated scale parameter remains
+virtually unchanged from the baseline specification.
+
+\FloatBarrier
+
+\subsection{Example 4: hybrid mode choice model with simultaneous estimation}
+\label{sec:example_mode_lv_gauss_sim}
+
+We now move from the SEQ-\(x\) approach of
+Example~\ref{sec:example_mode_lv_gauss_seq} to the full hybrid
+specification described in Section~\ref{sec:hybrid_choice_model}. The
+behavioral content of the model is unchanged: we consider the same
+mode choice model, the same car-centric latent variable, the same
+structural equation, and the same continuous measurement equations as
+in Section~\ref{sec:example_mimic_gauss}. What changes is the
+estimation strategy. Instead of estimating the latent-variable model
+first and then introducing the latent variable into the choice model,
+all components are now estimated jointly.
+
+The latent variable \(x^*_{n,\mathrm{car}}\) is specified exactly as
+in Section~\ref{sec:example_mimic_gauss}, with the same structural
+equation and the same normalization. Likewise, the measurement
+equations of the indicators are the continuous measurement equations
+introduced in Section~\ref{sec:continuous} and used in
+Example~\ref{sec:example_mimic_gauss}. The utility specification is
+the same as in Example~\ref{sec:example_mode_lv_gauss_seq}, in
+particular for the car alternative:
+\begin{equation}
+  \label{eq:example4_v_car}
+  V_{\text{Car},n} = \beta_{\text{asc,Car}} + \beta_{\text{time,Car}}
+  \, \TimeCar_n + \beta_{\text{cost}} \, \CostCar_n +
+  \beta_{\text{car,LV}} \, x^*_{n,\mathrm{car}}.
+\end{equation}
+The key difference is that the latent-variable parameters and the
+choice-model parameters are now estimated in one single optimization
+problem.
+
+For each individual \(n\), the full observation is the pair
+\((i_n,I_n)\), where \(i_n\) is the observed mode choice and \(I_n\)
+is the vector of psychometric indicators. Conditional on the latent
+variable, the individual contribution to the likelihood is therefore
+the product of the conditional choice probability and the conditional
+indicator likelihood:
+\begin{equation}
+  \label{eq:example4_conditional_likelihood}
+\Lambda_n(i_n,I_n\mid x_n^*,x_n;
+\beta,\lambda,\tau)
+=
+P(i_n\mid x_n^*,x_n;\beta)
+\Lambda_n^{I}(I_n\mid x_n^*,x_n;\lambda,\tau),
+\end{equation}
+where the first term is the logit choice probability and the second
+term is the continuous measurement contribution already introduced in
+Section~\ref{sec:example_mimic_gauss}. Because the latent variable is
+not observed, the individual likelihood contribution becomes
+\begin{equation}
+  \label{eq:example4_likelihood}
+  \Lambda_n = \int_{x^*_{n,\mathrm{car}}} P(i_n \mid
+  x_n,x^*_{n,\mathrm{car}};\beta)\; \Lambda_n^I(I_n \mid
+  x^*_{n,\mathrm{car}},x_n)\; f(x^*_{n,\mathrm{car}} \mid x_n;\alpha)\;
+  dx^*_{n,\mathrm{car}},
+\end{equation}
+which is exactly the hybrid choice model likelihood specialized to one
+latent variable and continuous measurement equations. As before, the
+integral is evaluated by Monte-Carlo integration.
+
+Figure~\ref{fig:hybrid_one_lv_tikz} provides a graphical
+representation of this model. The left-hand side corresponds to the
+choice component: observed explanatory variables enter the latent
+utilities, which in turn determine the observed choice. The right-hand
+side corresponds to the latent-variable model: observed
+socio-demographic variables determine the latent variable
+\(x^*_{n,\mathrm{car}}\), which is measured through the vector of
+observed indicators. The horizontal arrow linking
+\(x^*_{n,\mathrm{car}}\) to the utility system emphasizes the defining
+feature of the hybrid model: the same latent construct is both
+measured through the psychometric indicators and used as an
+explanatory factor in the choice model. Unlike the sequential
+approach, the figure represents here a truly joint model, in the sense
+that the two blocks contribute simultaneously to the same likelihood
+function.
+
+This specification is implemented in the script
+\texttt{plot\_h04\_mode\_lv\_gauss\_simult.py}. The script resolves
+the semantic specification of the latent variable, builds the
+continuous measurement model, constructs the mode-choice utilities
+including the latent-variable term, multiplies the conditional
+measurement and choice likelihood contributions, and integrates the
+result over the latent variable. This is the first example in the
+tutorial where the full hybrid likelihood is estimated directly.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    >=latex, node distance=1.5cm and 2.5cm, latent/.style={ draw,
+      ellipse, thick, align=center, minimum width=4.3cm, minimum
+      height=1.2cm }, observed/.style={ draw, rectangle, rounded
+      corners=2pt, thick, align=center, minimum width=4.3cm, minimum
+      height=1.2cm }, structural/.style={ ->, thick },
+    measurement/.style={ ->, thick, dashed } ]
+
+%--------------------------------
+% Left part: choice model
+%--------------------------------
+\node[observed] (xchoice) {
+  \(\TimePT_n\)\\ \(\MarginalCostPT_n\)\\ \(\TimeCar_n\)\\ \(\CostCar_n\)\\ \(\distance_n\)\\ \(\PurpHWH_n\)
+};
+
+\node[latent, below=of xchoice] (u) {
+  \(U_{\mathrm{PT},n}\)\\ \(U_{\mathrm{Car},n}\)\\ \(U_{\mathrm{Slow},n}\)
+};
+
+\node[observed, below=of u, minimum width=2.2cm, minimum height=0.9cm]
+(choice) { \(i_n\) };
+
+\draw[structural] (xchoice.south) -- (u.north); \draw[measurement]
+(u.south) -- (choice.north);
+
+%--------------------------------
+% Right part: latent variable model
+%--------------------------------
+\node[latent, right=5.5cm of u] (lv) { \(x^*_{n,\mathrm{car}}\) };
+
+\node[observed, above=of lv] (xlv) {
+  \(\highEducation_n\)\\ \(\topManager_n\)\\  \(\carOrientedParents_n\)\\ \(\lowEducation_n\)\\ \(\usedToGoToSchoolByCar_n\)
+};
+
+\node[observed, below=of lv, minimum width=4.3cm, minimum
+  height=2.6cm] (indicators) {
+  \(\mathrm{Envir01}_n\)\\ \(\mathrm{Envir02}_n\)\\ \(\mathrm{Envir06}_n\)\\ \(\mathrm{Mobil03}_n\)\\ \(\mathrm{Mobil05}_n\)\\ \(\mathrm{Mobil08}_n\)\\ \(\mathrm{Mobil09}_n\)\\ \(\mathrm{Mobil10}_n\)\\ \(\mathrm{LifSty07}_n\)
+};
+
+\draw[structural] (xlv.south) -- (lv.north); \draw[measurement]
+(lv.south) -- (indicators.north);
+
+%--------------------------------
+% Horizontal hybrid link
+%--------------------------------
+\draw[structural] (lv.west) -- (u.east);
+
+\end{tikzpicture}
+\caption{Graphical representation of the hybrid choice model with one
+  latent variable.}
+\label{fig:hybrid_one_lv_tikz}
+\end{figure}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{ll}
+Number of estimated parameters & 40 \\
+Sample size & 889 \\
+Init log likelihood & -32514.8 \\
+Final log likelihood & -13512.63 \\
+Akaike Information Criterion & 27105.25 \\
+Bayesian Information Criterion & 27296.86 \\
+Number of draws & 50000 \\
+Optimization time & \verb$1:29:34.924149$ \\
+\end{tabular}
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, continuous measurement): summary statistics}
+\label{tab:example4_results_summary}
+\end{table}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+\hline
+ struct\_car\_centric\_attitude\_intercept & -2&66 & 0&116 & -22&9 & 0&00 \\ 
+ struct\_car\_centric\_attitude\_top\_manager & 0&123 & 0&145 & 0&852 & 0&394 \\ 
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&268 & 0&104 & 2&57 & 0&0102 \\ 
+ struct\_car\_centric\_attitude\_high\_education & -0&530 & 0&132 & -4&01 & 6&11e-05 \\ 
+ struct\_car\_centric\_attitude\_low\_education & 0&122 & 0&127 & 0&961 & 0&336 \\ 
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&119 & 0&550 & 0&217 & 0&828 \\ 
+ struct\_car\_centric\_attitude\_sigma\_log & 0&0217 & 0&0725 & 0&300 & 0&764 \\ 
+
+\end{tabular}
+
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, continuous measurement): structural equation}
+\label{tab:example4_results_structural} 
+\end{table}
+
+{\small \ttfamily \centering
+\begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+ Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+ \hline
+ measurement\_Envir01\_sigma\_log & -0&0157 & 0&0469 & -0&335 & 0&737 \\ 
+\hline
+ measurement\_intercept\_Envir02 & 1&81 & 0&154 & 11&7 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&581 & 0&0554 & -10&5 & 0&00 \\ 
+ measurement\_Envir02\_sigma\_log & 0&0262 & 0&0276 & 0&950 & 0&342 \\ 
+\hline
+ measurement\_intercept\_Envir06 & 3&35 & 0&0956 & 35&1 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&358 & 0&0369 & -9&70 & 0&00 \\ 
+ measurement\_Envir06\_sigma\_log & -0&295 & 0&0174 & -17&0 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil03 & 2&83 & 0&153 & 18&5 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&163 & 0&0538 & -3&04 & 0&00240 \\ 
+ measurement\_Mobil03\_sigma\_log & 0&287 & 0&0289 & 9&94 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil05 & 2&40 & 0&167 & 14&4 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&345 & 0&0585 & -5&89 & 3&85e-09 \\ 
+ measurement\_Mobil05\_sigma\_log & 0&317 & 0&0290 & 11&0 & 0&00 \\ 
+\hline
+ measurement\_intercept\_Mobil08 & 3&16 & 0&144 & 21&9 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&314 & 0&0531 & 5&92 & 3&19e-09 \\ 
+ measurement\_Mobil08\_sigma\_log & 0&145 & 0&0257 & 5&65 & 1&58e-08 \\ 
+\hline
+ measurement\_intercept\_Mobil09 & 2&99 & 0&128 & 23&3 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&336 & 0&0480 & -7&00 & 2&60e-12 \\ 
+ measurement\_Mobil09\_sigma\_log & 0&0601 & 0&0195 & 3&08 & 0&00204 \\ 
+\hline
+ measurement\_intercept\_Mobil10 & 5&28 & 0&260 & 20&3 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&524 & 0&0874 & 6&00 & 1&99e-09 \\ 
+ measurement\_Mobil10\_sigma\_log & 0&593 & 0&0429 & 13&8 & 0&00 \\ 
+\hline
+ measurement\_intercept\_LifSty07 & 2&42 & 0&139 & 17&5 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&0626 & 0&0473 & 1&32 & 0&186 \\ 
+ measurement\_LifSty07\_sigma\_log & 0&218 & 0&0251 & 8&69 & 0&00 \\ 
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, continuous measurement): measurement equations}
+\label{tab:example4_results_measurement} 
+\end{longtable}
+}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ choice\_scale\_parameter & 0&0730 & 0&00907 & 8&04 & 8&88e-16 \\ 
+ choice\_asc\_pt & -10&8 & 4&17 & -2&60 & 0&00938 \\ 
+ choice\_beta\_time\_pt & -12&6 & 2&78 & -4&55 & 5&39e-06 \\ 
+ choice\_asc\_car & 24&1 & 6&52 & 3&70 & 0&000211 \\ 
+ choice\_beta\_time\_car & -27&3 & 4&71 & -5&80 & 6&78e-09 \\ 
+ choice\_beta\_car\_centric\_attitude\_car & 9&79 & 1&95 & 5&01 & 5&34e-07 \\ 
+ choice\_beta\_dist\_work & -2&78 & 0&409 & -6&81 & 9&62e-12 \\ 
+ choice\_beta\_dist\_other\_purposes & -4&44 & 0&720 & -6&16 & 7&18e-10 \\   
+\end{tabular}
+
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, continuous measurement): choice model}
+\label{tab:example4_results_choice} 
+\end{table}
+
+The estimation results reported in
+Tables~\ref{tab:example4_results_structural},
+\ref{tab:example4_results_measurement}, and
+\ref{tab:example4_results_choice} are broadly consistent with those
+obtained in the previous examples. The estimates of the structural
+equation and of the measurement equations remain remarkably stable
+relative to the MIMIC model of
+Section~\ref{sec:example_mimic_gauss}. In particular, the effects of
+car-oriented parents and high education on the car-centric attitude
+retain similar magnitudes and levels of significance, and the
+measurement loadings exhibit the same signs and interpretation as in
+Table~\ref{tab:example2_results_measurement}. The most notable changes
+appear in the choice model. The coefficients associated with travel
+time and distance remain close to those obtained in the baseline and
+sequential specifications, confirming the robustness of the effects of
+the observed travel attributes. However, the coefficient associated
+with the car-centric latent variable increases substantially, from
+\(3.80\) in the sequential model
+(Table~\ref{tab:example3_results}) to \(9.79\) in the simultaneous
+model (Table~\ref{tab:example4_results_choice}). This is a descriptive
+difference between two estimators of the same behavioral parameters. It
+is not, by itself, evidence that joint estimation has strengthened the
+behavioral relationship: the sequential standard errors require the
+full two-stage correction, and a formal comparison must account for the
+covariance of the difference and for Monte Carlo error. Under correct
+specification, FIML is asymptotically efficient, which is the principal
+statistical motivation for estimating the full hybrid choice model.
+
+\FloatBarrier
+
+\subsection{Example 5: hybrid mode choice model with ordered-logit measurement}
+\label{sec:example_mode_lv_ordlogit_sim}
+
+In this example, the hybrid choice model of
+Example~\ref{sec:example_mode_lv_gauss_sim} is kept unchanged on the
+choice side and on the latent-variable side, but the measurement model
+is modified in order to reflect the ordinal nature of the Likert
+indicators. The structural equation of the latent variable remains the
+one introduced previously, and the mode choice model is still
+specified through the hybrid likelihood of
+Eqs.~\eqref{eq:hcm_joint_conditional_likelihood}--\eqref{eq:hcm_loglikelihood}.
+The only change concerns the measurement equations entering the term
+\(\Lambda_n^I(I_n \mid x_n^*,x_n)\).
+
+More precisely, the continuous measurement equations used in
+Example~\ref{sec:example_mode_lv_gauss_sim} are replaced by ordinal
+measurement equations of the type introduced in
+Section~\ref{sec:likert}. For each indicator \(\ell\), we introduce an
+underlying latent response and a system of thresholds as in
+Eqs.~\eqref{eq:discreteMeas-b}--\eqref{eq:prob_indicator}. In the
+present example, the latent response is modeled as a linear function
+of the car-centric latent variable, exactly as in
+Eq.~\eqref{eq:measurement_latent}. The contribution of each indicator
+to the conditional likelihood therefore has the same structure as
+Eq.~\eqref{eq:discreteMeas-d}, except that the normal cumulative
+distribution is replaced by the logistic cumulative distribution. The
+overall conditional indicator likelihood is then obtained, as in
+Eq.~\eqref{eq:mimic_conditional_indicator_likelihood}, by multiplying
+the contributions of all indicators.
+
+The hybrid model itself remains identical in structure to the one
+introduced in Example~\ref{sec:example_mode_lv_gauss_sim}. In
+particular, the latent variable still enters the utility of the car
+alternative, while the other utilities are unchanged. The full
+likelihood is therefore still given by the hybrid formulation of
+Eq.~\eqref{eq:hcm_likelihood}, with the sole difference that the
+measurement component now corresponds to an ordered-logit
+specification rather than to the continuous case.
+
+The main conceptual novelty of this example is therefore not the
+hybrid structure, but the treatment of the indicators. In the previous
+example, the Likert responses were approximated as continuous
+variables. Here, they are modeled explicitly as ordinal outcomes,
+which is more natural for attitudinal statements recorded on ordered
+response scales. This requires estimating a threshold structure in
+addition to the intercepts, loadings, and measurement scales.
+
+
+The normalization strategy also differs from that of the continuous
+case. As explained in Section~\ref{sec:normalization}, identification
+requires normalizations both at the latent-variable level and at the
+ordinal measurement level. The latent variable is normalized exactly
+as before using the reference-indicator strategy: for indicator
+\texttt{Envir01}, the intercept is fixed to zero and the loading on
+the latent variable is fixed to \(-1\). In addition, the scale of the
+ordinal measurement layer is anchored by fixing the measurement scale
+parameter of the same reference indicator to one. Consequently, all
+parameters associated with the measurement equation of
+\texttt{Envir01} are fixed and none of them is estimated. The
+reference indicator therefore serves exclusively to define the
+location, orientation, and scale of the latent-variable measurement
+system.
+
+With these constraints, the remaining intercepts, loadings, threshold
+parameters, and measurement scales are interpreted relative to the
+chosen reference indicator and to the common ordinal measurement
+scale.
+
+This specification is implemented in the script
+\texttt{plot\_h05\_mode\_lv\_ordlogit\_simult.py}. Relative to the
+previous example, the model structure is unchanged; only the
+measurement equations and the associated normalization are modified in
+order to move from the continuous case to an explicit ordinal
+treatment of the indicators.
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{ll}
+Number of estimated parameters & 41 \\
+Sample size & 889 \\
+Init log likelihood & -20187.62 \\
+Final log likelihood & -10505.44 \\
+Akaike Information Criterion & 21092.88 \\
+Bayesian Information Criterion & 21289.27 \\
+Number of draws & 50000 \\
+Optimization time & \verb$3:02:20.675567$ \\
+\end{tabular}
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered logit): summary statistics}
+\label{tab:example5_results_summary}
+\end{table}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ struct\_car\_centric\_attitude\_intercept & 0&352 & 0&243 & 1&45 & 0&148 \\ 
+ struct\_car\_centric\_attitude\_top\_manager & 0&320 & 0&294 & 1&09 & 0&277 \\ 
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&706 & 0&213 & 3&31 & 0&000931 \\ 
+ struct\_car\_centric\_attitude\_high\_education & -1&05 & 0&269 & -3&90 & 9&50e-05 \\ 
+ struct\_car\_centric\_attitude\_low\_education & 0&379 & 0&260 & 1&46 & 0&145 \\ 
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&182 & 1&19 & 0&153 & 0&878 \\ 
+ struct\_car\_centric\_attitude\_sigma\_log & 0&756 & 0&0914 & 8&27 & 2&22e-16 \\ 
+\end{tabular}
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered logit): structural equation}
+\label{tab:example5_results_structural}
+\end{table}
+
+{\small \ttfamily \centering
+\begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+ Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+ \hline
+ measurement\_intercept\_Envir02 & 1&07 & 0&154 & 6&94 & 4&01e-12 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&525 & 0&0379 & -13&8 & 0&00 \\ 
+ measurement\_Envir02\_sigma\_log & -0&164 & 0&110 & -1&50 & 0&134 \\ 
+\hline
+ measurement\_intercept\_Envir06 & 2&44 & 0&244 & 10&0 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&362 & 0&0339 & -10&7 & 0&00 \\ 
+ measurement\_Envir06\_sigma\_log & -0&431 & 0&103 & -4&19 & 2&82e-05 \\ 
+\hline
+ measurement\_intercept\_Mobil03 & 0&454 & 0&103 & 4&42 & 1&00e-05 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&175 & 0&0352 & -4&97 & 6&64e-07 \\ 
+ measurement\_Mobil03\_sigma\_log & 0&0237 & 0&105 & 0&225 & 0&822 \\ 
+\hline
+ measurement\_intercept\_Mobil05 & 0&760 & 0&144 & 5&29 & 1&25e-07 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&380 & 0&0434 & -8&74 & 0&00 \\ 
+ measurement\_Mobil05\_sigma\_log & 0&150 & 0&111 & 1&35 & 0&179 \\ 
+\hline
+ measurement\_intercept\_Mobil08 & -1&13 & 0&142 & -7&95 & 2&00e-15 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&315 & 0&0423 & 7&46 & 8&90e-14 \\ 
+ measurement\_Mobil08\_sigma\_log & 0&129 & 0&109 & 1&18 & 0&237 \\ 
+\hline
+ measurement\_intercept\_Mobil09 & 1&69 & 0&192 & 8&80 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&355 & 0&0338 & -10&5 & 0&00 \\ 
+ measurement\_Mobil09\_sigma\_log & -0&207 & 0&106 & -1&96 & 0&0501 \\ 
+\hline
+ measurement\_intercept\_Mobil10 & 0&0872 & 0&155 & 0&563 & 0&573 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&667 & 0&0779 & 8&57 & 0&00 \\ 
+ measurement\_Mobil10\_sigma\_log & 0&440 & 0&132 & 3&32 & 0&000885 \\ 
+\hline
+ measurement\_intercept\_LifSty07 & -1&29 & 0&140 & -9&21 & 0&00 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&139 & 0&0366 & 3&80 & 0&000146 \\ 
+ measurement\_LifSty07\_sigma\_log & 0&147 & 0&113 & 1&30 & 0&194 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered logit): measurement equations}
+\label{tab:example5_results_measurement}
+
+\end{longtable}
+}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ likert\_delta\_0\_log & -0&686 & 0&0965 & -7&11 & 1&16e-12 \\ 
+ likert\_delta\_1\_log & 0&513 & 0&0882 & 5&82 & 5&88e-09 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered logit): measurement thresholds}
+\label{tab:example5_results_thresholds}
+  \end{tabular}
+\end{table}
+
+  \begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ choice\_scale\_parameter & 0&0699 & 0&00908 & 7&70 & 1&40e-14 \\ 
+ choice\_asc\_pt & -11&5 & 4&32 & -2&66 & 0&00771 \\ 
+ choice\_beta\_time\_pt & -13&3 & 2&98 & -4&47 & 7&83e-06 \\ 
+ choice\_asc\_car & -4&34 & 3&61 & -1&20 & 0&230 \\ 
+ choice\_beta\_time\_car & -28&6 & 5&08 & -5&62 & 1&88e-08 \\ 
+ choice\_beta\_car\_centric\_attitude\_car & 5&30 & 1&11 & 4&77 & 1&88e-06 \\ 
+ choice\_beta\_dist\_work & -2&91 & 0&436 & -6&67 & 2&51e-11 \\ 
+ choice\_beta\_dist\_other\_purposes & -4&63 & 0&762 & -6&08 & 1&21e-09 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered logit): choice model}
+\label{tab:example5_results_choice}
+  \end{tabular}
+  \end{table}
+  
+The estimation results reported in
+Tables~\ref{tab:example5_results_structural},
+\ref{tab:example5_results_measurement},
+\ref{tab:example5_results_thresholds}, and
+\ref{tab:example5_results_choice} confirm the qualitative findings of
+the previous hybrid specifications. In the structural equation, the
+same variables remain relevant: individuals with car-oriented parents
+have a significantly higher car-centric attitude, whereas individuals
+with high education have a significantly lower one. The estimated
+measurement coefficients keep the same signs as in the continuous
+measurement model, but the ordinal specification strengthens the role
+of the indicators: all loadings are now statistically significant,
+including \texttt{LifSty07}, which was weak in the continuous case.
+The threshold parameters are also significant, indicating that the
+ordered-logit measurement layer is well identified. On the choice side,
+the coefficients of travel time and distance remain close to those
+obtained in the baseline, sequential, and simultaneous continuous
+models, confirming the stability of the observed-attribute effects.
+The coefficient of the car-centric latent variable remains positive
+and highly significant, although its magnitude is smaller than in the
+continuous measurement specification. Thus, explicitly treating the
+Likert indicators as ordinal preserves the main behavioral conclusions
+while providing a more appropriate measurement model for the
+psychometric indicators.
+
+\FloatBarrier
+
+\subsection{Example 6: hybrid mode choice model with ordered-probit measurement}
+\label{sec:example_mode_lv_ordprobit_sim}
+
+This specification is identical to the ordered-logit hybrid model
+presented in Example~\ref{sec:example_mode_lv_ordlogit_sim}. The
+structural equation, the utility specification, the hybrid likelihood
+(Eq.~\eqref{eq:hcm_likelihood}), and the normalization strategy remain
+unchanged.
+
+The only difference lies in the measurement equations for the Likert
+indicators. Instead of using the logistic cumulative distribution, the
+ordinal probabilities are computed using the normal cumulative
+distribution, as defined in Eq.~\eqref{eq:discreteMeas-d}. This leads
+to an ordered-probit measurement model.
+
+The implementation is provided in the script
+\texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}.
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{ll}
+Number of estimated parameters & 41 \\
+Sample size & 889 \\
+Init log likelihood & -21722.37 \\
+Final log likelihood & -10532.96 \\
+Akaike Information Criterion & 21147.93 \\
+Bayesian Information Criterion & 21344.32 \\
+Number of draws & 50000 \\
+Optimization time & \verb$3:46:12.509410$ \\
+\end{tabular}
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered probit): summary statistics}
+\label{tab:example6_results_summary}
+\end{table}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ struct\_car\_centric\_attitude\_intercept & -0&270 & 0&156 & -1&73 & 0&0829 \\ 
+ struct\_car\_centric\_attitude\_top\_manager & 0&154 & 0&183 & 0&841 & 0&401 \\ 
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&441 & 0&132 & 3&33 & 0&000858 \\ 
+ struct\_car\_centric\_attitude\_high\_education & -0&646 & 0&165 & -3&91 & 9&26e-05 \\ 
+ struct\_car\_centric\_attitude\_low\_education & 0&245 & 0&161 & 1&52 & 0&128 \\ 
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&130 & 0&705 & 0&185 & 0&853 \\ 
+ struct\_car\_centric\_attitude\_sigma\_log & 0&293 & 0&0850 & 3&45 & 0&000563 \\ 
+\end{tabular}
+\caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered probit): structural equation}
+\label{tab:example6_results_structural}
+\end{table}
+
+{\small \ttfamily \centering
+\begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+ Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+ \hline
+ measurement\_intercept\_Envir02 & 0&838 & 0&207 & 4&04 & 5&26e-05 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&475 & 0&0585 & -8&11 & 4&44e-16 \\ 
+ measurement\_Envir02\_sigma\_log & -0&111 & 0&184 & -0&600 & 0&548 \\ 
+\hline
+ measurement\_intercept\_Envir06 & 1&39 & 0&252 & 5&53 & 3&25e-08 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&319 & 0&0385 & -8&29 & 2&22e-16 \\ 
+ measurement\_Envir06\_sigma\_log & -0&478 & 0&165 & -2&90 & 0&00371 \\ 
+\hline
+ measurement\_intercept\_Mobil03 & 1&02 & 0&250 & 4&07 & 4&72e-05 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&198 & 0&0508 & -3&91 & 9&36e-05 \\ 
+ measurement\_Mobil03\_sigma\_log & 0&320 & 0&196 & 1&64 & 0&101 \\ 
+\hline
+ measurement\_intercept\_Mobil05 & 1&43 & 0&411 & 3&49 & 0&000490 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&512 & 0&0997 & -5&13 & 2&90e-07 \\ 
+ measurement\_Mobil05\_sigma\_log & 0&570 & 0&226 & 2&51 & 0&0119 \\ 
+\hline
+ measurement\_intercept\_Mobil08 & 0&247 & 0&122 & 2&03 & 0&0421 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&424 & 0&0816 & 5&20 & 2&04e-07 \\ 
+ measurement\_Mobil08\_sigma\_log & 0&511 & 0&215 & 2&38 & 0&0174 \\ 
+\hline
+ measurement\_intercept\_Mobil09 & 1&26 & 0&260 & 4&84 & 1&33e-06 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&327 & 0&0447 & -7&33 & 2&29e-13 \\ 
+ measurement\_Mobil09\_sigma\_log & -0&153 & 0&179 & -0&853 & 0&394 \\ 
+\hline
+ measurement\_intercept\_Mobil10 & 4&34 & 2&50 & 1&74 & 0&0822 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 1&90 & 0&948 & 2&00 & 0&0453 \\ 
+ measurement\_Mobil10\_sigma\_log & 1&57 & 0&547 & 2&86 & 0&00419 \\ 
+\hline
+ measurement\_intercept\_LifSty07 & -0&0495 & 0&0980 & -0&505 & 0&614 \\ 
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&156 & 0&0505 & 3&08 & 0&00204 \\ 
+ measurement\_LifSty07\_sigma\_log & 0&466 & 0&222 & 2&10 & 0&0355 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered probit): measurement equations}
+\label{tab:example6_results_measurement}
+
+\end{longtable}
+}
+
+\begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ likert\_delta\_0\_log & -2&48 & 0&273 & -9&06 & 0&00 \\ 
+ likert\_delta\_1\_log & -0&278 & 0&152 & -1&83 & 0&0668 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered probit): measurement thresholds}
+\label{tab:example6_results_thresholds}
+  \end{tabular}
+\end{table}
+
+    \begin{table}
+  \small \ttfamily \centering
+  \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
+  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
+  \hline
+ choice\_scale\_parameter & 0&0699 & 0&00907 & 7&71 & 1&29e-14 \\ 
+ choice\_asc\_pt & -11&4 & 4&32 & -2&64 & 0&00822 \\ 
+ choice\_beta\_time\_pt & -13&3 & 2&97 & -4&47 & 7&83e-06 \\ 
+ choice\_asc\_car & -0&245 & 3&67 & -0&0669 & 0&947 \\ 
+ choice\_beta\_time\_car & -28&5 & 5&06 & -5&62 & 1&87e-08 \\ 
+ choice\_beta\_car\_centric\_attitude\_car & 8&20 & 1&69 & 4&85 & 1&24e-06 \\ 
+ choice\_beta\_dist\_work & -2&90 & 0&436 & -6&67 & 2&62e-11 \\ 
+ choice\_beta\_dist\_other\_purposes & -4&62 & 0&760 & -6&07 & 1&24e-09 \\ 
+ \caption{Estimation results for the simultaneous hybrid choice model
+  (one latent variable, ordered probit): choice model}
+\label{tab:example6_results_choice}
+  \end{tabular}
+    \end{table}
+    
+The estimation results reported in
+Tables~\ref{tab:example6_results_structural},
+\ref{tab:example6_results_measurement},
+\ref{tab:example6_results_thresholds}, and
+\ref{tab:example6_results_choice} are qualitatively very similar to
+those obtained for the ordered-logit specification of
+Section~\ref{sec:example_mode_lv_ordlogit_sim}. The same explanatory
+variables remain significant in the structural equation, namely
+\texttt{car\_oriented\_parents} with a positive effect and
+\texttt{high\_education} with a negative effect on the car-centric
+attitude. Likewise, the measurement equations display the same pattern
+of signs and significance as in the ordered-logit model, confirming
+the interpretation of the latent variable and the consistency of the
+measurement structure. On the choice side, the coefficients associated
+with travel time, distance, and the scale parameter are almost
+identical to those obtained previously, demonstrating that the choice
+component is largely insensitive to the specific distributional
+assumption adopted for the ordinal indicators. The coefficient of the
+car-centric latent variable remains positive and highly significant,
+with an estimated value lying between those obtained for the ordered
+logit and the continuous measurement specifications. Overall, the
+ordered-probit and ordered-logit models lead to essentially the same
+behavioral conclusions. This similarity is expected, as the logistic
+and normal cumulative distributions have comparable shapes, and it
+illustrates the well-known empirical robustness of ordinal models with
+respect to the choice between logit and probit formulations.
+
+The directory also contains
+\texttt{plot\_h07\_mode\_lv\_ordprobit\_simult\_generated.py}. This is
+not a new behavioral specification. It is an explicit,
+automatically-generated Biogeme implementation of the ordered-probit
+model in Example 6. It is useful for inspecting the complete
+expression tree and for verifying that the higher-level semantic
+specification produces the intended low-level model. The two scripts
+should therefore be understood as alternative implementations of the
+same model, rather than as two additional empirical examples.
+
+\FloatBarrier
+
+\section{Conclusion}
+
+This document has introduced the specification and estimation of
+hybrid choice models using Biogeme, combining structural equations for
+latent variables, measurement equations for indicators, and discrete
+choice models within a unified framework.
+
+Hybrid choice models extend traditional discrete choice analysis by
+incorporating latent constructs that capture attitudes and
+perceptions. By linking these constructs simultaneously to observed
+indicators and to choices, they provide a richer and more behaviorally
+meaningful representation of decision-making processes.
+
+A key aspect of these models is identification. Because latent
+variables and ordinal measurement systems are not directly observed,
+appropriate normalization is essential. The reference-indicator
+strategy, together with consistent normalization of ordinal
+thresholds, offers a practical and interpretable solution.
+
+The case study has illustrated how these elements can be implemented
+step by step. In particular, the comparison between SEQ-\(x\) and FIML
+highlights an important distinction in the treatment of latent
+variables. SEQ-\(x\) treats the first-stage parameters as fixed in the
+choice model and integrates over the structural density, whereas FIML
+estimates the measurement and choice components through one joint
+likelihood. The two approaches can therefore produce different
+estimates. Conventional SEQ-\(x\) standard errors are not valid final
+two-stage inference; the full Murphy--Topel covariance, including cross
+terms, or a bootstrap repeating both stages is required. FIML provides
+a coherent and asymptotically efficient framework under correct
+specification, but its results remain dependent on the identification,
+distributional, and measurement assumptions of the model and are not
+automatically more behaviorally valid.
+
+Finally, the transition from continuous to ordinal measurement models
+emphasizes the importance of aligning the specification with the
+nature of the data. While ordinal models are more demanding
+computationally, they provide a more appropriate representation of
+Likert-scale indicators.
+
+For completeness, Appendix~\ref{sec:variables} provides a description
+of all variables used in the case study, including the explanatory
+variables entering the structural and choice models as well as the
+psychometric indicators. Appendix~\ref{sec:specification_files}
+contains the complete specification files corresponding to the
+examples presented throughout the document. These files illustrate how
+the theoretical concepts discussed in the main text are translated
+into executable Biogeme specifications and can serve as templates for
+the development of new hybrid choice models.
+
+Overall, Biogeme offers a flexible and powerful environment for
+estimating hybrid choice models, enabling researchers to progressively
+build and analyze complex behavioral specifications.
+
+
+
+
+\appendix
+\section{Description of the variables}
+\label{sec:variables}
+
+The following table describes the variables involved in the models
+described in this document.
+
+\begin{longtable}{p{4cm}|p{10.5cm}}
+		\hline \textbf{Name} & \textbf{Description}\\
+		%\tabularnewline
+		\hline TimePT & The duration of the loop performed in
+                public transport (in minutes).\tabularnewline \hline
+                WaitingTimePT & The total waiting time in a loop
+                performed in public transports (in
+                minutes).\tabularnewline \hline TimeCar & The total
+                duration of a loop made using the car (in
+                minutes).\tabularnewline \hline MarginalCostPT & The
+                total cost of a loop performed in public transports,
+                taking into account the ownership of a seasonal ticket
+                by the respondent. If the respondent has a ``GA''
+                (full Swiss season ticket), a seasonal ticket for the
+                line or the area, this variable takes value zero. If
+                the respondent has a half-fare travelcard, this
+                variable corresponds to half the cost of the trip by
+                public transport..\tabularnewline \hline CostCarCHF &
+                The total gas cost of a loop performed with the car in
+                CHF.\tabularnewline \hline TripPurpose & The main
+                purpose of the loop: 1 =Work-related trips; 2 =Work-
+                and leisure-related trips; 3 =Leisure related
+                trips. -1 represents missing values \tabularnewline
+                \hline UrbRur & Binary variable, where: 1 =Rural; 2
+                =Urban.\tabularnewline \hline distance\_km & Total
+                distance performed for the loop.\tabularnewline \hline
+                age & Age of the respondent (in years) -1 represents
+                missing values.\tabularnewline \hline ResidChild &
+                Main place of residence as a kid ($<18$), 1 is city
+                center (large town), 2 is city center (small town), 3
+                is suburbs, 4 is suburban town, 5 is country side
+                (village), 6 is countryside (isolated), -1 is for
+                missing data and -2 if respondent didn't answer to any
+                opinion questions. \tabularnewline \hline NbCar &
+                Number of cars in the household.-1 for missing
+                value. \tabularnewline \hline NbBicy & Number of bikes
+                in the household. -1 for missing value.\tabularnewline
+                \hline HouseType & House type, 1 is individual house
+                (or terraced house), 2 is apartment (and other types
+                of multi-family residential), 3 is independent room
+                (subletting). -1 for missing value.\tabularnewline
+                \hline Income & Net monthly income of the household in
+                CHF. 1 is less than 2500, 2 is from 2501 to 4000, 3 is
+                from 4001 to 6000, 4 is from 6001 to 8000, 5 is from
+                8001 to 10'000 and 6 is more than 10'001. -1 for
+                missing value.\tabularnewline \hline CalculatedIncome
+                & Net monthly income of the household in CHF,
+                calculated as a continuous variable. The value is the
+                center of the interval of the corresponding incone
+                category. \tabularnewline \hline FamilSitu & Familiar
+                situation: 1 is single, 2 is in a couple without
+                children, 3 is in a couple with children, 4 is single
+                with your own children, 5 is in a colocation, 6 is
+                with your parents and 7 is for other situations. -1
+                for missing values.\tabularnewline \hline SocioProfCat
+                & To which of the following socioprofessional
+                categories do you belong? 1 is for top managers, 2 for
+                intellectual professions, 3 for freelancers, 4 for
+                intermediate professions, 5 for artisans and
+                salespersons, 6 for employees, 7 for workers and 8 for
+                others. -1 for missing values.\tabularnewline \hline
+                GenAbST & Is equal to 1 if the respondent has a GA
+                (full Swiss season ticket) and 2 if
+                not.\tabularnewline \hline Education &Highest
+                education achieved. As mentioned by Wikipedia in
+                English: "The education system in Switzerland is very
+                diverse, because the constitution of Switzerland
+                delegates the authority for the school system mainly
+                to the cantons. The Swiss constitution sets the
+                foundations, namely that primary school is obligatory
+                for every child and is free in public schools and that
+                the confederation can run or support universities."
+                (source:
+                \href{http://en.wikipedia.org/wiki/Education\_in\_Switzerland}{Education
+                  in Switzerland (Wikipedia)}, accessed April 16,
+                2013). It is thus difficult to translate the survey
+                that was originally in French and German. The possible
+                answers in the survey are:
+		\begin{enumerate}
+			\item Unfinished compulsory education:
+                          education is compulsory in Switzerland but
+                          pupils may finish it at the legal age
+                          without succeeding the final exam.
+			\item Compulsory education with diploma.
+			\item Vocational education: a three or
+                          four-year period of training both in a
+                          company and following theoretical
+                          courses. Ends with a diploma called
+                          "Certificat fédéral de capacité" (i.e.,
+                          ''professional baccalaureate'') (reference:
+                          \href{https://fr.wikipedia.org/wiki/Certificat\_f\%C3\%A9d\%C3\%A9ral\_de\_capacit\%C3\%A9}{Certificat
+                            fédéral de capacité (Wikipedia)} - in
+                          French).
+			\item A 3-year generalist school giving access
+                          to teaching school, nursing schools, social
+                          work school, universities of applied
+                          sciences or vocational education (sometime
+                          in less than the normal number of years). It
+                          does not give access to universities in
+                          Switzerland.
+			\item High school: ends with the general
+                          baccalaureate exam. The general
+                          baccalaureate gives access automatically to
+                          universities.
+			\item Universities of applied sciences,
+                          teaching schools, nursing schools, social
+                          work schools: ends with a Bachelor and
+                          sometimes a Master, mostly focus on
+                          vocational training.
+			\item Universities and institutes of
+                          technology: ends with an academic Bachelor
+                          and in most cases an academic Master.
+			\item PhD thesis.
+		\end{enumerate}\\
+	\hline
+		\caption{Description of variables}
+		\label{tab:variables}
+	\end{longtable}
+
+
+
+
+
+\clearpage
+\section{Complete specification files}
+\label{sec:specification_files}
+This section presents the Python implementation of the hybrid choice
+model used in the case study. The following specification files have
+been used for the estimation of the results presented in this chapter.
+They have been developed and tested with \texttt{Biogeme~3.3.3}. It is
+possible that minor adaptations of the syntax may be required for
+future versions of Biogeme.
+
+\subsection{\lstinline$choice_latent_variables.py$}
+\label{sec:choice_latent_variables.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/choice_latent_variables.py}
+
+The file \lstinline$choice_latent_variables.py$ defines the utility
+specification used by the mode-choice component of the examples. Its
+main role is to keep the choice model separated from the
+latent-variable model. The function
+\lstinline$generate_utility_functions$ returns the systematic
+utilities of the three alternatives: public transport, car, and slow
+modes.
+
+The baseline specification uses only observed travel attributes:
+travel time and marginal cost for public transport, travel time and
+cost for car, and distance for slow modes. The distance coefficient is
+allowed to depend on the trip purpose, distinguishing work trips from
+other trips.
+
+The module also prepares the hybrid extension of the choice model. If
+a dictionary of latent-variable expressions is provided, the
+car-centric latent variable is added to the utility of the car
+alternative. If no such dictionary is provided, the same function
+generates the baseline logit model without latent variables. This
+design makes it possible to use the same utility specification in the
+standard choice model, in the sequential hybrid model, and in the
+simultaneous hybrid models.
+
+The cost coefficient is fixed to \(-1\), which defines the utility
+unit. A positive scale parameter is then estimated and multiplies all
+systematic utilities. This reflects the normalization strategy
+discussed earlier: the cost normalization fixes the scale of utility,
+while the estimated scale parameter controls the sensitivity of the
+choice probabilities to utility differences.
+
+The value specified in \lstinline$number\_of\_draws.py$ overrides the
+general Monte Carlo default in \texttt{biogeme.toml} for these examples.
+Maximum-likelihood latent-variable specifications use the
+\texttt{NORMAL\_MLHS\_ANTI} draw type by default: modified Latin
+hypercube sampling with antithetic draws. The draw type is part of the
+numerical specification and should be reported together with the number
+of draws.
+
+
+\subsection{\lstinline$likert_spec.py$}
+\label{sec:likert_spec.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/likert_spec.py}
+
+The file \lstinline$likert_spec.py$ contains the semantic declaration
+of the Likert indicators used in the measurement equations. Each
+indicator is represented by a \lstinline$LikertIndicator$ object,
+which associates an internal variable name, such as
+\lstinline$Envir01$ or \lstinline$Mobil10$, with the corresponding
+survey statement. These declarations do not yet specify a statistical
+measurement equation. They only define the set of observed
+psychometric indicators that can later be linked to the latent
+variable.
+
+The file also defines the Likert response scale through a
+\lstinline$LikertType$ object. In this example, all indicators share
+the same five-point symmetric scale, with response categories
+\lstinline$1$ to \lstinline$5$. The labels \lstinline$6$ and
+\lstinline$-1$ are declared as neutral or non-informative responses,
+so that they can be treated separately when constructing the
+measurement likelihood. This separation between indicator declarations
+and the statistical measurement model reflects the semantic
+organization used throughout the examples: the present file defines
+what is observed, while the subsequent model scripts specify how these
+observations enter the likelihood.
+
+\subsection{\lstinline$number_of_draws.py$}
+\label{sec:number_of_draws.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/number_of_draws.py}
+
+The file \lstinline$number_of_draws.py$ centralizes the number of
+draws used in the Monte-Carlo integration. It defines a single
+constant,
+\lstinline$NUMBER_OF_DRAWS$, set to \(50\,000\). This value is used by
+the examples involving latent variables, where the likelihood contains
+an integral over the distribution of the latent construct. Defining
+the number of draws in a separate file makes the examples easier to
+maintain and ensures that all models relying on simulation use the
+same level of numerical accuracy.
+
+\subsection{\lstinline$one_latent_variable_spec.py$}
+\label{sec:one_latent_variable_spec.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/one_latent_variable_spec.py}
+
+This file defines the semantic specification of the latent variable
+used throughout the examples. It does not build a likelihood function
+and does not estimate any model. Instead, it describes the structure
+of the latent construct independently of the measurement and choice
+models in which it will later be used.
+
+The object \lstinline$car_centric_attitude$ is declared as a
+\lstinline$LatentVariable$. Its structural equation is specified by a
+\lstinline$StructuralEquation$ object with an intercept and five
+observed explanatory variables:
+\lstinline$top_manager$,
+\lstinline$car_oriented_parents$,
+\lstinline$high_education$,
+\lstinline$low_education$, and
+\lstinline$used_to_go_to_school_by_car$. These variables correspond to
+the causes of the latent attitude in the MIMIC terminology introduced
+earlier.
+
+The file also lists the psychometric indicators associated with the
+latent variable. These indicators are not modeled here; only their
+names are attached to the semantic specification. The actual
+measurement equations are introduced later, depending on whether the
+indicators are treated as continuous, ordered logit, or ordered
+probit responses.
+
+Finally, the standard deviation of the structural disturbance is
+declared using a \lstinline$PositiveParameterSpec$, ensuring that the
+corresponding parameter is constrained to be positive during
+estimation. The file ends by collecting the latent variable in the
+list \lstinline$latent_variables$, which provides a common interface
+for the scripts that construct the different MIMIC and hybrid choice
+models.
+
+\subsection{\lstinline$optima.py$}
+\label{sec:optima.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/optima.py}
+
+The file \lstinline$optima.py$ is responsible for preparing the data
+used throughout the examples. It reads the Optima case-study data from
+the file \lstinline$optima.dat$, applies a number of filters, creates
+derived variables, and returns a Biogeme \lstinline$Database$ object.
+
+The function \lstinline$read_data$ first imports the data using
+\lstinline$pandas$. Observations that are not compatible with the
+modeling assumptions are removed: invalid choices, non-workers, tours
+with only one trip, observations with zero travel times or zero
+distance, and observations where the car alternative is chosen despite
+being unavailable. This cleaning step defines the estimation sample
+used in the subsequent examples.
+
+The function then creates several variables used in the choice and
+latent-variable specifications. These include availability indicators,
+normalized sampling weights, socio-demographic categories, education
+indicators, car-availability indicators, trip-purpose indicators, and
+scaled versions of travel time, cost, and distance. The scaling of
+continuous variables is purely numerical: it improves the conditioning
+of the optimization problem without changing the behavioral content of
+the model.
+
+Note that the normalized sampling weight is prepared for reuse by
+other case studies, but it is not supplied as a Biogeme weight in the
+present examples; the reported estimations are therefore unweighted.
+
+Finally, the lower part of the file defines a large collection of
+Biogeme \lstinline$Variable$ objects. These objects provide symbolic
+access to the columns of the database and to the variables created
+inside \lstinline$read_data$. Other modules can therefore import the
+variables directly from \lstinline$optima.py$, which keeps the model
+specifications concise and separates data preparation from the
+definition of utilities, structural equations, and measurement
+equations.
+
+\subsection{\lstinline$plot_h01_mode_logit.py$}
+\label{sec:plot_h01_mode_logit.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h01_mode_logit.py}
+
+This script implements the baseline model introduced in
+Section~\ref{sec:example_mode_logit}. It contains only the choice
+component of the model: no latent variable, structural equation, or
+measurement equation is involved. The script first reads the Optima
+data set using the common data-loading function defined in
+\lstinline$optima.py$. It then obtains the systematic utilities from
+\lstinline$generate_utility_functions$, so that the utility
+specification is shared with the hybrid models introduced later. The
+log-likelihood is constructed with Biogeme's \lstinline$loglogit$
+function, using the observed choice variable \lstinline$Choice$.
+
+The resulting expression is passed to a \lstinline$BIOGEME$ object,
+which performs maximum-likelihood estimation. The call to
+\lstinline$estimate_or_load$ either estimates the model or reloads
+previously saved results from the corresponding YAML file. Finally,
+the script prints a short summary of the estimation results and
+generates both pandas and \LaTeX{} tables of the estimated parameters.
+This output provides the reference results against which the
+latent-variable and hybrid-choice specifications are compared in the
+following examples.
+
+The function \lstinline$estimate_or_load$ first checks whether the
+specified YAML result file already exists. If it exists, the saved
+results are loaded and the model is not re-estimated. Consequently,
+changing the source code, the number of draws, or the estimation
+settings does not automatically invalidate an existing result file.
+
+To force a new estimation, rename or remove the corresponding YAML file
+and, when present, the associated iteration file. An alternative is to
+use a separate output directory or model name for each specification.
+This is particularly important when comparing alternative
+implementations.
+
+\subsection{\lstinline$plot_h02_lv_mimic_gauss.py$}
+\label{sec:plot_h02_lv_mimic_gauss.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h02_lv_mimic_gauss.py}
+
+The file \lstinline$plot_h02_lv_mimic_gauss.py$ implements the
+Gaussian MIMIC model discussed in
+Section~\ref{sec:example_mimic_gauss}. It is the first example where
+the latent-variable machinery is used explicitly, but it does not yet
+contain a choice component. The purpose of the script is therefore to
+estimate the structural equation of the latent variable together with
+continuous measurement equations for the Likert indicators.
+
+The script first imports the semantic specification of the latent
+variable from \lstinline$one_latent_variable_spec.py$, the list of
+Likert indicators from \lstinline$likert_spec.py$, and the Optima data
+from \lstinline$optima.py$. It then defines a
+\lstinline$MeasurementConfiguration$ in which each Likert indicator is
+associated with a Gaussian measurement model. In this specification,
+the indicators are treated as continuous responses, and each
+measurement equation has its own positive standard deviation
+parameter.
+
+The next part of the script defines the build context used for maximum
+likelihood estimation. Positive parameters are represented through a
+log-exponential parametrization, which guarantees positivity while
+leaving the optimizer unconstrained in the transformed parameter. The
+normalization plan then imposes the identification constraints for the
+latent variable. The indicator \lstinline$Envir01$ is used as the
+reference indicator: its intercept is fixed to zero, and its loading
+on the car-centric latent variable is fixed to \(-1\). These two
+constraints anchor respectively the location, the scale, and the
+orientation of the latent-variable scale.
+
+The semantic model is then resolved by combining the latent-variable
+specification, the indicator definitions, the Gaussian measurement
+configuration, and the normalization plan. The resolved model is
+translated into Biogeme expressions by
+\lstinline$build_biogeme_model$. In particular, the builder provides
+the measurement likelihood integrated over the latent variable using
+Monte-Carlo simulation. Taking the logarithm of this integrated
+likelihood gives the log-likelihood maximized by Biogeme.
+
+Finally, the script creates the \lstinline$BIOGEME$ object, specifies
+the number of simulation draws, estimates the model or reloads saved
+results, and prints the output both as pandas tables and as LaTeX
+tables. The parameter groups generated by the resolved model are used
+to organize the output according to the structural equation and the
+measurement equations.
+
+\subsection{\lstinline$plot_h08_mode_lv_gauss_seq.py$}
+\label{sec:plot_h08_mode_lv_gauss_seq.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py}
+
+The script \lstinline$plot_h08_mode_lv_gauss_seq.py$ implements the
+prior-integrated SEQ-\(x\) approach discussed in
+Section~\ref{sec:example_mode_lv_gauss_seq}. It uses the shared
+\lstinline$hybrid_model_spec$ module, which constructs exactly the same
+Gaussian latent model and choice probability, including car
+availability, as the FIML example. No first-stage YAML file is read.
+
+The high-level \lstinline$HybridChoiceEstimator$ first estimates the
+MIMIC model, then fixes the first-stage parameters occurring in the
+choice expression and estimates the marginal-choice model. The choice
+probability is integrated over the structural density, not over the
+posterior density given the indicators. The coordinator retains the
+symbolic expression for differentiation and calculates the full
+Murphy--Topel covariance, including the cross terms.
+
+The script writes separate MIMIC and SEQ-\(x\) outputs under
+\lstinline$saved_results$ and reports the second-stage parameters with
+the corrected covariance. The two stages' maximized log-likelihoods and
+other likelihood-based statistics are deliberately kept separate.
+
+\subsection{\lstinline$plot_h03_mode_lv_gauss_simult.py$}
+\label{sec:plot_h03_mode_lv_gauss_simult.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py}
+
+The file \lstinline$plot_h03_mode_lv_gauss_simult.py$ implements the
+first simultaneous hybrid choice model of the tutorial. It uses the
+shared \lstinline$hybrid_model_spec$ module to construct the Gaussian
+measurement model, the reference-indicator normalization, and the logit
+choice probability with availability. The resulting
+\lstinline$BuiltHybridChoiceModel$ provides the FIML objective directly:
+the conditional measurement and choice likelihoods are multiplied
+conditionally on the latent variable and integrated by Monte Carlo.
+
+The script retains the existing model name and
+\lstinline$estimate_or_load$ checkpoint. It therefore preserves the
+previous estimation workflow while making the shared hybrid
+specification explicit. The output tables use the hybrid model's
+parameter groups, including a dedicated choice-model group.
+
+
+
+\subsection{\lstinline$plot_h04_mode_lv_ordlogit_simult.py$}
+\label{sec:plot_h04_mode_lv_ordlogit_simult.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h04_mode_lv_ordlogit_simult.py}
+
+The file \lstinline$plot_h04_mode_lv_ordlogit_simult.py$ implements
+the simultaneous hybrid choice model with ordered-logit measurement
+equations. It uses the shared \lstinline$hybrid_model_spec$ module,
+which declares the ordered-logit measurement model for every Likert
+indicator and applies the corresponding normalization: the measurement
+scale of \lstinline$Envir01$ is fixed to one, its intercept is fixed to
+zero, and its loading on the car-centric attitude is fixed to \(-1\).
+
+The shared builder resolves these specifications into a complete hybrid
+model and constructs the FIML objective. The choice probability includes
+availability, and the measurement and choice contributions are combined
+conditionally on the latent variable before Monte-Carlo integration.
+The script retains \lstinline$estimate_or_load$ and reports structural,
+measurement, threshold, and choice-model parameters using the hybrid
+model's parameter groups.
+
+\subsection{\lstinline$plot_h05_mode_lv_ordprobit_simult.py$}
+\label{sec:plot_h05_mode_lv_ordprobit_simult.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h05_mode_lv_ordprobit_simult.py}
+
+The script \lstinline$plot_h05_mode_lv_ordprobit_simult.py$
+implements the ordered-probit version of the simultaneous hybrid
+choice model. Its structure is deliberately parallel to
+\lstinline$plot_h04_mode_lv_ordlogit_simult.py$: the latent-variable
+specification, normalization constraints, choice utilities, and FIML
+estimation strategy are the same. Only the ordinal measurement
+distribution changes: probabilities are computed with the normal
+cumulative distribution function.
+
+The shared \lstinline$hybrid_model_spec$ module declares the
+ordered-probit measurement model for every Likert indicator and applies
+the same normalization as in the ordered-logit example. The measurement
+scale of \lstinline$Envir01$ is fixed to one, its intercept to zero, and
+its loading on the car-centric attitude to \(-1\). The shared builder
+then constructs the complete hybrid model and its FIML objective.
+
+The script retains \lstinline$estimate_or_load$ and reports structural,
+measurement, threshold, and choice-model parameters using the hybrid
+model's parameter groups.
+
+\subsection{\lstinline$plot_h06_mode_lv_ordprobit_simult_generated.py$}
+\label{sec:plot_h06_mode_lv_ordprobit_simult_generated.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h06_mode_lv_ordprobit_simult_generated.py}
+
+This script contains an automatically generated, low-level
+implementation of the simultaneous hybrid choice model with
+ordered-probit measurement equations. It corresponds to the same model
+structure as \texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}, but the
+code is written explicitly rather than being assembled from higher-level
+semantic objects. It is therefore useful for inspecting the complete
+Biogeme expression generated from the model specification and is
+intentionally not wrapped in the high-level estimator.
+
+The script first loads the Optima data set and declares all parameters
+of the model. These include the threshold parameters of the Likert
+scale, the scale parameters of the measurement equations, the
+intercepts and loadings of the indicators, and the coefficients of the
+structural equation of the latent variable. Positive quantities, such
+as standard deviations and threshold increments, are parameterized in
+logarithmic form and exponentiated in the model expression.
+
+The latent variable is then constructed from its structural equation.
+Its conditional mean is a linear function of socio-economic variables,
+and its random component is represented using Monte-Carlo draws. The
+ordered-probit measurement model is built indicator by indicator. For
+each Likert item, the script defines the latent response, the observed
+indicator, and the ordered-probit probability associated with the
+observed response. The four thresholds are generated from two positive
+increments, ensuring the required ordering of the response categories.
+
+Conditional on a realization of the latent variable, the measurement
+likelihood is obtained as the product of the ordered-probit
+probabilities. The same latent variable is then inserted into the mode
+choice utilities through the function
+\texttt{generate\_utility\_functions}. The conditional choice
+probability is computed using the logit model. The measurement and
+choice components are multiplied to form the joint conditional
+likelihood, which is then integrated over the latent variable by
+Monte-Carlo simulation.
+
+The last part of the script estimates the model with Biogeme. The
+parameters are grouped according to their statistical role, so that
+the output separates the structural equation, the measurement
+equations, the threshold parameters, and the choice-model parameters.
+The script finally prints the estimation summary and exports the
+estimated parameters both as pandas tables and as \LaTeX{} tables.
+
+
+
+\clearpage
+\bibliographystyle{dcudoi}
+\bibliography{transpor}
+
+\end{document}
+
+

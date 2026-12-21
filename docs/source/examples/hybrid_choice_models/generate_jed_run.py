@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Generate SLURM `.run` scripts for Biogeme experiments.
 
 This script scans the current directory for Python files whose names start
@@ -17,7 +18,6 @@ Michel Bierlaire
 Thu Dec 25 2025, 10:01:15
 """
 
-#!/usr/bin/env python3
 import os
 from pathlib import Path
 

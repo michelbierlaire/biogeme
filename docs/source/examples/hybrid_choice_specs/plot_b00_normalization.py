@@ -129,7 +129,7 @@ def format_resolved_summary(resolved) -> str:
         for rule in resolved.normalization.rules:
             lines.append(f'- {rule.reason}: {rule.target_name} = {rule.value}')
     else:
-        lines.append('- no explicit normalization plan provided')
+        lines.append('- no explicit normalization fixings')
 
     if resolved.normalization.warnings:
         lines.append('Warnings')
@@ -456,7 +456,8 @@ print_case(
 # Case 6a: latent variable with no indicator
 #
 # The latent variable unobserved_attitude has no associated indicator. The
-# resolver produces a warning and the summary displays it.
+# resolver leaves the structural expression in place and reports only the
+# generic missing-reference-indicator warning in the normalization summary.
 # =============================================================================
 
 lv_6a = LatentVariable(
@@ -472,7 +473,7 @@ indicators_6a: list[LikertIndicator] = []
 types_6a: list[LikertType] = []
 
 print_case(
-    'Case 6a: warning - latent variable with no indicator',
+    'Case 6a: latent variable with no indicator',
     latent_variables=[lv_6a],
     likert_indicators=indicators_6a,
     likert_types=types_6a,
@@ -483,8 +484,8 @@ print_case(
 # Case 6b: declared threshold system used by no indicator
 #
 # The specification declares two Likert types. Only used_type is referenced by an
-# indicator. unused_type is declared but unused, which is reported by the
-# resolver.
+# indicator. unused_type is declared but unused and is simply omitted from the
+# resolved threshold systems; no dedicated unused-type warning is emitted.
 # =============================================================================
 
 lv_6b = LatentVariable(
@@ -520,7 +521,7 @@ types_6b = [
 ]
 
 print_case(
-    'Case 6b: warning - threshold system used by no indicator',
+    'Case 6b: unused threshold type is omitted',
     latent_variables=[lv_6b],
     likert_indicators=indicators_6b,
     likert_types=types_6b,
@@ -531,7 +532,8 @@ print_case(
 # Case 6c: threshold system used by one indicator
 #
 # Rare01 is the only indicator that refers to rare_type. The resolver keeps the
-# threshold system and reports that it is used by a single indicator.
+# threshold system and records the single indicator in used_by_indicators; no
+# dedicated single-indicator warning is emitted.
 # =============================================================================
 
 lv_6c = LatentVariable(
@@ -561,7 +563,7 @@ types_6c = [
 ]
 
 print_case(
-    'Case 6c: warning - threshold system with only one indicator',
+    'Case 6c: threshold system used by one indicator',
     latent_variables=[lv_6c],
     likert_indicators=indicators_6c,
     likert_types=types_6c,
@@ -572,7 +574,8 @@ print_case(
 # Case 6d: two latent variables with the same indicators
 #
 # attitude_a and attitude_b are both associated with Shared01 and Shared02. The
-# resolver reports that neither latent variable has an indicator specific to it.
+# resolver does not issue a dedicated no-unique-indicator diagnostic; it emits
+# the generic reference-indicator warnings for the two latent variables.
 # =============================================================================
 
 lv_6d_a = LatentVariable(
@@ -616,7 +619,7 @@ types_6d = [
 ]
 
 print_case(
-    'Case 6d: warning - no unique indicator for either latent variable',
+    'Case 6d: shared indicators and reference-indicator warnings',
     latent_variables=[lv_6d_a, lv_6d_b],
     likert_indicators=indicators_6d,
     likert_types=types_6d,
@@ -671,7 +674,7 @@ try:
         normalization_plan=NormalizationPlan(),
     )
     print(format_resolved_summary(resolved_6e))
-except Exception as e:
+except ValueError as e:
     print(f'Expected problem detected: {e}')
 
 # =============================================================================
@@ -715,5 +718,5 @@ try:
         normalization_plan=NormalizationPlan(),
     )
     print(format_resolved_summary(resolved_6f))
-except Exception as e:
+except ValueError as e:
     print(f'Expected problem detected: {e}')
