@@ -950,6 +950,194 @@ log-likelihood is
 The integral in \eqref{eq:hcm_loglikelihood} typically has no closed
 form and is evaluated by Monte-Carlo integration.
 
+\subsection{Sequential estimation: posterior and prior integration}
+\label{sec:sequential_estimation}
+
+The general sequential-versus-simultaneous estimation framework follows
+\cite{RaveDaziYaneBoldOrtu10}. We distinguish here between
+two sequential estimators that share the same first stage but use
+different distributions to integrate the latent variables in the second
+stage. The posterior/prior distinction, and the consistency and
+orthogonality arguments summarized below, are documented in the
+internal, unpublished note \texttt{proofs.tex}.
+
+Partition the parameter vector as
+\begin{equation}
+  \theta=(\theta_1,\theta_2), \qquad
+  \theta_1=(\alpha,\lambda,\sigma_{\upsilon},\tau), \qquad
+  \theta_2=(\beta,\mu),
+\end{equation}
+where $\theta_1$ collects the structural and measurement parameters of
+the MIMIC model, and $\theta_2$ collects the choice parameters. The exact
+individual likelihood can be factorized as
+\begin{equation}
+  \label{eq:seq_factorization}
+  \Lambda_n^{\mathrm{HCM}}(\theta_1,\theta_2)
+  =
+  \Lambda_n^{\mathrm{MIMIC}}(\theta_1)\,
+  \Lambda_n^{C\mid x,I}(\theta_1,\theta_2),
+\end{equation}
+where $\Lambda_n^{C\mid x,I}$ is the choice probability conditional on
+the observed covariates and indicators, obtained by integrating over the
+posterior density of the latent variables. Define
+\begin{equation}
+  \ell_{1n}(\theta_1)=\log\Lambda_n^{\mathrm{MIMIC}}(\theta_1),
+  \qquad
+  \ell_{2n}(\theta_1,\theta_2)
+  =\log\Lambda_n^{C\mid x,I}(\theta_1,\theta_2),
+\end{equation}
+so that $\ell_n(\theta)=\ell_{1n}(\theta_1)+\ell_{2n}(\theta_1,\theta_2)$.
+Full-information maximum likelihood maximizes this joint objective in
+one stage, whereas sequential estimation first computes
+\begin{equation}
+  \label{eq:seq_first_stage}
+  \hat\theta_1
+  =\arg\max_{\theta_1}\sum_{n=1}^N\ell_{1n}(\theta_1).
+\end{equation}
+
+The posterior density appearing in the conditional choice probability is
+obtained from Bayes' theorem:
+\begin{equation}
+  \label{eq:seq_bayes}
+  f(x_n^*\mid x_n,I_n;\theta_1)
+  =
+  \frac{
+    \Lambda_n^I(I_n\mid x_n^*,x_n;\kappa)\,
+    f(x_n^*\mid x_n;\alpha)
+  }{
+    \Lambda_n^{\mathrm{MIMIC}}(\theta_1)
+  },
+\end{equation}
+where $\kappa$ collects the measurement parameters. The structural
+density plays the role of a prior, and the measurement likelihood updates
+it using the indicators observed for individual $n$.
+
+\paragraph{Posterior-integrated sequential estimation (SEQ).}
+The second stage maximizes the conditional-choice log-likelihood with
+all first-stage parameters fixed at their estimates:
+\begin{equation}
+  \label{eq:seq_posterior_estimator}
+  \hat\theta_2^{\mathrm{SEQ}}
+  =\arg\max_{\theta_2}\sum_{n=1}^N
+  \ell_{2n}(\hat\theta_1,\theta_2),
+\end{equation}
+where
+\begin{equation}
+  \Lambda_n^{C\mid x,I}(\hat\theta_1,\theta_2)
+  =
+  \int P_n(i_n\mid x_n,I_n,x_n^*;\theta_2)\,
+  f(x_n^*\mid x_n,I_n;\hat\theta_1)\,dx_n^*.
+\end{equation}
+The notation allows the indicators to enter the choice probability
+directly, although they are absent from the utility in the standard ICLV
+specification used in the case study. In Biogeme, the per-individual
+objective is evaluated using the identity
+\begin{equation}
+  \label{eq:seq_posterior_implementation}
+  \ell_{2n}(\hat\theta_1,\theta_2)
+  =
+  \log\operatorname{MC}(\Lambda_n^I P_n)
+  -
+  \log\operatorname{MC}(\Lambda_n^I),
+\end{equation}
+that is, the FIML contribution minus the first-stage contribution. This
+expression explains why all first-stage parameters must remain fixed
+during the second-stage optimization.
+
+\paragraph{Prior-integrated sequential estimation (SEQ-$x$).}
+The alternative sequential estimator integrates the choice probability
+over the structural density rather than the posterior:
+\begin{equation}
+  \label{eq:seqx_prior_probability}
+  \Lambda_n^{C\mid x}(\hat\theta_1,\theta_2)
+  =
+  \int P_n(i_n\mid x_n,I_n,x_n^*;\theta_2)\,
+  f(x_n^*\mid x_n;\hat\alpha)\,dx_n^*.
+\end{equation}
+Writing $\widetilde{\ell}_{2n}=\log\Lambda_n^{C\mid x}$, the second stage
+is
+\begin{equation}
+  \label{eq:seqx_estimator}
+  \hat\theta_2^{x}
+  =\arg\max_{\theta_2}\sum_{n=1}^N
+  \widetilde{\ell}_{2n}(\hat\theta_1,\theta_2).
+\end{equation}
+The indicators therefore do not enter the second-stage integration. Only
+the first-stage parameters occurring in the choice expression, denoted by
+$\theta_{1,c}$, are fixed during optimization. In Biogeme, this block is
+called
+\begin{center}
+  \texttt{choice\_first\_stage\_parameters}.
+\end{center}
+The complete first-stage parameter vector is nevertheless retained when
+calculating two-stage standard errors.
+
+Table~\ref{tab:sequential_estimators} summarizes the distinction. The
+cross-covariance $\Gamma$ between the first- and second-stage scores is
+zero in population for posterior-integrated SEQ, but is generally nonzero
+for SEQ-$x$. Consequently, conventional second-stage standard errors are
+asymptotically too small for posterior SEQ, whereas they can be too small
+or too large for SEQ-$x$. Section~\ref{sec:standard_errors} presents the
+corresponding Murphy--Topel covariance calculations.
+
+\begin{table}[htb]
+  \centering
+  \small
+  \caption{Comparison of the two sequential estimators}
+  \label{tab:sequential_estimators}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.6cm}}
+    \hline
+    Property & Posterior-integrated SEQ & Prior-integrated SEQ-$x$ \\
+    \hline
+    Integration density
+    & Posterior $f(x_n^*\mid x_n,I_n;\theta_1)$
+    & Structural density $f(x_n^*\mid x_n;\alpha)$ \\
+    Indicators in stage 2
+    & Retained through the posterior
+    & Not used in the integration \\
+    Parameters fixed in stage 2
+    & All $\theta_1$
+    & Choice-related subset $\theta_{1,c}$ \\
+    Score cross-covariance $\Gamma$
+    & Zero in population
+    & Generally nonzero \\
+    Conventional stage-2 standard errors
+    & Asymptotically too small
+    & May be too small or too large \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{Consistency and efficiency.}
+It can be shown that posterior-integrated SEQ is consistent under correct
+specification and the usual identification and regularity conditions.
+SEQ-$x$ is consistent in the standard ICLV case, where the choice is
+independent of the indicators given the covariates and latent variables,
+provided that $\theta_2$ is identified from the marginal choice
+likelihood. If the indicators enter the utility directly, SEQ-$x$
+generally converges to a pseudo-true value. If the indicators are
+independent of the latent variables given $x_n$, the posterior and
+structural densities coincide, and the two sequential estimators are
+identical.
+
+It can also be shown that, with known $\theta_1$, posterior SEQ is at
+least as efficient as SEQ-$x$. With an estimated first stage, there is
+\textbf{no universal efficiency ranking}: posterior SEQ benefits from
+reliable indicators and a precise first stage, whereas SEQ-$x$ can
+benefit from score correlation when the indicators are unreliable. FIML
+is asymptotically efficient under correct specification.
+
+\paragraph{Practical reuse of the first stage.}
+Sequential estimation also offers a computational advantage during model
+development. Saved first-stage results can be retained while the choice
+specification is modified and re-estimated, provided that the data and
+the structural and measurement specifications remain unchanged. Only
+first-stage optimization is skipped: the derivatives required for valid
+two-stage inference must still be calculated. The maximized
+log-likelihoods and likelihood-based information criteria of the two
+stages are reported separately and are not summed or presented as joint
+FIML statistics.
+
 \subsection{Standard errors and inference}
 \label{sec:standard_errors}
 

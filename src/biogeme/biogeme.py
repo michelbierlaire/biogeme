@@ -1699,22 +1699,81 @@ class BIOGEME:
             save_checkpoint()
 
         if not raw_results.hessian_complete:
-            logger.info('Calculate second derivatives')
-            hessian_result = self.function_evaluator.evaluate(
-                the_betas=beta_values,
-                gradient=True,
-                hessian=True,
-                bhhh=False,
-            )
-            raw_results.hessian = safe_serialize_array(hessian_result.hessian)
+            requested_mode = self.second_derivatives_mode
+            raw_results.second_derivatives_mode = requested_mode.value
+            raw_results.hessian = None
+            raw_results.hessian_failure = None
+            modes = {
+                SecondDerivativesMode.NEVER: (),
+                SecondDerivativesMode.ANALYTICAL: (
+                    SecondDerivativesMode.ANALYTICAL,
+                    SecondDerivativesMode.FINITE_DIFFERENCES,
+                ),
+                SecondDerivativesMode.FINITE_DIFFERENCES: (
+                    SecondDerivativesMode.FINITE_DIFFERENCES,
+                ),
+            }[requested_mode]
+            failures = []
+            expected_shape = (len(beta_values), len(beta_values))
+            for mode in modes:
+                logger.info('Calculate second derivatives using %s', mode.value)
+                try:
+                    if mode == SecondDerivativesMode.ANALYTICAL:
+                        result = self.function_evaluator.evaluate(
+                            the_betas=beta_values,
+                            gradient=True,
+                            hessian=True,
+                            bhhh=False,
+                        )
+                    else:
+                        result = self.function_evaluator.evaluate_hessian(
+                            the_betas=beta_values, mode=mode
+                        )
+                    hessian = np.asarray(result.hessian, dtype=float)
+                    if hessian.shape != expected_shape or not np.all(
+                        np.isfinite(hessian)
+                    ):
+                        raise BiogemeError(
+                            'The Hessian is missing, has an invalid shape, '
+                            'or contains non-finite values.'
+                        )
+                except (
+                    BiogemeError,
+                    RuntimeError,
+                    MemoryError,
+                    ArithmeticError,
+                ) as error:
+                    failures.append(
+                        'the analytical Hessian calculation failed'
+                        if mode == SecondDerivativesMode.ANALYTICAL
+                        else 'the finite-difference Hessian calculation failed'
+                    )
+                    logger.warning(
+                        'Hessian calculation using %s failed: %s', mode.value, error
+                    )
+                    continue
+
+                raw_results.hessian = safe_serialize_array(hessian)
+                raw_results.second_derivatives_mode = mode.value
+                break
+
+            raw_results.hessian_failure = ' and '.join(failures) or None
             raw_results.hessian_complete = True
-            raw_results.second_derivatives_mode = self.second_derivatives_mode.value
+            used_analytical = (
+                raw_results.hessian is not None
+                and raw_results.second_derivatives_mode
+                == SecondDerivativesMode.ANALYTICAL.value
+            )
             raw_results.analytical_hessian_mode = (
                 self.function_evaluator.analytical_hessian_mode
+                if used_analytical
+                else None
             )
-            raw_results.hessian_parameter_block_size = self.hessian_parameter_block_size
+            raw_results.hessian_parameter_block_size = (
+                self.hessian_parameter_block_size if used_analytical else None
+            )
             raw_results.hessian_observation_batch_size = (
-                self.hessian_observation_batch_size
+                self.hessian_observation_batch_size if used_analytical else None
             )
             save_checkpoint()
 

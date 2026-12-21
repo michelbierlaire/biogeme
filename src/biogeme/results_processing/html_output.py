@@ -8,6 +8,7 @@ Wed Oct 2 16:10:54 2024
 import logging
 import os
 from datetime import datetime
+from html import escape
 
 import numpy as np
 
@@ -589,6 +590,82 @@ def get_html_condition_number(estimation_results: EstimationResults) -> str:
     return html
 
 
+def _get_html_inference_provenance(
+    estimation_results: EstimationResults,
+    *,
+    automatic_selection: bool,
+) -> str:
+    """Describe the covariance and Hessian methods used for standard errors.
+
+    :param estimation_results: Estimation results containing reporting provenance.
+    :param automatic_selection: Whether the report used the default estimator.
+    :return: HTML paragraph, or an empty string for older results without
+        covariance provenance.
+    """
+    raw = estimation_results.raw_estimation_results
+    if raw is None or raw.variance_covariance_type is None:
+        return ''
+    try:
+        covariance_type = EstimateVarianceCovariance(raw.variance_covariance_type)
+    except ValueError:
+        covariance_type = None
+        covariance_description = str(raw.variance_covariance_type)
+    else:
+        covariance_descriptions = {
+            EstimateVarianceCovariance.RAO_CRAMER: (
+                'Rao-Cramer covariance (inverse negative Hessian)'
+            ),
+            EstimateVarianceCovariance.ROBUST: 'robust sandwich covariance',
+            EstimateVarianceCovariance.BOOTSTRAP: ('bootstrap empirical covariance'),
+            EstimateVarianceCovariance.BHHH: 'BHHH covariance',
+            EstimateVarianceCovariance.MURPHY_TOPEL: (
+                'Murphy-Topel two-stage covariance'
+            ),
+        }
+        covariance_description = covariance_descriptions[covariance_type]
+
+    hessian_descriptions = {
+        'analytical': 'analytical Hessian',
+        'finite_differences': 'finite-difference Hessian',
+        'never': 'no Hessian calculated (never)',
+    }
+    hessian_description = hessian_descriptions.get(
+        raw.second_derivatives_mode,
+        (
+            raw.second_derivatives_mode.replace('_', ' ')
+            if raw.second_derivatives_mode is not None
+            else None
+        ),
+    )
+    if not estimation_results.is_hessian_available:
+        if raw.second_derivatives_mode == 'never':
+            hessian_description = 'unavailable (second derivatives disabled)'
+        elif raw.hessian_failure:
+            if raw.second_derivatives_mode == 'analytical':
+                hessian_description = (
+                    'unavailable (analytical and finite-difference attempts failed)'
+                )
+            else:
+                hessian_description = 'unavailable (finite differences failed)'
+        else:
+            hessian_description = 'unavailable'
+    elif raw.hessian_failure and raw.second_derivatives_mode == 'finite_differences':
+        hessian_description = 'finite-difference Hessian after analytical failure'
+    if (
+        automatic_selection
+        and covariance_type == EstimateVarianceCovariance.BHHH
+        and not estimation_results.is_hessian_available
+    ):
+        covariance_description = (
+            f'Biogeme fell back to BHHH because the Hessian was {hessian_description}'
+        )
+    elif hessian_description is not None:
+        covariance_description += f'; Hessian: {hessian_description}'
+    return (
+        f'<p><strong>Standard errors</strong>: {escape(covariance_description)}.</p>\n'
+    )
+
+
 def generate_html_file(
     estimation_results: EstimationResults,
     filename: str,
@@ -610,6 +687,7 @@ def generate_html_file(
         table. If provided, one table is generated for each group, and another
         table is generated for parameters that do not appear in any group.
     """
+    requested_covariance_type = variance_covariance_type
     variance_covariance_type = estimation_results.select_variance_covariance_type(
         variance_covariance_type
     )
@@ -629,6 +707,10 @@ def generate_html_file(
         )
         general_statistics = get_html_general_statistics(
             estimation_results=estimation_results
+        )
+        inference_provenance = _get_html_inference_provenance(
+            estimation_results=estimation_results,
+            automatic_selection=requested_covariance_type != variance_covariance_type,
         )
         parameters: dict[str, str] = get_html_estimated_parameters(
             estimation_results=estimation_results,
@@ -650,6 +732,8 @@ def generate_html_file(
         print(preamble, file=file)
         print('<h1>Estimation report</h1>', file=file)
         print(general_statistics, file=file)
+        if inference_provenance:
+            print(inference_provenance, file=file, end='')
         print('<h1>Estimated parameters</h1>', file=file)
         for group_name, table_html in parameters.items():
             if group_name:

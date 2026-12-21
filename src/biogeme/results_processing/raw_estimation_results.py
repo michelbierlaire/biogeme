@@ -85,6 +85,7 @@ class RawEstimationResults:
     murphy_topel_cross_term_correction: list[list[float]] | None = None
     seed: int | None = None
     sequential_metadata: dict[str, Any] | None = None
+    hessian_failure: str | None = None
 
 
 # Register the custom handlers with PyYAML
@@ -210,4 +211,5 @@ def deserialize_from_yaml(filename: str) -> RawEstimationResults:
         ),
         seed=data.get('seed'),
         sequential_metadata=data.get('sequential_metadata'),
+        hessian_failure=data.get('hessian_failure'),
     )

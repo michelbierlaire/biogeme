@@ -253,6 +253,45 @@ class TestHTMLGeneration(unittest.TestCase):
         # Clean up by removing the file
         os.remove(filename)
 
+    def test_generate_html_file_reports_inference_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.variance_covariance_type = 'Robust'
+        raw.second_derivatives_mode = 'finite_differences'
+        filename = 'testfile_inference_provenance.html'
+
+        generate_html_file(
+            self.estimation_results,
+            filename,
+            overwrite=True,
+            variance_covariance_type=EstimateVarianceCovariance.ROBUST,
+        )
+
+        with open(filename) as file:
+            content = file.read()
+        self.assertIn('<strong>Standard errors</strong>', content)
+        self.assertIn('robust sandwich covariance', content)
+        self.assertIn('finite-difference Hessian', content)
+        os.remove(filename)
+
+    def test_generate_html_file_reports_murphy_topel_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
+        raw.second_derivatives_mode = 'analytical'
+        filename = 'testfile_murphy_topel_provenance.html'
+
+        generate_html_file(
+            self.estimation_results,
+            filename,
+            overwrite=True,
+            variance_covariance_type=EstimateVarianceCovariance.MURPHY_TOPEL,
+        )
+
+        with open(filename) as file:
+            content = file.read()
+        self.assertIn('Murphy-Topel two-stage covariance', content)
+        self.assertIn('analytical Hessian', content)
+        os.remove(filename)
+
     def test_generate_html_file_calculates_report_matrices_once(self):
         filename = 'testfile_matrix_calls.html'
 

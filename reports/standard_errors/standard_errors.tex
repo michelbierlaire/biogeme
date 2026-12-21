@@ -1,0 +1,799 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{geometry}
+\geometry{left=2cm, top=1.5cm, right=2cm, bottom=1.5cm}
+
+\usepackage{michel} \usetikzlibrary{arrows.meta,positioning}
+\usepackage[dcucite,abbr]{harvard}
+\harvardparenthesis{round}\harvardyearparenthesis{round}
+\usepackage{hyperref} \usepackage{varioref} \usepackage{longtable}
+\usepackage{siunitx}
+\sisetup{
+  parse-numbers=false,      % Prevents automatic parsing (needed for parentheses & superscripts)
+  detect-inline-weight=math,% Ensures proper formatting in tables
+  tight-spacing=true        % Keeps spacing consistent
+}
+\usepackage{placeins}
+\usepackage{listings} \usepackage{color} \lstset{language=Python}
+\lstset{numbers=none, basicstyle=\footnotesize,
+  numberstyle=\tiny,keywordstyle=\color{blue},stringstyle=\ttfamily,showstringspaces=false}
+\lstset{backgroundcolor=\color[rgb]{0.95 0.95 0.95}}
+\lstdefinestyle{numbers}{numbers=left, stepnumber=1,
+  numberstyle=\tiny,basicstyle=\tiny, numbersep=10pt}
+\lstdefinestyle{nonumbers}{numbers=none} \lstset{ breaklines=true,  breakatwhitespace=true, }
+
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+
+\newcolumntype{P}[1]{%
+  >{\raggedright\arraybackslash
+    \hangindent=1.5em
+    \hangafter=1
+    \let\OrigUnderscore\_
+    \def\_{\OrigUnderscore\penalty0\hspace{0pt}}%
+  }p{#1}%
+}
+
+\title{Standard Errors in Biogeme}
+\author{Michel Bierlaire}
+\date{\today}
+
+\begin{document}
+
+\begin{titlepage}
+\pagestyle{empty}
+
+\maketitle
+\vspace{2cm}
+
+\begin{center}
+\small Report TRANSP-OR 261221 \\ Transport and Mobility Laboratory
+\\ School of Architecture, Civil and Environmental Engineering
+\\ Ecole Polytechnique F\'ed\'erale de Lausanne
+\\ \verb+transp-or.epfl.ch+
+\begin{center}
+\textsc{Series on Biogeme}
+\end{center}
+\end{center}
+
+
+\clearpage
+\end{titlepage}
+
+\section*{Introduction}
+
+This report explains how to calculate and interpret standard errors
+for maximum-likelihood estimates. It is written as a refresher for
+readers familiar with maximum likelihood who want to understand the
+assumptions behind the standard errors they report.
+
+The first part reviews the main covariance estimators, what changes
+when the Hessian is unavailable, how to estimate standard errors by
+bootstrap, and how the Murphy--Topel correction accounts for
+first-stage uncertainty. The second part explains which covariance
+Biogeme reports by default and how users can control both its
+calculation and its reporting. The report was written for Biogeme~3.3.6.
+
+\section{From an estimate to a standard error}
+
+Suppose we survey commuters to estimate the probability that a commuter
+takes the train. The observed share is our estimate. If we survey another
+group of the same size from the same population, we will usually get a
+different share. A standard error describes the typical size of these
+sample-to-sample fluctuations. For example, a standard error of $0.02$
+means that the estimated share has a sampling standard deviation of about
+two percentage points.
+
+The same idea applies to a parameter vector $\theta\in\Theta$, where
+$\Theta\subseteq\mathbb{R}^K$ is the parameter space and $K$ is the
+number of parameters. Let $Y_1,\ldots,Y_n$ be independent observations
+with a common distribution. The model assigns density or probability
+mass $f(y;\theta)$ to an outcome $y$. Write
+$\mathcal{L}_i(\theta)=\log f(Y_i;\theta)$ for the log-likelihood
+contribution of observation $i$. The maximum-likelihood
+estimate $\hat\theta$ maximizes the average log likelihood
+\[
+  \overline{\mathcal{L}}_n(\theta)
+  = \frac{1}{n}\sum_{i=1}^n \mathcal{L}_i(\theta).
+\]
+In the train example, $\theta$ is simply the probability of taking the
+train, and maximizing the log likelihood gives the observed share.
+
+Let $\theta_\star$ be the unique maximizer of
+$Q(\theta)=\mathbb{E}[\mathcal{L}_i(\theta)]$, where the expectation is
+under the distribution that generated the observations. The model is
+correctly specified if that distribution belongs to the family
+$f(\cdot;\theta)$. In that case $\theta_\star$ is the true parameter.
+For the normal approximation, assume $\hat\theta$ is consistent for
+$\theta_\star$, that $\theta_\star$ is interior to $\Theta$, and that
+the average log likelihood is twice differentiable near $\theta_\star$.
+The approximation also requires finite second moments of the score.
+The average Hessian, evaluated along any sequence converging in
+probability to $\theta_\star$, must converge in probability to the
+expected Hessian at $\theta_\star$, which must be nonsingular.
+\citeasnoun{NeweyMcFadden1994} discuss these conditions in
+Sections~2.4 and~3.2.
+
+Under these conditions, $\sqrt{n}(\hat\theta-\theta_\star)$ converges
+in distribution to a centered multivariate normal with covariance
+$V$, defined in Section~2. This gives the large-sample covariance
+approximation $V/n$ for $\hat\theta$. Thus, given an estimate
+$\widehat V$, the estimated standard error of component
+$\hat\theta_j$ is $\widehat{\mathrm{se}}_j=\sqrt{\widehat V_{jj}/n}$.
+The $1/\sqrt{n}$ scaling explains why, approximately, quadrupling the
+sample size halves the standard error.
+
+A standard error gives us a scale for interpreting the estimate.
+An approximate 95\% confidence interval is
+$\hat\theta_j\pm 1.96\,\widehat{\mathrm{se}}_j$. For a two-sided
+$t$-test of $H_0\colon\theta_{\star,j}=\theta_{j,0}$, we express the
+distance from the hypothesized value in standard-error units.
+\[
+  t_j = \frac{\hat\theta_j-\theta_{j,0}}{\widehat{\mathrm{se}}_j}.
+\]
+Here $j\in\{1,\ldots,K\}$ indexes the parameter and $\theta_{j,0}$
+is its hypothesized value. Under the null hypothesis, the statistic
+is asymptotically standard normal when $V_{jj}>0$ and
+$\widehat V_{jj}$ converges in probability to $V_{jj}$. Let $Z$ be
+a standard normal random variable and let
+$\Phi(z)=\Pr(Z\leq z)$ be its cumulative distribution function.
+The approximate two-sided $p$-value is the probability that $Z$
+is at least as far from zero as the observed $t_j$.
+\[
+  p_j = \Pr\bigl(|Z|\geq |t_j|\bigr)
+      = 2\bigl[1-\Phi(|t_j|)\bigr].
+\]
+For a fuller treatment of inference after maximum likelihood, see
+\citeasnoun[Chapter~10]{DavidsonMacKinnon2004}.
+
+\section{The score, the Hessian, and Fisher information}
+
+In the train example, increasing the assumed train probability makes a
+train trip more likely and a non-train trip less likely. Observations
+of the two outcomes therefore favor changes in opposite directions. The
+\emph{score} $s_i(\theta)=\nabla_\theta\mathcal{L}_i(\theta)$ is the
+column vector of first partial derivatives of observation $i$'s
+log-likelihood contribution with respect to $\theta$. At an interior
+estimate, the individual scores balance and their sum is zero. A new
+sample changes that balance. If the new sample has more train users, for
+example, the estimate shifts toward a higher train probability.
+
+How far the estimate shifts also depends on the curvature of the log
+likelihood. The \emph{Hessian}
+$H_i(\theta)=\nabla_\theta^2\mathcal{L}_i(\theta)$ is the $K\times K$
+matrix of second partial derivatives. It measures how the score
+changes as the parameter moves. Near a sharply curved maximum, a
+small parameter change is enough to bring the average score back to
+zero. Near a flat maximum, the same disturbance in the average score
+can move the estimate much farther.
+
+These two effects are captured by the matrices
+\[
+  A=-\mathbb{E}[H_i(\theta_\star)],
+  \qquad
+  B=\mathbb{E}[s_i(\theta_\star)s_i(\theta_\star)^{\mathsf T}],
+\]
+where $\mathsf T$ denotes transpose and the expectations are under the
+data distribution. If differentiation can pass through the expectation,
+$A$ is the negative Hessian of $Q$ at $\theta_\star$. The matrix
+$B$ measures the variation of the individual scores. To see why $B$
+is a covariance, recall that $\theta_\star$ maximizes the expected log
+likelihood. At an interior maximum its gradient is zero. Under the
+usual smoothness conditions, that gradient is the expected score, so
+the score has mean zero at $\theta_\star$.
+
+Both matrices are symmetric and positive semidefinite under these
+conditions. For $A$, this follows from the second-order condition at the
+interior maximum of $Q$. The nonsingular curvature assumption in
+Section~1 makes $A$ positive definite. An interior maximum can have
+zero second-order curvature in some directions, so positive
+definiteness requires more than the first- and second-order necessary
+conditions for a maximum. For $B$, every direction
+$v\in\mathbb{R}^K$ satisfies
+\[
+  v^{\mathsf T}Bv
+  = \operatorname{Var}\bigl(v^{\mathsf T}s_i(\theta_\star)\bigr)
+  \geq 0.
+\]
+Thus $B$ is positive definite exactly when every nonzero linear
+combination of the score components has positive variance.
+
+Let $g_n(\theta)=n^{-1}\sum_{i=1}^n s_i(\theta)$ be the average score,
+the gradient of $\overline{\mathcal{L}}_n$. A first-order expansion
+of the equation $g_n(\hat\theta)=0$ around $\theta_\star$ gives
+$\hat\theta-\theta_\star\approx A^{-1}g_n(\theta_\star)$.
+The average score has covariance $B/n$ by independence. For a
+random vector $X$ and a fixed matrix $M$,
+$\operatorname{Cov}(MX)=M\operatorname{Cov}(X)M^{\mathsf T}$.
+Applying this rule to $X=g_n(\theta_\star)$ and $M=A^{-1}$ gives
+\[
+  \operatorname{Cov}\bigl(A^{-1}g_n(\theta_\star)\bigr)
+  = A^{-1}\frac{B}{n}(A^{-1})^{\mathsf T}.
+\]
+Because $A$ is symmetric, its inverse is symmetric as well. The
+right-hand side is therefore $A^{-1}BA^{-1}/n$. This is the
+first-order covariance approximation $V/n$ for $\hat\theta$, with
+$V=A^{-1}BA^{-1}$. In the case of one parameter,
+this simply divides the variance of the average score by the square of
+the curvature. The estimate fluctuates more when the scores vary more
+across observations or when the log likelihood is flatter.
+
+The \emph{Fisher information} per observation at $\theta$, denoted
+$\mathcal{I}(\theta)$, is the expected score outer product when the
+expectation is taken under $f(\cdot;\theta)$. To see the link with
+curvature, write $s(y;\theta)=\nabla_\theta\log f(y;\theta)$ and
+$H(y;\theta)=\nabla_\theta^2\log f(y;\theta)$ for the score and
+log-likelihood Hessian at outcome $y$. The identity
+$\nabla_\theta f(y;\theta)=f(y;\theta)s(y;\theta)$ and the product
+rule give
+\[
+  \nabla_\theta^2 f(y;\theta)
+  = f(y;\theta)
+    \bigl[H(y;\theta)+s(y;\theta)s(y;\theta)^{\mathsf T}\bigr].
+\]
+The density integrates to one for every $\theta$. With
+parameter-independent support and differentiation under the integral,
+integrating the left-hand side gives the Hessian of the constant one,
+which is zero. The integral of the right-hand side is an expectation
+under the model. Writing $\mathbb{E}_\theta$ for that expectation and
+$Y$ for a draw from the model gives
+\[
+  \mathbb{E}_\theta[s(Y;\theta)s(Y;\theta)^{\mathsf T}]
+  = -\mathbb{E}_\theta[H(Y;\theta)].
+\]
+For discrete outcomes, the same derivation uses a sum in place of
+the integral. This is the \emph{information matrix equality}
+\cite[Chapter~10]{DavidsonMacKinnon2004}.
+Under correct specification,
+the model and data distributions agree at $\theta_\star$, so
+$A=B=\mathcal{I}(\theta_\star)$. The covariance then simplifies to
+$\mathcal{I}(\theta_\star)^{-1}/n$. This is why either curvature or
+score variation can be used to estimate information in a correctly
+specified model. If the model is misspecified, the equality can fail
+and positive definiteness of $A$ does not guarantee positive
+definiteness of $B$. With $A$ invertible, the sandwich covariance
+is positive definite exactly when $B$ is positive definite.
+
+\section{Three covariance estimators}
+
+At the fitted parameter, the two ingredients for inference are the
+observed curvature and the empirical variation of the scores.
+\citeasnoun[Section~10.4]{DavidsonMacKinnon2004} discuss the three
+covariance estimators below. The sample counterparts of $A$ and
+$B$ are
+\[
+  \widehat A=-\frac{1}{n}\sum_{i=1}^n H_i(\hat\theta),
+  \qquad
+  \widehat B=\frac{1}{n}\sum_{i=1}^n
+  s_i(\hat\theta)s_i(\hat\theta)^{\mathsf T}.
+\]
+The outer products are formed before averaging. At an interior
+maximum, the average score is zero, while the individual scores
+still contain the variation needed for $\widehat B$.
+In a finite sample, $\widehat B$ is positive semidefinite by
+construction. It is positive definite exactly when the individual
+score vectors span $\mathbb{R}^K$. At an exact interior maximum their
+sum is zero, so this requires at least $K+1$ observations.
+
+\begin{description}
+\item[Inverse observed information (Rao--Cramer).]
+  The observed information is the negative Hessian of the total
+  log likelihood, $n\widehat A$. Take $\widehat V=\widehat A^{-1}$.
+  For one parameter, a sharply
+  curved log likelihood gives a small variance estimate. With several
+  parameters, the full inverse accounts for curvature in directions
+  that involve several coefficients. Using curvature alone relies on
+  the information matrix equality to account for score variation.
+
+\item[Inverse outer product of scores (BHHH).]
+  The initials refer to \citeasnoun{BerndtEtAl1974}.
+  Take $\widehat V=\widehat B^{-1}$. Under the information matrix
+  equality, large score variation in a direction is also evidence of
+  high curvature in that direction. This is what lets the score outer
+  products serve as an estimate of information. The calculation
+  requires the individual scores and can be performed with first
+  derivatives alone.
+
+\item[Robust sandwich.]
+  Take $\widehat V=\widehat A^{-1}\widehat B\widehat A^{-1}$.
+  Here $\widehat B$ estimates the variation of the score and
+  $\widehat A^{-1}$ maps that variation into changes in the fitted
+  parameters. In one dimension, the result is score variance divided
+  by squared curvature. The estimator is called \emph{robust} because
+  it estimates curvature and score variation separately, so its
+  consistency does not require the information matrix equality
+  $A=B$. Under model misspecification, it still estimates the
+  sampling covariance around $\theta_\star$, the maximizer of the
+  expected log likelihood, provided the sampling and regularity
+  assumptions in Sections~1 and~2 hold \cite{White1982}. The
+  robustness concerns the covariance estimate. The fitted parameter
+  still targets $\theta_\star$.
+\end{description}
+
+In each case, the estimated covariance of $\hat\theta$ is
+$\widehat V/n$ and the standard errors are the square roots of its
+diagonal entries. Under correct specification, all three estimators
+target the same large-sample covariance. They can differ in a finite
+sample because the information matrix equality is a statement about
+expectations. In the train example with a single common probability,
+the fitted share matches the sample frequency, and for an interior
+fit the two sample matrices happen to coincide. All three methods then
+give the familiar variance estimate $\hat\theta(1-\hat\theta)/n$.
+In a model with several coefficients, disagreement between the
+reported standard errors can reflect sampling variation,
+misspecification, or numerical problems with the derivative matrices.
+A discrepancy alone does not identify the cause.
+
+\section{When the Hessian is unavailable}
+
+The first question is whether curvature can still be estimated at the
+fitted parameter. If the gradient can be evaluated nearby, the Hessian
+can be approximated by finite differences of the average score
+$g_n$. Let $h_j>0$ be the step along coordinate $j$, and let $e_j$
+be the vector with entry $1$ at coordinate $j$ and zeros elsewhere.
+Write $\widetilde H$ for the approximate Hessian of the average
+log likelihood at $\hat\theta$. Its $j$th column is
+\[
+  \widetilde H_{\cdot j} =
+  \frac{g_n(\hat\theta+h_j e_j)-g_n(\hat\theta-h_j e_j)}{2h_j}.
+\]
+The two score evaluations measure how the entire gradient reacts to
+a perturbation of coefficient $j$. Repeating the calculation for each
+coefficient approximates the cross derivatives as well as the
+diagonal. The symmetrized negative Hessian
+$-(\widetilde H+\widetilde H^{\mathsf T})/2$ can then be used for
+$\widehat A$ in either Hessian-based formula.
+
+The numerical approximation should be checked where it matters for
+inference. The step must be small enough to measure local curvature
+and large enough that numerical error in the scores does not dominate
+their difference \cite[Section~8.1]{NocedalWright2006}. Both perturbed
+points must admit reliable evaluations. If modest changes in the step
+lead to large changes in the standard errors, the curvature estimate
+warrants closer examination. Finite differences change how the Hessian is
+computed while leaving the covariance formula and its statistical
+assumptions in place.
+
+If curvature remains unavailable and the individual scores are
+available, the BHHH covariance can still be calculated, provided the
+score outer-product matrix is invertible. Using it in place of the
+sandwich changes the basis for inference. It treats score variation
+as a measure of curvature, which relies on the information matrix
+equality. The absence of a Hessian gives no evidence that this
+equality holds. In particular, the scores at the fitted parameter
+alone do not generally determine the sandwich covariance.
+
+\section{Bootstrap standard errors}
+
+The bootstrap approximates sampling variability by repeating the
+estimation on resampled data \cite[Chapter~6]{EfronTibshirani1993}.
+In the train example, the original
+sample contains $n$ commuters. Draw $n$ commuters with replacement
+from that sample and recompute the train share. Repeat this procedure
+independently. The variation in shares across replications estimates
+the variation we would expect across new samples of $n$ commuters.
+
+The resampling unit should reflect the sampling design. If commuters
+are independent and each commuter contributes several observations,
+draw commuters and carry all their observations into each replication.
+Drawing individual records would break the within-commuter dependence.
+For a broader treatment of bootstrap schemes for dependent data, see
+\citeasnoun[Chapter~8]{DavisonHinkley1997}.
+Each replication applies the original estimation procedure to its
+resampled data, including any estimation steps that affect the
+reported parameters.
+
+Let $R\geq 2$ be the number of bootstrap replications,
+$\hat\theta^{*(r)}$ the parameter estimate in replication $r$, and
+$\bar\theta^*=R^{-1}\sum_{r=1}^R\hat\theta^{*(r)}$ their mean. The
+bootstrap covariance estimate is
+\[
+  \widehat{\operatorname{Cov}}_{\mathrm{boot}}(\hat\theta)
+  = \frac{1}{R-1}\sum_{r=1}^R
+     (\hat\theta^{*(r)}-\bar\theta^*)
+     (\hat\theta^{*(r)}-\bar\theta^*)^{\mathsf T}.
+\]
+The standard errors are the square roots of the diagonal entries.
+This is already a covariance estimate for $\hat\theta$. The
+replications use samples of the original size, so there is no
+additional division by $n$.
+
+The number of replications controls the Monte Carlo error in the
+covariance estimate. Increasing $R$ makes the estimated standard
+errors more stable across runs on the same dataset. For standard
+errors, $R=100$ replications are usually sufficient.
+Increase $R$ if the standard errors vary materially across independent
+runs at the precision needed for reporting
+\cite[Section~6.4]{EfronTibshirani1993}. The sampling
+uncertainty being estimated is governed by the original data and
+sampling design. The calculation requires successful refits under
+an appropriate resampling scheme. A final Hessian is unnecessary
+for computing the covariance of the resulting parameter estimates.
+
+\section{Murphy--Topel covariance for two-stage estimation}
+
+Suppose the first stage ($u$) estimates a measurement model with
+parameter vector $\alpha\in\mathbb{R}^{K_1}$. The second stage ($v$)
+then uses the fitted value $\hat\alpha$ in a choice model to estimate
+another parameter vector
+$\beta\in\mathbb{R}^{K_2}$, where $K_1$ and $K_2$ are the numbers
+of parameters in the two stages. For example, the first stage may
+estimate how survey responses measure a latent attitude toward
+public transport, and the second stage may use the fitted
+measurement parameters to estimate a mode choice model. Across
+samples, the choice estimates move both because the choice data
+vary and because the fitted measurement parameters vary. A
+second-stage covariance calculation that treats $\hat\alpha$ as
+fixed captures only the first mechanism.
+\citeasnoun{MurphyTopel1985} give the correction for two-step
+likelihood estimation. \citeasnoun[Section~6]{NeweyMcFadden1994}
+derive the covariance more generally from stacked estimating equations.
+
+Consider $n$ independent, identically distributed sampling units
+with contributions to both stages. Write $\mathcal{L}_i^u(\alpha)$
+for unit $i$'s log-likelihood contribution in the first stage and
+$\mathcal{L}_i^v(\beta,\alpha)$ for its contribution in the second
+stage. The corresponding scores with respect to the parameters
+estimated in each stage are
+\[
+  s_i^u(\alpha)=\nabla_\alpha\mathcal{L}_i^u(\alpha),
+  \qquad
+  s_i^v(\beta,\alpha)=\nabla_\beta\mathcal{L}_i^v(\beta,\alpha).
+\]
+Let $\bar s_n^u$ and $\bar s_n^v$ denote their averages across units.
+The two estimates solve
+\[
+  \bar s_n^u(\hat\alpha)=0,
+  \qquad
+  \bar s_n^v(\hat\beta,\hat\alpha)=0.
+\]
+Let $(\alpha_\star,\beta_\star)$ be the population targets, defined
+by the corresponding zero expected scores. Define
+the negative expected Jacobian matrices
+\[
+  A_1=-\mathbb{E}\!\left[\frac{\partial s_i^u}{\partial\alpha^{\mathsf T}}\right],
+  \quad
+  A_2=-\mathbb{E}\!\left[\frac{\partial s_i^v}{\partial\beta^{\mathsf T}}\right],
+  \quad
+  D=-\mathbb{E}\!\left[\frac{\partial s_i^v}{\partial\alpha^{\mathsf T}}\right],
+\]
+with derivatives evaluated at the population targets. Assume the
+usual conditions for a first-order expansion, including interior
+solutions, finite score second moments, and invertible $A_1$ and
+$A_2$. Each Jacobian is arranged with one row per component of the
+score and one column per parameter being differentiated.
+In particular, $D$ is $K_2\times K_1$ and measures how the second-stage
+equation responds to the first-stage parameters.
+
+Expanding the two equations around the population targets gives
+\[
+  \begin{aligned}
+    \hat\alpha-\alpha_\star
+      &\approx A_1^{-1}\bar s_n^u(\alpha_\star),\\
+    \hat\beta-\beta_\star
+      &\approx A_2^{-1}
+        \bigl[\bar s_n^v(\beta_\star,\alpha_\star)
+              -D(\hat\alpha-\alpha_\star)\bigr].
+  \end{aligned}
+\]
+The second equation shows how a change in the first-stage fit shifts
+the second-stage estimating equation. Set $C=D A_1^{-1}$ and write
+$s_{i,\star}^u=s_i^u(\alpha_\star)$ and
+$s_{i,\star}^v=s_i^v(\beta_\star,\alpha_\star)$. Substituting the first
+equation into the second gives a first-order covariance of the form
+\[
+  \operatorname{Cov}(\hat\beta)
+  \approx \frac{1}{n}
+       A_2^{-1}\operatorname{Cov}(s_{i,\star}^v-Cs_{i,\star}^u)
+       (A_2^{-1})^{\mathsf T}.
+\]
+The covariance in the middle can be written as
+\[
+  S_{22}+C S_{11}C^{\mathsf T}
+    -S_{21}C^{\mathsf T}-C S_{21}^{\mathsf T},
+  \quad
+  \begin{aligned}
+    S_{11}&=\mathbb{E}[s_{i,\star}^u(s_{i,\star}^u)^{\mathsf T}],\\
+    S_{22}&=\mathbb{E}[s_{i,\star}^v(s_{i,\star}^v)^{\mathsf T}],\\
+    S_{21}&=\mathbb{E}[s_{i,\star}^v(s_{i,\star}^u)^{\mathsf T}].
+  \end{aligned}
+\]
+The expected scores are zero, so these second moments
+are covariance blocks. The ordinary second-stage calculation uses
+$S_{22}$ alone in the middle. The Murphy--Topel calculation also
+propagates first-stage variation through $C S_{11} C^{\mathsf T}$
+and accounts for dependence through the two cross terms. When the
+same units contribute to both stages, the cross terms can have
+either sign, so the correction need not increase every standard
+error. For stages estimated on independent samples, the cross-stage
+covariance vanishes and each stage's sampling variation is scaled
+by its own sample size.
+
+\subsection{Calculating the covariance from the fitted models}
+
+For the shared-sample case, evaluate both score vectors for each
+unit $i$ at the fitted parameters. Denote them by
+$\hat s_i^u=s_i^u(\hat\alpha)$ and
+$\hat s_i^v=s_i^v(\hat\beta,\hat\alpha)$. Compute the sample
+counterparts of the negative expected Jacobians.
+\[
+  \begin{aligned}
+    \widehat A_1 &=
+      -\frac{1}{n}\sum_{i=1}^n
+       \frac{\partial s_i^u}{\partial\alpha^{\mathsf T}}(\hat\alpha),\
+    \widehat A_2 &=
+      -\frac{1}{n}\sum_{i=1}^n
+       \frac{\partial s_i^v}{\partial\beta^{\mathsf T}}
+         (\hat\beta,\hat\alpha),\
+    \widehat D &=
+      -\frac{1}{n}\sum_{i=1}^n
+       \frac{\partial s_i^v}{\partial\alpha^{\mathsf T}}
+         (\hat\beta,\hat\alpha).
+  \end{aligned}
+\]
+The first two matrices use the Hessian within each stage.
+$\widehat D$ uses the mixed derivatives of the second-stage
+log likelihood with respect to $\beta$ and $\alpha$, even though
+$\alpha$ was held fixed when fitting that stage.
+
+With $\widehat C=\widehat D\widehat A_1^{-1}$, form the adjusted
+score $w_i=\hat s_i^v-\widehat C\hat s_i^u$ for each unit.
+Pair the two score vectors from the same unit before taking the
+outer product. This incorporates the cross-stage covariance
+directly. At exact interior solutions, the sample mean of
+$w_i$ is zero because each stage's average score is zero. The
+Murphy--Topel covariance estimate for $\hat\beta$ is
+\[
+  \widehat{\operatorname{Cov}}_{\mathrm{MT}}(\hat\beta)
+   = \frac{1}{n}\widehat A_2^{-1}
+     \left[\frac{1}{n}\sum_{i=1}^n w_iw_i^{\mathsf T}\right]
+     (\widehat A_2^{-1})^{\mathsf T}.
+\]
+The inner factor $1/n$ averages the score outer products. The
+outer factor $1/n$ converts the covariance on the
+$\sqrt{n}(\hat\beta-\beta_\star)$ scale to the covariance for
+$\hat\beta$. The standard error of fitted coefficient
+$\hat\beta_j$ is the square root of diagonal entry $j$ of this
+matrix, for $j=1,\ldots,K_2$.
+
+The same dependence matters in a bootstrap of the two-stage
+estimator. Resample the shared units once per replication and use
+that resample in both stages. Refit the first stage and pass its new estimates to the
+second stage so that the bootstrap reflects both the propagation of
+first-stage uncertainty and the dependence between stages.
+
+\section{Standard errors in Biogeme}
+
+Biogeme computes the inputs for covariance estimation at the fitted
+parameters. The report selects a covariance estimator and takes
+the square roots of its diagonal entries. The parameter table uses
+these standard errors for two-sided tests against zero, with
+$p$-values from the standard normal reference distribution in
+Section~1.
+
+For the unweighted case in Sections~1--4, Biogeme stores the Hessian
+of the \emph{total} log likelihood and the sum of score outer products.
+These correspond to $-n\widehat A$ and $n\widehat B$, respectively.
+Using these summed matrices in the covariance formulas incorporates
+the scaling by $1/n$ from Section~3. Biogeme uses pseudoinverses for
+the Hessian and BHHH matrices and warns about rank deficiency.
+
+\subsection{Default selection}
+
+When no covariance estimator is requested explicitly, Biogeme uses
+the first available estimator in this order:
+\begin{enumerate}
+  \item Murphy--Topel, when the two-stage covariance is stored.
+  \item Bootstrap, when the bootstrap calculation is complete and
+    at least two sets of bootstrap estimates are stored.
+  \item Robust sandwich, when both the Hessian and the BHHH matrix
+    are available.
+  \item Rao--Cramer, when the Hessian is available.
+  \item BHHH, when the BHHH matrix and the final gradient are
+    available.
+\end{enumerate}
+Thus an ordinary one-stage estimation with the default settings
+usually reports robust standard errors. Bootstrap is off by default.
+Sequential hybrid estimation computes the Murphy--Topel correction
+by default. The HTML report identifies the covariance used and
+explains an automatic BHHH fallback when the Hessian is unavailable.
+
+Figure~\ref{fig:se-selection} shows the default decision tree. Read
+downward until the first available covariance is found. An explicit
+covariance request normally bypasses this tree. An unavailable
+bootstrap request in a report returns to it.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  decision/.style={draw, rounded corners, align=center, text width=6.6cm,
+    minimum height=7mm, font=\small},
+  outcome/.style={align=left, text width=4cm, font=\small},
+  edge/.style={-{Latex}},
+  node distance=6mm and 15mm
+]
+\node[decision] (mt) {Stored Murphy--Topel covariance?};
+\node[decision, below=of mt] (boot) {Completed bootstrap with at least two draws?};
+\node[decision, below=of boot] (robust) {Both Hessian and BHHH available?};
+\node[decision, below=of robust] (rao) {Hessian available?};
+\node[decision, below=of rao] (bhhh) {BHHH available?};
+\node[decision, below=of bhhh] (none) {No covariance available};
+
+\node[outcome, right=of mt] (mtresult) {Murphy--Topel};
+\node[outcome, right=of boot] (bootresult) {Bootstrap};
+\node[outcome, right=of robust] (robustresult) {Robust sandwich};
+\node[outcome, right=of rao] (raoresult) {Rao--Cramer};
+\node[outcome, right=of bhhh] (bhhhresult) {BHHH};
+
+\draw[edge] (mt) -- node[right, font=\scriptsize] {No} (boot);
+\draw[edge] (boot) -- node[right, font=\scriptsize] {No} (robust);
+\draw[edge] (robust) -- node[right, font=\scriptsize] {No} (rao);
+\draw[edge] (rao) -- node[right, font=\scriptsize] {No} (bhhh);
+\draw[edge] (bhhh) -- node[right, font=\scriptsize] {No} (none);
+\draw[edge] (mt) -- node[above, font=\scriptsize] {Yes} (mtresult);
+\draw[edge] (boot) -- node[above, font=\scriptsize] {Yes} (bootresult);
+\draw[edge] (robust) -- node[above, font=\scriptsize] {Yes} (robustresult);
+\draw[edge] (rao) -- node[above, font=\scriptsize] {Yes} (raoresult);
+\draw[edge] (bhhh) -- node[above, font=\scriptsize] {Yes} (bhhhresult);
+\end{tikzpicture}
+\caption{Default covariance selection from the available estimation results.}
+\label{fig:se-selection}
+\end{figure}
+
+\subsection{Controlling the covariance calculation}
+
+Figure~\ref{fig:se-settings} shows how the estimation settings
+determine the inputs to the default selection tree. The Hessian
+and bootstrap settings can be used together. The Murphy--Topel
+setting applies to sequential hybrid estimation.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  setting/.style={draw, rounded corners, align=center, text width=6cm,
+    minimum height=7mm, font=\small},
+  outcome/.style={align=left, text width=6.3cm, font=\small},
+  edge/.style={-{Latex}}
+]
+\node[setting] (hessian) at (0,0) {\texttt{calculating\_second\_derivatives}};
+\node[outcome] (analytical) at (9,0.8) {Try the analytical Hessian. On failure, try finite differences.};
+\node[outcome] (finite) at (9,0) {Use finite differences directly.};
+\node[outcome] (never) at (9,-0.8) {Skip the Hessian.};
+
+\node[setting] (bootstrap) at (0,-2.5) {\texttt{run\_bootstrap}};
+\node[outcome] (bootyes) at (9,-2.1) {Request \texttt{bootstrap\_samples} refits (default 100).};
+\node[outcome] (bootno) at (9,-2.9) {Skip bootstrap refits.};
+
+\node[setting] (mt) at (0,-4.5) {\texttt{calculate\_murphy\_topel}\\(sequential hybrid estimation)};
+\node[outcome] (mtyes) at (9,-4.1) {Compute Murphy--Topel covariance using second derivatives.};
+\node[outcome] (mtno) at (9,-4.9) {Skip the two-stage correction.};
+
+\draw[edge] (hessian.east) -- node[midway, above, font=\scriptsize]
+  {\texttt{analytical} (default)} (analytical.west);
+\draw[edge] (hessian.east) -- node[above, font=\scriptsize]
+  {\texttt{finite\_differences}} (finite.west);
+\draw[edge] (hessian.east) -- node[midway, below, font=\scriptsize]
+  {\texttt{never}} (never.west);
+\draw[edge] (bootstrap.east) -- node[above, font=\scriptsize]
+  {\texttt{True}} (bootyes.west);
+\draw[edge] (bootstrap.east) -- node[below, font=\scriptsize]
+  {\texttt{False} (default)} (bootno.west);
+\draw[edge] (mt.east) -- node[above, font=\scriptsize]
+  {\texttt{True} (default)} (mtyes.west);
+\draw[edge] (mt.east) -- node[below, font=\scriptsize]
+  {\texttt{False}} (mtno.west);
+\end{tikzpicture}
+\caption{Estimation settings that determine which covariance inputs are computed.}
+\label{fig:se-settings}
+\end{figure}
+
+\paragraph{Hessian.}
+Set \verb|calculating_second_derivatives| in the
+\texttt{[Estimation]} section of the TOML file or pass it as a
+keyword argument to the \texttt{BIOGEME} constructor. The default
+value is \verb|"analytical"|. If the analytical calculation at the
+fitted parameters fails with a recoverable error or returns a missing,
+nonfinite, or incorrectly shaped matrix, Biogeme retries with central
+differences of the gradient and symmetrizes the result as in Section~4.
+A finite, correctly shaped matrix can still be singular, which by
+itself does not trigger a retry. Setting the option to
+\verb|"finite_differences"| uses that approximation directly.
+Setting it to \verb|"never"| skips both Hessian calculations,
+leaving BHHH available for ordinary estimation when the final
+gradient and BHHH matrix can be computed. Use a compatible
+optimizer such as \verb|"automatic"| or a BFGS algorithm if
+second derivatives are disabled.
+
+\paragraph{Bootstrap.}
+Call \verb|estimate(run_bootstrap=True)| to request bootstrap
+re-estimation. The \verb|bootstrap_samples| setting in
+\texttt{[Estimation]} controls the number of refits and defaults to
+100. A completed bootstrap can be used for standard errors even
+when the final Hessian is disabled. In the implementation checked
+for this report, a one-parameter bootstrap returns a scalar
+covariance, which the standard-error reporting routines cannot
+index as a matrix. The bootstrap option of
+\verb|estimate_or_load| applies when estimation is required.
+Loading completed results uses the covariance inputs already stored
+in those results.
+
+\paragraph{Murphy--Topel.}
+For sequential hybrid estimation with \verb|HybridChoiceEstimator|,
+choose \verb|estimator="seq_x"| or \verb|estimator="seq_posterior"|.
+The \verb|calculate_murphy_topel| option defaults to
+\verb|True| and attaches the correction to the second-stage results.
+Set it to \verb|False| to skip the correction. The calculation
+uses the Hessian and paired scores from each stage, together with
+the second-stage cross-Hessian block, to form the covariance of
+Section~6.1. Use \verb|"analytical"| or \verb|"finite_differences"|
+when requesting the correction. Its stage derivatives are evaluated
+separately with the configured method. The sequential
+estimators do not implement a bootstrap that refits both stages.
+
+\paragraph{Remark on optimization and Hessian evaluation.}
+The \verb|second_derivatives| setting controls how often the
+\verb|simple_bounds| optimizer uses a Hessian during optimization.
+Setting it to zero still allows a final Hessian for inference.
+The \verb|analytical_hessian_mode| setting controls how the
+analytical Hessian is evaluated. The available modes are
+\verb|"full"| (the default), \verb|"chunked"|, and
+\verb|"automatic"|. They differ in how computation and memory
+are managed and use the same covariance formula.
+
+\subsection{Choosing the covariance to report}
+
+To override the default for a parameter table or report, pass
+\verb|variance_covariance_type| to
+\verb|get_pandas_estimated_parameters|, \verb|generate_html_file|,
+or \verb|generate_latex_file|. The available enum members of
+\verb|EstimateVarianceCovariance| are \verb|MURPHY_TOPEL|,
+\verb|BOOTSTRAP|, \verb|ROBUST|, \verb|RAO_CRAMER|, and
+\verb|BHHH|. For example, the following call requests robust
+standard errors even if bootstrap estimates are also stored.
+
+\begin{lstlisting}
+from biogeme.results_processing import (
+    EstimateVarianceCovariance,
+    get_pandas_estimated_parameters,
+)
+
+table = get_pandas_estimated_parameters(
+    estimation_results=results,
+    variance_covariance_type=EstimateVarianceCovariance.ROBUST,
+)
+\end{lstlisting}
+
+Here \texttt{results} is the estimation result containing the
+fitted parameters and the covariance inputs. The reporting option
+uses those inputs. To obtain the standard error of one coefficient,
+call \verb|results.get_parameter_std_err| with its name and the
+\verb|estimate_var_covar| argument. If bootstrap covariance is
+requested through a report function but unavailable, the function
+falls back to the default if another covariance is available.
+For other explicitly
+requested estimators, the pandas parameter table shows missing
+inference statistics if the required inputs are absent, while the
+HTML and LaTeX generators raise an error.
+
+\section{Conclusion}
+
+For an ordinary one-stage fit, report robust sandwich standard errors
+when a usable Hessian and the BHHH matrix are available. If the
+analytical Hessian fails, a usable finite-difference Hessian allows
+the same covariance calculation. If curvature remains unavailable,
+bootstrap standard errors are an option when the model can be refitted
+under an appropriate resampling scheme. If Biogeme falls back to
+BHHH, identify the estimator in the report. Its justification relies
+on the information matrix equality.
+
+For a sequential two-stage fit, report Murphy--Topel standard errors
+for the second-stage estimates so that the inference accounts for
+first-stage uncertainty and cross-stage dependence. A bootstrap
+alternative must refit both stages on each replication. Biogeme's
+sequential hybrid estimators currently provide the Murphy--Topel
+correction and do not implement that two-stage bootstrap.
+
+\clearpage
+\bibliographystyle{dcudoi}
+\bibliography{standard_errors}
+
+\end{document}

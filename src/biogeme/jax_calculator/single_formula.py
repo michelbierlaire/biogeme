@@ -668,7 +668,12 @@ class CompiledFormulaEvaluator:
         # independent floating-point rounding in the two parameter directions.
         return 0.5 * (the_hessian + the_hessian.T)
 
-    def evaluate_hessian(self, the_betas: dict[str, float]) -> FunctionOutput:
+    def evaluate_hessian(
+        self,
+        the_betas: dict[str, float],
+        *,
+        mode: SecondDerivativesMode | None = None,
+    ) -> FunctionOutput:
         """Evaluate a Hessian without treating a zero gradient as a zero Hessian.
 
         This method is intended for post-estimation calculations, where the
@@ -679,6 +684,7 @@ class CompiledFormulaEvaluator:
         :param the_betas: Parameter names and values at which the expression is
             evaluated. Missing free parameters receive their initial values.
         :type the_betas: dict[str, float]
+        :param mode: Optional method for this evaluation only.
         :return: Function value, aggregate gradient, and aggregate Hessian. The
             Hessian is calculated even when the aggregate gradient is exactly
             zero.
@@ -686,18 +692,20 @@ class CompiledFormulaEvaluator:
         :raises BiogemeError: If second derivatives are disabled or the selected
             second-derivative mode is unknown.
         """
-        if self.second_derivatives_mode == SecondDerivativesMode.NEVER:
+        mode = self.second_derivatives_mode if mode is None else mode
+        if (
+            self.second_derivatives_mode == SecondDerivativesMode.NEVER
+            or mode == SecondDerivativesMode.NEVER
+        ):
             raise BiogemeError('Second derivatives are disabled for this evaluator.')
-        if self.second_derivatives_mode == SecondDerivativesMode.ANALYTICAL:
+        if mode == SecondDerivativesMode.ANALYTICAL:
             return self.evaluate_chunked_hessian(
                 the_betas=the_betas,
                 block_size=self.hessian_parameter_block_size,
                 observation_batch_size=self.hessian_observation_batch_size,
             )
-        if self.second_derivatives_mode != SecondDerivativesMode.FINITE_DIFFERENCES:
-            raise BiogemeError(
-                f'Unknown second derivatives mode: {self.second_derivatives_mode}'
-            )
+        if mode != SecondDerivativesMode.FINITE_DIFFERENCES:
+            raise BiogemeError(f'Unknown second derivatives mode: {mode}')
 
         free_betas_values = (
             self.model_elements.expressions_registry.get_complete_betas_array(

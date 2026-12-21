@@ -13,10 +13,11 @@ from biogeme.biogeme import BIOGEME
 from biogeme.database import Database
 from biogeme.exceptions import BiogemeError
 from biogeme.expressions import Beta, Draws, MonteCarlo, Variable, exp, log
-from biogeme.results_processing import EstimationResults
+from biogeme.results_processing import EstimateVarianceCovariance, EstimationResults
+from biogeme.results_processing.html_output import generate_html_file
 
 
-def make_biogeme(**kwargs) -> BIOGEME:
+def make_biogeme(calculating_second_derivatives='analytical', **kwargs) -> BIOGEME:
     database = Database(
         'recovery',
         pd.DataFrame({'x': [-2.0, -1.0, 0.5, 1.0, 2.0]}),
@@ -27,7 +28,7 @@ def make_biogeme(**kwargs) -> BIOGEME:
         database,
         expression,
         optimization_algorithm='simple_bounds_BFGS',
-        calculating_second_derivatives='analytical',
+        calculating_second_derivatives=calculating_second_derivatives,
         generate_yaml=True,
         generate_html=False,
         save_iterations=False,
@@ -37,7 +38,7 @@ def make_biogeme(**kwargs) -> BIOGEME:
     return result
 
 
-def test_hessian_failure_leaves_resumable_optimization_checkpoint(
+def test_hessian_interruption_leaves_resumable_optimization_checkpoint(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -49,11 +50,11 @@ def test_hessian_failure_leaves_resumable_optimization_checkpoint(
 
     def fail_on_hessian(the_betas, gradient, hessian, bhhh):
         if hessian:
-            raise RuntimeError('simulated Hessian failure')
+            raise KeyboardInterrupt('simulated Hessian interruption')
         return original_evaluate(the_betas, gradient, hessian, bhhh)
 
     monkeypatch.setattr(evaluator, 'evaluate', fail_on_hessian)
-    with pytest.raises(RuntimeError, match='simulated Hessian failure'):
+    with pytest.raises(KeyboardInterrupt, match='simulated Hessian interruption'):
         biogeme.estimate(yaml_file_name=str(checkpoint))
 
     partial = EstimationResults.from_yaml_file(filename=str(checkpoint))
@@ -103,6 +104,86 @@ def test_hessian_failure_leaves_resumable_optimization_checkpoint(
     assert reloaded.hessian is not None
     assert reloaded.raw_estimation_results.second_derivatives_mode == 'analytical'
     assert reloaded.raw_estimation_results.variance_covariance_type == 'Robust'
+
+
+@pytest.mark.parametrize('analytical_failure', ['exception', 'nonfinite'])
+def test_hessian_retry_uses_finite_differences(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, analytical_failure: str
+) -> None:
+    biogeme = make_biogeme()
+    evaluator = biogeme.function_evaluator
+    original_evaluate = evaluator.evaluate
+
+    def evaluate(the_betas, gradient, hessian, bhhh):
+        if hessian:
+            if analytical_failure == 'exception':
+                raise RuntimeError('analytical Hessian failed')
+            return SimpleNamespace(hessian=np.array([[np.nan]]))
+        return original_evaluate(the_betas, gradient, hessian, bhhh)
+
+    monkeypatch.setattr(evaluator, 'evaluate', evaluate)
+    checkpoint = tmp_path / 'retry.yaml'
+    biogeme.estimate(yaml_file_name=str(checkpoint))
+    results = EstimationResults.from_yaml_file(filename=str(checkpoint))
+    np.testing.assert_allclose(results.hessian, [[-10.0]])
+    assert results.second_derivatives_mode == 'finite_differences'
+    assert results.variance_covariance_type == 'Robust'
+    report = tmp_path / 'retry.html'
+    generate_html_file(filename=str(report), estimation_results=results)
+    assert (
+        'robust sandwich covariance; Hessian: finite-difference Hessian after analytical failure.'
+        in report.read_text()
+    )
+
+
+@pytest.mark.parametrize('mode', ['analytical', 'never'])
+def test_unavailable_hessian_reports_bhhh_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    biogeme = make_biogeme(calculating_second_derivatives=mode)
+    evaluator = biogeme.function_evaluator
+    original_evaluate = evaluator.evaluate
+
+    def fail_hessian(*args, **kwargs):
+        if mode == 'never':
+            pytest.fail('Hessian evaluation was attempted with mode never')
+        raise RuntimeError('simulated Hessian failure')
+
+    def evaluate(the_betas, gradient, hessian, bhhh):
+        if hessian:
+            fail_hessian()
+        return original_evaluate(the_betas, gradient, hessian, bhhh)
+
+    monkeypatch.setattr(evaluator, 'evaluate', evaluate)
+    monkeypatch.setattr(evaluator, 'evaluate_hessian', fail_hessian)
+    checkpoint = tmp_path / 'bhhh.yaml'
+    biogeme.estimate(yaml_file_name=str(checkpoint))
+    results = biogeme.estimate_or_load(yaml_file_name=str(checkpoint))
+    assert results.hessian_complete
+    assert results.hessian is None
+    assert results.variance_covariance_type == 'BHHH'
+    report = tmp_path / 'bhhh.html'
+    generate_html_file(filename=str(report), estimation_results=results)
+    contents = report.read_text()
+    assert 'BHHH std err.' in contents
+    reason = (
+        'second derivatives disabled'
+        if mode == 'never'
+        else 'analytical and finite-difference attempts failed'
+    )
+    assert (
+        f'Biogeme fell back to BHHH because the Hessian was unavailable ({reason}).'
+        in contents
+    )
+    generate_html_file(
+        filename=str(report),
+        estimation_results=results,
+        variance_covariance_type=EstimateVarianceCovariance.BHHH,
+        overwrite=True,
+    )
+    contents = report.read_text()
+    assert f'BHHH covariance; Hessian: unavailable ({reason}).' in contents
+    assert 'fell back' not in contents
 
 
 def test_bhhh_failure_preserves_optimum_and_resume_completes_all_derivatives(
