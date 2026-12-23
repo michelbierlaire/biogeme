@@ -1,3 +1,37 @@
+# Biogeme 3.3.6
+
+The new `HybridChoiceEstimator` supports joint full-information maximum
+likelihood and two sequential estimators for hybrid choice models. Both
+sequential estimators fit the measurement model first. SEQ-Prior integrates
+the choice likelihood over the prior distribution of the latent variables,
+while SEQ-Post uses the distribution conditional on the observed indicators.
+Both can reuse saved first-stage estimates. For supported unweighted,
+non-panel models, Biogeme computes Murphy–Topel standard errors by default
+for the second stage, accounting for first-stage uncertainty and dependence
+between the stages. The hybrid choice examples demonstrate both approaches
+and how to reuse a first-stage fit.
+
+Standard-error reporting now selects from the covariance estimators
+available in the results. The default order is Murphy–Topel, bootstrap,
+robust sandwich, Rao–Cramer, and BHHH. Users can request a specific estimator
+in pandas, HTML, and LaTeX reports. HTML reports identify the covariance used
+and explain when inference falls back to BHHH because a Hessian is
+unavailable. When an analytical Hessian fails at the fitted parameters,
+Biogeme tries central finite differences of the gradient before falling
+back to inference without a Hessian.
+
+Bootstrap estimation now records whether each refit converged. Biogeme
+excludes refits flagged as non-converged from covariance estimation and
+sensitivity draws and warns when it excludes them. For older saved results
+without convergence flags, it uses the stored draws and warns that their
+convergence cannot be verified. Bootstrap covariance requires at least two
+eligible draws and is returned as a 1 × 1 matrix for a one-parameter model.
+
+Biogeme now supports pandas 3 while retaining compatibility with pandas
+2.3.3 and later in the 2.x series. Cross-validation preserves DataFrame
+inputs when splitting shuffled observations into folds. Package metadata now
+declares the MIT license, and distribution files include the license text.
+
 # Biogeme 3.3.5
 
 Numerically safe likelihood evaluation has been strengthened for logit,

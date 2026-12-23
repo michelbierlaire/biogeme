@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ['3.12', '3.13', '3.14']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
 
     steps:
       - uses: actions/checkout@v6
@@ -49,10 +49,44 @@ jobs:
         uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
 
       - name: Synchronize the locked CI environment
+        if: matrix.python-version != '3.15'
         run: uv sync --locked --only-group ci --no-install-project
 
       - name: Run test suite
+        if: matrix.python-version != '3.15'
         run: uv run --locked --no-sync tox -p auto
+
+      # h5py 3.16.0 builds from source on Python 3.15.
+      - name: Install HDF5 on Linux
+        if: matrix.python-version == '3.15' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-dev pkg-config
+
+      - name: Install HDF5 on macOS
+        if: matrix.python-version == '3.15' && runner.os == 'macOS'
+        run: |
+          brew list --versions hdf5 || brew install hdf5
+          echo "HDF5_DIR=$(brew --prefix hdf5)" >> "$GITHUB_ENV"
+
+      - name: Install HDF5 on Windows
+        if: matrix.python-version == '3.15' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vcpkg = $env:VCPKG_INSTALLATION_ROOT
+          & "$vcpkg/vcpkg.exe" install hdf5:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hdf5 = Join-Path $vcpkg 'installed/x64-windows'
+          "HDF5_DIR=$hdf5" >> $env:GITHUB_ENV
+          (Join-Path $hdf5 'bin') >> $env:GITHUB_PATH
+
+      - name: Synchronize the locked Python 3.15 test environment
+        if: matrix.python-version == '3.15'
+        run: uv sync --locked --python 3.15 --no-default-groups --extra testing
+
+      - name: Run the locked Python 3.15 test suite
+        if: matrix.python-version == '3.15'
+        run: uv run --locked --no-sync python -m pytest
 
       # Optional: upload junit/coverage if you generate them in tox
       # - name: Upload test reports

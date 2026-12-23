@@ -9,7 +9,6 @@
 \usepackage{siunitx}
 \sisetup{
   parse-numbers=false,      % Prevents automatic parsing (needed for parentheses & superscripts)
-  detect-inline-weight=math,% Ensures proper formatting in tables
   tight-spacing=true        % Keeps spacing consistent
 }
 \usepackage{placeins}
@@ -61,7 +60,7 @@
 \newcommand{\usedToGoToSchoolByCar}{\mathrm{UsedToGoToSchoolByCar}}
 
 \title{Hybrid choice models: simultaneous and sequential estimation with Biogeme} \author{Michel
-  Bierlaire \and Moshe Ben-Akiva \and Joan Walker} \date{December 23, 2026}
+  Bierlaire \and Moshe Ben-Akiva \and Joan Walker} \date{December 24, 2026}
 
 
 \begin{document}
@@ -74,7 +73,7 @@
 \vspace{2cm}
 
 \begin{center}
-\small Report TRANSP-OR 261223 \\ Transport and Mobility Laboratory
+\small Report TRANSP-OR 261224 \\ Transport and Mobility Laboratory
 \\ School of Architecture, Civil and Environmental Engineering
 \\ Ecole Polytechnique F\'ed\'erale de Lausanne
 \\ \verb+transp-or.epfl.ch+
@@ -95,7 +94,19 @@ The package Biogeme (\texttt{biogeme.epfl.ch}) is designed to estimate
 the parameters of various models using maximum likelihood
 estimation. It is particularly designed for discrete choice models.
 In this document, we present how to estimate choice models involving
-latent variables: hybrid choice models.
+latent variables: hybrid choice models. This document is an extended
+version of the report \emph{Estimating hybrid choice models with
+Biogeme} (see \cite{BierlaireBenAkivaWalker2026}). In addition to the
+material presented there, it expands the discussion of normalization
+and identification, introduces the prior-integrated (SEQ-Prior) and
+posterior-integrated (SEQ-Post) sequential estimators together with
+their consistency, efficiency and forecasting properties, and details
+asymptotic inference for two-stage estimation, including the
+Murphy--Topel covariance correction. It also documents the
+corresponding implementation in Biogeme, such as the reuse of saved
+first-stage MIMIC estimates, and adds two case-study examples:
+posterior-integrated sequential estimation (H09) and the reuse of a
+MIMIC fit with public transport waiting time (H10).
 
 We assume that the reader is already familiar with discrete choice
 models, and has successfully installed Biogeme. This document is based
@@ -1778,7 +1789,7 @@ fixes the cost coefficient at \(-1\).
 \label{sec:example_mimic_gauss}
 
 We now introduce the first latent-variable specification of the case
-study. In contrast with Example~\ref{sec:example_mode_logit}, this
+study. In contrast with Example~1, this
 model contains no choice component. It is therefore a pure
 \emph{Multiple Indicators Multiple Causes} (MIMIC) model, as described
 in Section~\ref{sec:mimic}. Its purpose is to introduce the latent
@@ -1810,9 +1821,9 @@ x^*_{n,\text{car}} = &\ \psi_0 + \psi_1 \, \highEducation_n + \psi_2 \,
 where \(\omega_n \sim N(0,1)\). The explanatory variables included in
 the structural equation are exactly those declared in the semantic
 specification used by the script: \texttt{top\_manager},
-\texttt{car\_oriented\_parents},
+\texttt{car\_oriented\_\allowbreak parents},
 \texttt{high\_education}, \texttt{low\_education}, and
-\texttt{used\_to\_go\_to\_school\_by\_car}.  As in the implementation,
+\texttt{used\_to\_go\_to\_school\_\allowbreak by\_\allowbreak car}.  As in the implementation,
 the error scale \(\sigma_{\omega,\text{car}}\) is estimated and
 constrained to be positive.
 
@@ -2009,6 +2020,7 @@ Standard errors & Robust sandwich \\
   measurement): structural equation}
 \label{tab:example2_results_structural}
 \end{table}
+\FloatBarrier
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
              &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
@@ -2121,7 +2133,7 @@ structural disturbance term.
 
 The systematic utilities are then augmented with this latent variable.
 The specifications for public transport and slow modes remain
-unchanged with respect to Example~\ref{sec:example_mode_logit}. For
+unchanged with respect to Example~1. For
 the car alternative, the utility function explicitly incorporates the
 latent variable as follows:
 \begin{equation}
@@ -2141,7 +2153,7 @@ The conditional choice probability keeps the standard logit form:
   {\sum_{j \in \mathcal C_n}
     \exp\!\left(\mu V(x_{jn},x^*_{n,\text{car}};\beta)\right)}.
 \end{equation}
-As in Example~\ref{sec:example_mode_logit}, \(\mu\) is the
+As in Example~1, \(\mu\) is the
 estimated positive logit scale parameter.
 
 Because the latent variable is random, the individual likelihood
@@ -2351,7 +2363,7 @@ fit.
 \label{sec:example_mode_lv_gauss_sim}
 
 We now move from the SEQ-Prior approach of
-Example~\ref{sec:example_mode_lv_gauss_seq} to the full hybrid
+Example~3 to the full hybrid
 specification described in Section~\ref{sec:hybrid_choice_model}. The
 behavioral content of the model is unchanged: we consider the same
 mode choice model, the same car-centric latent variable, the same
@@ -2366,8 +2378,8 @@ in Section~\ref{sec:example_mimic_gauss}, with the same structural
 equation and the same normalization. Likewise, the measurement
 equations of the indicators are the continuous measurement equations
 introduced in Section~\ref{sec:continuous} and used in
-Example~\ref{sec:example_mimic_gauss}. The utility specification is
-the same as in Example~\ref{sec:example_mode_lv_gauss_seq}, in
+Example~2. The utility specification is
+the same as in Example~3, in
 particular for the car alternative:
 \begin{equation}
   \label{eq:example4_v_car}
@@ -2527,6 +2539,7 @@ Standard errors & Robust sandwich \\
   (one latent variable, continuous measurement): structural equation}
 \label{tab:example4_results_structural} 
 \end{table}
+\FloatBarrier
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
@@ -2627,7 +2640,7 @@ consideration of Monte Carlo error.
 \label{sec:example_mode_lv_ordlogit_sim}
 
 In this example, the hybrid choice model of
-Example~\ref{sec:example_mode_lv_gauss_sim} is kept unchanged on the
+Example~4 is kept unchanged on the
 choice side and on the latent-variable side, but the measurement model
 is modified in order to reflect the ordinal nature of the Likert
 indicators. The structural equation of the latent variable remains the
@@ -2638,7 +2651,7 @@ The only change concerns the measurement equations entering the term
 \(\Lambda_n^I(I_n \mid x_n^*,x_n)\).
 
 More precisely, the continuous measurement equations used in
-Example~\ref{sec:example_mode_lv_gauss_sim} are replaced by ordinal
+Example~4 are replaced by ordinal
 measurement equations of the type introduced in
 Section~\ref{sec:likert}. For each indicator \(\ell\), we introduce an
 underlying latent response and a system of thresholds as in
@@ -2654,7 +2667,7 @@ Eq.~\eqref{eq:mimic_conditional_indicator_likelihood}, by multiplying
 the contributions of all indicators.
 
 The hybrid model itself remains identical in structure to the one
-introduced in Example~\ref{sec:example_mode_lv_gauss_sim}. In
+introduced in Example~4. In
 particular, the latent variable still enters the utility of the car
 alternative, while the other utilities are unchanged. The full
 likelihood is therefore still given by the hybrid formulation of
@@ -2735,6 +2748,7 @@ Standard errors & Robust sandwich \\
   (one latent variable, ordered logit): structural equation}
 \label{tab:example5_results_structural}
 \end{table}
+\FloatBarrier
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
@@ -2851,7 +2865,7 @@ psychometric indicators.
 \label{sec:example_mode_lv_ordprobit_sim}
 
 This specification is identical to the ordered-logit hybrid model
-presented in Example~\ref{sec:example_mode_lv_ordlogit_sim}. The
+presented in Example~5. The
 structural equation, the utility specification, the hybrid likelihood
 (Eq.~\eqref{eq:hcm_likelihood}), and the normalization strategy remain
 unchanged.
@@ -2902,6 +2916,7 @@ Standard errors & Robust sandwich \\
   (one latent variable, ordered probit): structural equation}
 \label{tab:example6_results_structural}
 \end{table}
+\FloatBarrier
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
@@ -3013,6 +3028,7 @@ sandwich and H06 uses BHHH, so their standard errors reflect different
 covariance estimators. For the car-attitude coefficient, these standard
 errors are 3.09 and 1.95, respectively.
 
+\FloatBarrier
 {\small\ttfamily
 \begin{longtable}{P{7cm}r@{.}lr@{.}lr@{.}lr@{.}l}
 \caption{H06 generated ordered-probit FIML estimates (BHHH standard errors)}\label{tab:h06_generated}\\
@@ -3510,7 +3526,7 @@ indicators are treated as continuous, ordered logit, or ordered
 probit responses.
 
 Finally, the standard deviation of the structural disturbance is
-declared using a \lstinline$PositiveParameterSpec$, ensuring that the
+declared using a \texttt{Positive\allowbreak ParameterSpec}, ensuring that the
 corresponding parameter is constrained to be positive during
 estimation. The file ends by collecting the latent variable in the
 list \lstinline$latent_variables$, which provides a common interface
@@ -3630,7 +3646,7 @@ estimate the structural equation of the latent variable together with
 continuous measurement equations for the Likert indicators.
 
 The script first imports the semantic specification of the latent
-variable from \lstinline$one_latent_variable_spec.py$, the list of
+variable from \texttt{one\_latent\_\allowbreak variable\_\allowbreak spec.py}, the list of
 Likert indicators from \lstinline$likert_spec.py$, and the Optima data
 from \lstinline$optima.py$. It then defines a
 \lstinline$MeasurementConfiguration$ in which each Likert indicator is
@@ -3665,30 +3681,6 @@ results, and prints the output both as pandas tables and as LaTeX
 tables. The parameter groups generated by the resolved model are used
 to organize the output according to the structural equation and the
 measurement equations.
-
-\subsection[\texttt{plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}]{\lstinline$plot_h08_mode_lv_gauss_seq.py$}
-\label{sec:plot_h08_mode_lv_gauss_seq.py}
-\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py}
-
-The script \lstinline$plot_h08_mode_lv_gauss_seq.py$ implements the
-SEQ-Prior approach discussed in
-Section~\ref{sec:example_mode_lv_gauss_seq}. It uses the shared
-\lstinline$hybrid_model_spec$ module, which constructs exactly the same
-Gaussian latent model and choice probability, including car
-availability, as the FIML example. No first-stage YAML file is read.
-
-The high-level \lstinline$HybridChoiceEstimator$ first estimates the
-MIMIC model, then fixes the first-stage parameters occurring in the
-choice expression and estimates the marginal-choice model. The choice
-probability is integrated over the structural density, not over the
-posterior density given the indicators. The coordinator retains the
-symbolic expression for differentiation and calculates the full
-Murphy--Topel covariance, including the cross terms.
-
-The script writes separate MIMIC and SEQ-Prior outputs under
-\lstinline$saved_results$ and reports the second-stage parameters with
-the corrected covariance. The two stages' maximized log-likelihoods and
-other likelihood-based statistics are deliberately kept separate.
 
 \subsection[\texttt{plot\_\allowbreak h03\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak simult.py}]{\lstinline$plot_h03_mode_lv_gauss_simult.py$}
 \label{sec:plot_h03_mode_lv_gauss_simult.py}
@@ -3735,10 +3727,10 @@ model's parameter groups.
 \label{sec:plot_h05_mode_lv_ordprobit_simult.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h05_mode_lv_ordprobit_simult.py}
 
-The script \lstinline$plot_h05_mode_lv_ordprobit_simult.py$
+The script \texttt{plot\_h05\_mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult.py}
 implements the ordered-probit version of the simultaneous hybrid
 choice model. Its structure is deliberately parallel to
-\lstinline$plot_h04_mode_lv_ordlogit_simult.py$: the latent-variable
+\texttt{plot\_h04\_mode\_\allowbreak lv\_\allowbreak ordlogit\_\allowbreak simult.py}: the latent-variable
 specification, normalization constraints, choice utilities, and FIML
 estimation strategy are the same. Only the ordinal measurement
 distribution changes: probabilities are computed with the normal
@@ -3803,6 +3795,30 @@ The script finally prints the estimation summary and exports the
 estimated parameters both as pandas tables and as \LaTeX{} tables.
 
 
+
+\subsection[\texttt{plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}]{\lstinline$plot_h08_mode_lv_gauss_seq.py$}
+\label{sec:plot_h08_mode_lv_gauss_seq.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py}
+
+The script \lstinline$plot_h08_mode_lv_gauss_seq.py$ implements the
+SEQ-Prior approach discussed in
+Section~\ref{sec:example_mode_lv_gauss_seq}. It uses the shared
+\lstinline$hybrid_model_spec$ module, which constructs exactly the same
+Gaussian latent model and choice probability, including car
+availability, as the FIML example. No first-stage YAML file is read.
+
+The high-level \lstinline$HybridChoiceEstimator$ first estimates the
+MIMIC model, then fixes the first-stage parameters occurring in the
+choice expression and estimates the marginal-choice model. The choice
+probability is integrated over the structural density, not over the
+posterior density given the indicators. The coordinator retains the
+symbolic expression for differentiation and calculates the full
+Murphy--Topel covariance, including the cross terms.
+
+The script writes separate MIMIC and SEQ-Prior outputs under
+\lstinline$saved_results$ and reports the second-stage parameters with
+the corrected covariance. The two stages' maximized log-likelihoods and
+other likelihood-based statistics are deliberately kept separate.
 
 \subsection[\texttt{plot\_\allowbreak h09\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak posterior.py}]{\lstinline$plot_h09_mode_lv_gauss_seq_posterior.py$}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h09_mode_lv_gauss_seq_posterior.py}

@@ -28,6 +28,7 @@ class FakeEstimationResults:
         self.raw_estimation_results = SimpleNamespace(
             model_name='fake_model',
             data_name='fake_data',
+            variance_covariance_type=None,
         )
         self.algorithm_has_converged = True
         self.smallest_eigenvalue = 0.5

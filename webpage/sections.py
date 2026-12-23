@@ -11,9 +11,9 @@ resources = {}
 
 
 special['New release'] = (
-    'Biogeme __VERSION__ is the current stable release. It includes improved '
-    'JAX-based model evaluation, Bayesian estimation, and more robust '
-    'estimation diagnostics.'
+    'Biogeme __VERSION__ adds two sequential estimators for hybrid choice '
+    'models with Murphy–Topel standard errors, more informative standard-error '
+    'reports, and convergence checks for bootstrap refits.'
 )
 # special['Users meeting'] = 'Biogeme users\' meeting, September 5, 2023, Zurich, Switzerland, from 10:00 to 13:00. <a href="https://transp-or-academia.epfl.ch/biogeme">Click here to register.</a>'
 # special['EPFL Short Course'] = (
@@ -281,13 +281,14 @@ target="_blank">A short introduction to Biogeme</a>.</li>
 <li><a href="http://transp-or.epfl.ch/documents/technicalReports/Bier18a.pdf" target="_blank">Calculating indicators with PandasBiogeme.</a></li>
 <li><a href="http://transp-or.epfl.ch/documents/technicalReports/Bier19.pdf"
 target="_blank">Monte-Carlo integration with PandasBiogeme.</a></li>
-<li><a href="http://transp-or.epfl.ch/documents/technicalReports/Bier18b.pdf"
-target="_blank">Estimating choice models with latent_old
-variables with PandasBiogeme.</a></li>
+<li><a href="https://transp-or.epfl.ch/documents/technicalReports/BierBenAWalk26b.pdf"
+target="_blank">Hybrid choice models: simultaneous and sequential estimation with Biogeme.</a></li>
 <li><a href="https://transp-or.epfl.ch/documents/technicalReports/BierOrte23.pdf" target="_blank">Assisted specification with Biogeme 3.2.12.</a></li>
 <li><a href="https://transp-or.epfl.ch/documents/technicalReports/BierPasc23.pdf" target="_blank">Estimating MEV models with samples of alternatives.</a></li>
 <li><a href="https://transp-or.epfl.ch/documents/technicalReports/Bier24.pdf" target="_blank">Arithmetic expressions in Biogeme.</a></li>
 <li><a href="https://transp-or.epfl.ch/documents/technicalReports/BierWang24.pdf" target="_blank">The MDCEV model with Biogeme: estimation and forecasting.</a></li>
+<li><a href="https://transp-or.epfl.ch/documents/technicalReports/Bier26.pdf"
+target="_blank">Standard Errors in Biogeme.</a></li>
 </ul>
 """,
 )
@@ -295,9 +296,9 @@ variables with PandasBiogeme.</a></li>
 
 documentation['Preparing data for Biogeme'] = (
     """
-<p class='text-center'>
-<iframe width="560" height="315" src="https://www.youtube.com/embed/lhbpra2dILA" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-</p>
+<div class="ratio ratio-16x9 mx-auto" style="max-width: 560px;">
+<iframe src="https://www.youtube.com/embed/lhbpra2dILA" title="Preparing data for Biogeme" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+</div>
 
 """,
 )
