@@ -30,7 +30,7 @@ The script performs the following steps:
 - display the estimated parameters as grouped pandas and LaTeX tables.
 
 Michel Bierlaire
-Sat Jun 13 2026, 15:13:40
+Fri Dec 18 2026, 16:51:17
 """
 
 from __future__ import annotations

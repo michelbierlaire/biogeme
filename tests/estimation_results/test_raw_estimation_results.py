@@ -94,6 +94,24 @@ class TestRawEstimationResults(unittest.TestCase):
         # Clean up the temp file
         os.remove(temp_filename)
 
+    def test_bootstrap_convergence_round_trip_and_backward_compatibility(self):
+        self.test_data.bootstrap_convergence = [True, False]
+        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+            temp_filename = temp_file.name
+
+        serialize_to_yaml(self.test_data, temp_filename)
+        loaded = deserialize_from_yaml(temp_filename)
+        self.assertEqual(loaded.bootstrap_convergence, [True, False])
+
+        with open(temp_filename) as file:
+            content = load(file, Loader=SafeLoader)
+        content.pop('bootstrap_convergence')
+        with open(temp_filename, 'w') as file:
+            file.write(dump(content))
+        old_loaded = deserialize_from_yaml(temp_filename)
+        self.assertIsNone(old_loaded.bootstrap_convergence)
+        os.remove(temp_filename)
+
     def test_old_yaml_without_lifecycle_fields_is_complete(self):
         """Files created before recoverable post-processing remain compatible."""
         with tempfile.NamedTemporaryFile(delete=False) as temp_file:

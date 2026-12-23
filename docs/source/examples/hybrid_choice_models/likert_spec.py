@@ -3,7 +3,7 @@ Likert indicators and Likert types (SPEC ONLY)
 
 Pure semantic indicator declarations
 Michel Bierlaire
-Sat Mar 14 2026, 16:26:11
+Sat Jun 06 2026, 15:25:47
 """
 
 from biogeme.latent_variables import LikertIndicator, LikertType

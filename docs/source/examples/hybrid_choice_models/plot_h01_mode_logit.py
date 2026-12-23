@@ -20,7 +20,7 @@ The script performs the following steps:
 - display the estimated parameters as pandas and LaTeX tables.
 
 Michel Bierlaire
-Sat Jun 06 2026, 15:23:41
+Wed Aug 12 2026, 08:27:49
 """
 
 from choice_latent_variables import generate_availability, generate_utility_functions

@@ -4,7 +4,7 @@ Latent variables (SPEC ONLY)
 Pure specification: what depends on what.
 
 Michel Bierlaire
-:Wed Mar 04 2026, 13:48:57
+Thu Jun 11 2026, 15:17:26
 """
 
 from biogeme.latent_variables import (

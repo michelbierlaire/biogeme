@@ -1083,7 +1083,9 @@ class BIOGEME:
             return results
         raise BiogemeError(f'No yaml file has been found for model {self.model_name}')
 
-    def _bootstrap(self, estimated_parameters: dict[str, float]) -> list[np.ndarray]:
+    def _bootstrap(
+        self, estimated_parameters: dict[str, float]
+    ) -> list[AlgorithmResults]:
         number_of_bootstrap_samples = self.biogeme_parameters.get_value(
             'bootstrap_samples'
         )
@@ -1113,7 +1115,32 @@ class BIOGEME:
                 hessian_observation_batch_size=self.hessian_observation_batch_size,
             )
 
-        return [result.solution for result in bootstrap_results]
+        return bootstrap_results
+
+    @staticmethod
+    def _store_bootstrap_results(
+        raw_results: RawEstimationResults,
+        bootstrap_results: list[AlgorithmResults],
+        start_time: datetime,
+    ) -> None:
+        """Store bootstrap solutions and their per-refit convergence flags.
+
+        ``bootstrap_complete`` records that all requested refits returned and
+        were stored. It does not imply that the refits converged; the
+        convergence flags are stored separately in ``bootstrap_convergence``.
+
+        :param raw_results: raw estimation results to update in place.
+        :param bootstrap_results: optimizer results for each bootstrap refit.
+        :param start_time: time at which the bootstrap calculation started.
+        """
+        raw_results.bootstrap = [
+            one_result.solution.tolist() for one_result in bootstrap_results
+        ]
+        raw_results.bootstrap_convergence = [
+            bool(one_result.convergence) for one_result in bootstrap_results
+        ]
+        raw_results.bootstrap_time = datetime.now() - start_time
+        raw_results.bootstrap_complete = True
 
     def retrieve_saved_estimates(self) -> EstimationResults | None:
         """
@@ -1781,11 +1808,11 @@ class BIOGEME:
             logger.info('Resume bootstrap calculations')
             start_time = datetime.now()
             bootstrap_results = self._bootstrap(estimated_parameters=beta_values)
-            raw_results.bootstrap = [
-                one_result.tolist() for one_result in bootstrap_results
-            ]
-            raw_results.bootstrap_time = datetime.now() - start_time
-            raw_results.bootstrap_complete = True
+            self._store_bootstrap_results(
+                raw_results=raw_results,
+                bootstrap_results=bootstrap_results,
+                start_time=start_time,
+            )
             save_checkpoint()
 
         completed_results = EstimationResults(raw_estimation_results=raw_results)
@@ -1977,13 +2004,11 @@ class BIOGEME:
         if run_bootstrap:
             start_time = datetime.now()
             bootstrap_results = self._bootstrap(estimated_parameters=optimal_betas)
-            estimation_results.raw_estimation_results.bootstrap = [
-                one_result.tolist() for one_result in bootstrap_results
-            ]
-            estimation_results.raw_estimation_results.bootstrap_time = (
-                datetime.now() - start_time
+            self._store_bootstrap_results(
+                raw_results=estimation_results.raw_estimation_results,
+                bootstrap_results=bootstrap_results,
+                start_time=start_time,
             )
-            estimation_results.raw_estimation_results.bootstrap_complete = True
             if checkpoint_path is not None:
                 estimation_results.dump_yaml_file(filename=str(checkpoint_path))
 

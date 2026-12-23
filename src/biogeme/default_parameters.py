@@ -270,7 +270,11 @@ def all_parameters_tuple() -> tuple[ParameterTuple, ...]:
             value=100,
             type=int,
             section='Estimation',
-            description='int: number of re-estimations for bootstrap sampling.',
+            description=(
+                'int: number of requested bootstrap re-estimations. '
+                'Completion does not imply that the refits converged; '
+                'non-converged refits are excluded from bootstrap covariance.'
+            ),
             check=(cp.is_integer, cp.is_non_negative),
         ),
         ParameterTuple(

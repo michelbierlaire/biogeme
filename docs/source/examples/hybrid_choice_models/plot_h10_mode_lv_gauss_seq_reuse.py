@@ -77,7 +77,7 @@ corresponding HTML report under ``saved_results``. No new H10 MIMIC checkpoint
 is created.
 
 Michel Bierlaire
-Mon Dec 21 2026
+Tue Dec 22 2026, 18:32:12
 """
 
 from __future__ import annotations

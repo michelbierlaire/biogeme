@@ -40,7 +40,7 @@ estimated. This normalization defines the unit of utility while allowing
 the overall scale of the choice model to be estimated.
 
 Michel Bierlaire
-Fri Jun 12 2026, 15:00:22
+Wed Dec 16 2026, 23:53:56
 """
 
 from optima import (

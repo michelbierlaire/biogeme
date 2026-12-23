@@ -4,6 +4,9 @@ This module keeps the semantic specification, measurement configuration,
 normalization, and choice construction in one place. It is intentionally not a
 ``plot_`` script: Sphinx-Gallery treats it as a supporting module rather than an
 example to execute independently.
+
+Michel Bierlaire
+Tue Dec 22 2026, 11:25:39
 """
 
 from __future__ import annotations

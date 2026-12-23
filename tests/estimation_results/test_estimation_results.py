@@ -194,6 +194,134 @@ class TestEstimationResults(unittest.TestCase):
         )
         self.assertEqual(bootstrap_var_covar.shape, (2, 2))
 
+    def test_one_parameter_bootstrap_covariance_is_matrix(self):
+        raw_results = RawEstimationResults(
+            model_name='One parameter',
+            user_notes='',
+            beta_names=['beta1'],
+            beta_values=[1.0],
+            lower_bounds=[None],
+            upper_bounds=[None],
+            gradient=[0.0],
+            hessian=[[-1.0]],
+            bhhh=[[1.0]],
+            null_log_likelihood=-100.0,
+            initial_log_likelihood=-90.0,
+            final_log_likelihood=-80.0,
+            data_name='data',
+            sample_size=100,
+            number_of_observations=100,
+            monte_carlo=False,
+            number_of_draws=0,
+            types_of_draws={},
+            number_of_excluded_data=0,
+            draws_processing_time=timedelta(seconds=0),
+            optimization_messages={},
+            convergence=True,
+            bootstrap=[[1.0], [2.0], [3.0]],
+            bootstrap_time=timedelta(seconds=1),
+            bootstrap_convergence=[True, True, True],
+        )
+        results = EstimationResults(raw_results)
+
+        matrix = results.bootstrap_variance_covariance_matrix
+
+        self.assertEqual(matrix.shape, (1, 1))
+        self.assertAlmostEqual(matrix[0, 0], 1.0)
+        self.assertAlmostEqual(
+            results.get_parameter_std_err_from_index(
+                0, EstimateVarianceCovariance.BOOTSTRAP
+            ),
+            1.0,
+        )
+
+    def test_nonconverged_bootstrap_draws_are_excluded(self):
+        self.raw_results.bootstrap = [
+            [1.0, 2.0],
+            [100.0, 200.0],
+            [1.2, 2.2],
+        ]
+        self.raw_results.bootstrap_convergence = [True, False, True]
+        results = EstimationResults(self.raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as logs:
+            matrix = results.bootstrap_variance_covariance_matrix
+
+        self.assertTrue(any('Excluded 1 non-converged' in msg for msg in logs.output))
+        expected = np.cov(np.array([[1.0, 2.0], [1.2, 2.2]]), rowvar=False)
+        np.testing.assert_allclose(matrix, expected)
+        draws = results.get_betas_for_sensitivity_analysis(use_bootstrap=True)
+        self.assertEqual(len(draws), 2)
+        self.assertNotIn(100.0, [draw['beta1'] for draw in draws])
+
+    def test_bootstrap_with_fewer_than_two_converged_draws_falls_back(self):
+        self.raw_results.bootstrap = [
+            [1.0, 2.0],
+            [100.0, 200.0],
+            [101.0, 201.0],
+        ]
+        self.raw_results.bootstrap_convergence = [True, False, False]
+        results = EstimationResults(self.raw_results)
+
+        self.assertFalse(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        )
+        self.assertEqual(
+            results.get_default_variance_covariance_matrix(),
+            EstimateVarianceCovariance.ROBUST,
+        )
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ):
+            selected = results.select_variance_covariance_type(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        self.assertEqual(selected, EstimateVarianceCovariance.ROBUST)
+        self.assertEqual(self.raw_results.variance_covariance_type, 'Robust')
+
+    def test_legacy_bootstrap_without_convergence_flags_uses_all_draws(self):
+        self.raw_results.bootstrap_convergence = None
+        results = EstimationResults(self.raw_results)
+
+        with self.assertLogs(
+            'biogeme.results_processing.estimation_results', level='WARNING'
+        ) as logs:
+            matrix = results.bootstrap_variance_covariance_matrix
+
+        self.assertTrue(
+            any('convergence status is not recorded' in msg for msg in logs.output)
+        )
+        expected = np.cov(np.array(self.raw_results.bootstrap), rowvar=False)
+        np.testing.assert_allclose(matrix, expected)
+
+    def test_nonfinite_bootstrap_draws_are_unavailable(self):
+        self.raw_results.bootstrap = [[1.0, 2.0], [np.nan, 2.1]]
+        self.raw_results.bootstrap_convergence = [True, True]
+        results = EstimationResults(self.raw_results)
+
+        self.assertFalse(
+            results.is_variance_covariance_available(
+                EstimateVarianceCovariance.BOOTSTRAP
+            )
+        )
+        with self.assertRaisesRegex(BiogemeError, 'bootstrap'):
+            _ = results.bootstrap_variance_covariance_matrix
+
+    def test_explicit_covariance_override_is_respected(self):
+        self.raw_results.bootstrap_complete = False
+        results = EstimationResults(self.raw_results)
+
+        selected = results.select_variance_covariance_type(
+            EstimateVarianceCovariance.RAO_CRAMER
+        )
+
+        self.assertEqual(selected, EstimateVarianceCovariance.RAO_CRAMER)
+        self.assertEqual(self.raw_results.variance_covariance_type, 'Rao-Cramer')
+
     def test_murphy_topel_variance_covariance_and_standard_errors(self):
         self.raw_results.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]
 

@@ -156,6 +156,7 @@ def read_pickle_biogeme_3_2_14(filename: str) -> RawEstimationResults:
         convergence=convergence,
         bootstrap=bootstrap,
         bootstrap_time=bootstrap_time,
+        bootstrap_convergence=None,
     )
     return raw_estimation_results
 
@@ -225,6 +226,7 @@ def read_pickle_biogeme_3_2_13(filename: str) -> RawEstimationResults:
         convergence=convergence,
         bootstrap=bootstrap,
         bootstrap_time=bootstrap_time,
+        bootstrap_convergence=None,
     )
     return raw_estimation_results
 
@@ -301,6 +303,7 @@ def read_pickle_biogeme_3_2_12(filename: str) -> RawEstimationResults:
         convergence=convergence,
         bootstrap=bootstrap,
         bootstrap_time=bootstrap_time,
+        bootstrap_convergence=None,
     )
     return raw_estimation_results
 

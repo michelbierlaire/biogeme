@@ -94,6 +94,37 @@ class TestGroupedLatexOutput(unittest.TestCase):
         self.assertIn('beta1', result['Second group'])
         self.assertIn('beta2', result['Second group'])
 
+    def test_generate_latex_file_content_reports_bootstrap_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.bootstrap = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+        raw.bootstrap_convergence = [True, True, False]
+
+        content = latex_output.generate_latex_file_content(
+            estimation_results=self.estimation_results,
+            filename='testfile_bootstrap.tex',
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        self.assertIn(
+            '% Standard errors: Bootstrap (2 converged refits out of 3 stored)',
+            content,
+        )
+
+    def test_generate_latex_file_content_reports_legacy_bootstrap_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.bootstrap_convergence = None
+
+        content = latex_output.generate_latex_file_content(
+            estimation_results=self.estimation_results,
+            filename='testfile_legacy_bootstrap.tex',
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        self.assertIn(
+            '% Standard errors: Bootstrap (2 stored draws; convergence status not recorded)',
+            content,
+        )
+
     def test_generate_latex_file_content_without_parameter_groups(self):
         content = latex_output.generate_latex_file_content(
             estimation_results=self.estimation_results,

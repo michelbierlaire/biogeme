@@ -82,6 +82,7 @@ class EstimationResults:
                 f'and not {type(raw_estimation_results)}'
             )
         self.raw_estimation_results = raw_estimation_results
+        self._bootstrap_warning_keys: set[str] = set()
 
         self._are_derivatives_available = (
             raw_estimation_results.gradient is not None
@@ -270,6 +271,78 @@ class EstimationResults:
         }
         return beta_values
 
+    def _warn_bootstrap_once(self, key: str, message: str, *args: Any) -> None:
+        """Log a bootstrap warning once per EstimationResults instance.
+
+        :param key: identifier used to deduplicate warnings of the same kind.
+        :param message: logging format string.
+        :param args: arguments interpolated into ``message``.
+        """
+        if key not in self._bootstrap_warning_keys:
+            logger.warning(message, *args)
+            self._bootstrap_warning_keys.add(key)
+
+    def get_bootstrap_draws(
+        self, converged_only: bool = True
+    ) -> list[list[float]]:
+        """Return the stored bootstrap parameter draws.
+
+        A completed bootstrap only records that all requested refits returned
+        and were stored. It does not imply that the refits converged. When
+        convergence flags are available, ``converged_only=True`` keeps only
+        the draws whose optimizer reported convergence and warns when draws
+        are excluded. Results written before convergence flags were recorded
+        have ``bootstrap_convergence=None``; their stored draws are returned
+        with a warning that convergence cannot be verified. If the number of
+        convergence flags does not match the number of stored draws, the flags
+        are ignored, all stored draws are returned, and a warning is logged.
+
+        :param converged_only: if True, exclude refits whose convergence flag
+            is False. Default: True.
+        :return: list of bootstrap parameter vectors.
+        """
+        raw_results = self.raw_estimation_results
+        if raw_results is None or raw_results.bootstrap is None:
+            return []
+        draws = raw_results.bootstrap
+        convergence = raw_results.bootstrap_convergence
+        if convergence is None:
+            if converged_only and draws:
+                self._warn_bootstrap_once(
+                    'legacy',
+                    'Bootstrap convergence status is not recorded for these results. '
+                    'All %d stored bootstrap draws are used; convergence of the '
+                    'refits cannot be verified.',
+                    len(draws),
+                )
+            return draws
+        if len(convergence) != len(draws):
+            self._warn_bootstrap_once(
+                'mismatch',
+                'Bootstrap convergence flags (%d) do not match the number of '
+                'stored bootstrap draws (%d). The flags are ignored and all '
+                'stored draws are used.',
+                len(convergence),
+                len(draws),
+            )
+            return draws
+        if not converged_only:
+            return draws
+        selected = [
+            draw for draw, flag in zip(draws, convergence) if bool(flag)
+        ]
+        excluded = len(draws) - len(selected)
+        if excluded:
+            self._warn_bootstrap_once(
+                'excluded',
+                'Excluded %d non-converged bootstrap refit(s) out of %d; '
+                'using %d converged draw(s).',
+                excluded,
+                len(draws),
+                len(selected),
+            )
+        return selected
+
     def get_betas_for_sensitivity_analysis(
         self,
         my_betas: list[str] | None = None,
@@ -286,7 +359,8 @@ class EstimationResults:
         :param use_bootstrap: if True, the bootstrap estimates are
                   directly used. The advantage is that it does not rely on the
                   assumption that the estimates follow a normal
-                  distribution.
+                  distribution. Only converged bootstrap refits are used when
+                  convergence flags are available.
         :param variance_covariance_type: type of variance covariance matrix to use.
 
         :raise biogeme.exceptions.BiogemeError: if use_bootstrap is True and
@@ -310,9 +384,15 @@ class EstimationResults:
         index = [self.get_parameter_index(parameter_name=b) for b in my_betas]
         # If we use bootstrap, we simply return the bootstrap draws
         if use_bootstrap:
+            bootstrap_draws = self.get_bootstrap_draws(converged_only=True)
+            if not bootstrap_draws:
+                raise BiogemeError(
+                    'No converged bootstrap draws are available for simulation. '
+                    'Use use_bootstrap=False.'
+                )
             results = [
                 {my_betas[i]: value for i, value in enumerate([row[j] for j in index])}
-                for row in self.raw_estimation_results.bootstrap
+                for row in bootstrap_draws
             ]
             return results
 
@@ -378,7 +458,8 @@ class EstimationResults:
         stored arrays and their completion flags. In particular, Rao--Cramer
         requires only a completed Hessian, while the robust sandwich also
         requires completed gradient/BHHH results. A bootstrap covariance requires
-        at least two completed bootstrap draws.
+        a completed bootstrap with at least two converged draws forming a valid
+        finite matrix.
 
         :param variance_covariance_type: covariance estimator to check.
         :type variance_covariance_type: EstimateVarianceCovariance
@@ -393,11 +474,9 @@ class EstimationResults:
         if variance_covariance_type == EstimateVarianceCovariance.MURPHY_TOPEL:
             return raw_results.murphy_topel is not None
         if variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP:
-            return bool(
-                raw_results.bootstrap_complete
-                and raw_results.bootstrap is not None
-                and len(raw_results.bootstrap) >= 2
-            )
+            if not raw_results.bootstrap_complete:
+                return False
+            return self._bootstrap_draws_array() is not None
         if variance_covariance_type == EstimateVarianceCovariance.BHHH:
             return bool(
                 raw_results.gradient_bhhh_complete and self.are_derivatives_available
@@ -418,8 +497,9 @@ class EstimationResults:
 
         If no estimator is requested, the best available default is returned.
         For backward compatibility, an explicit bootstrap request falls back to
-        that default with a warning when no complete bootstrap sample is
-        available. Other explicitly requested estimators are returned unchanged;
+        that default with a warning when no complete bootstrap sample with at
+        least two converged draws is available. Other explicitly requested
+        estimators are returned unchanged;
         their availability is enforced when the matrix is calculated. The
         selected estimator is recorded in the raw results as reporting
         provenance.
@@ -438,8 +518,9 @@ class EstimationResults:
             and not self.is_variance_covariance_available(variance_covariance_type)
         ):
             logger.warning(
-                'No complete bootstrap sample with at least two draws is available. '
-                'The default available variance-covariance matrix is used instead.'
+                'No complete bootstrap sample with at least two converged draws '
+                'is available. The default available variance-covariance matrix '
+                'is used instead.'
             )
             selected_type = self.get_default_variance_covariance_matrix()
         else:
@@ -878,24 +959,61 @@ class EstimationResults:
         robust_var_covar = rao_cramer @ bhhh @ rao_cramer
         return robust_var_covar
 
+    def _bootstrap_draws_array(self) -> np.ndarray | None:
+        """Return validated converged bootstrap draws as a 2-D array.
+
+        :return: array of shape ``(R, K)`` with ``R >= 2``, or ``None`` if the
+            draws are missing, non-finite, or have an incompatible shape.
+        """
+        raw_results = self.raw_estimation_results
+        if raw_results is None:
+            return None
+        draws = self.get_bootstrap_draws(converged_only=True)
+        if len(draws) < 2:
+            return None
+        try:
+            array = np.asarray(draws, dtype=float)
+        except (TypeError, ValueError):
+            return None
+        expected_parameters = len(raw_results.beta_names)
+        if (
+            array.ndim != 2
+            or array.shape[0] < 2
+            or array.shape[1] != expected_parameters
+        ):
+            return None
+        if not np.all(np.isfinite(array)):
+            return None
+        return array
+
     @property
     def bootstrap_variance_covariance_matrix(self) -> np.ndarray:
         """Calculates the bootstrap variance-covariance matrix.
 
-        :raises BiogemeError: if the bootstrap calculation is incomplete or
-            fewer than two bootstrap draws are stored.
+        Only converged bootstrap refits are used when convergence flags are
+        available. The returned matrix always has shape ``(K, K)``, including
+        the one-parameter case where it is a ``(1, 1)`` matrix.
+
+        :raises BiogemeError: if the bootstrap calculation is incomplete,
+            fewer than two converged draws are available, or the draws do not
+            form a valid finite matrix.
         """
         if not self.is_variance_covariance_available(
             EstimateVarianceCovariance.BOOTSTRAP
         ):
             raise BiogemeError(
-                'No complete bootstrap sample with at least two draws is available.'
+                'No complete bootstrap sample with at least two converged draws '
+                'is available.'
             )
-
-        bootstrap_var_covar = np.cov(
-            np.array(self.raw_estimation_results.bootstrap), rowvar=False
-        )
-        return bootstrap_var_covar
+        draws = self._bootstrap_draws_array()
+        if draws is None:
+            raise BiogemeError(
+                'No complete bootstrap sample with at least two converged draws '
+                'is available.'
+            )
+        centered = draws - draws.mean(axis=0)
+        bootstrap_var_covar = (centered.T @ centered) / (draws.shape[0] - 1)
+        return np.atleast_2d(bootstrap_var_covar)
 
     def dump_yaml_file(self, filename: str) -> None:
         """Dump the raw estimation results in a Yaml file
@@ -1305,10 +1423,11 @@ class EstimationResults:
         """Select the best available default variance-covariance estimator.
 
         Murphy--Topel is preferred for two-stage results, followed by a complete
-        bootstrap sample. For one-stage results, the robust sandwich is preferred
-        when both the Hessian and BHHH are available. Rao--Cramer is the fallback
-        when only the Hessian is available, and BHHH when only gradient/BHHH
-        results are available.
+        bootstrap sample with at least two converged draws and a valid finite
+        covariance matrix. For one-stage results, the robust sandwich is
+        preferred when both the Hessian and BHHH are available. Rao--Cramer is
+        the fallback when only the Hessian is available, and BHHH when only
+        gradient/BHHH results are available.
 
         :return: default covariance estimator that is available in the results.
         :rtype: EstimateVarianceCovariance

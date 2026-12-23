@@ -409,6 +409,17 @@ sampling design. The calculation requires successful refits under
 an appropriate resampling scheme. A final Hessian is unnecessary
 for computing the covariance of the resulting parameter estimates.
 
+A completed bootstrap in Biogeme means that all requested refits
+returned and their solutions were stored. It does not imply that the
+refits converged. Biogeme records the optimizer convergence flag for
+each refit, uses only converged refits for bootstrap covariance and
+bootstrap sensitivity draws, and warns when non-converged refits are
+excluded. With convergence flags, at least two converged refits are
+required for covariance estimation. For older saved results without
+flags, Biogeme uses all stored draws and warns that convergence cannot
+be verified. If fewer than two eligible draws are available, default
+selection falls back to another available covariance estimator.
+
 \section{Murphy--Topel covariance for two-stage estimation}
 
 Suppose the first stage ($u$) estimates a measurement model with
@@ -583,13 +594,14 @@ When no covariance estimator is requested explicitly, Biogeme uses
 the first available estimator in this order:
 \begin{enumerate}
   \item Murphy--Topel, when the two-stage covariance is stored.
-  \item Bootstrap, when the bootstrap calculation is complete and
-    at least two sets of bootstrap estimates are stored.
-  \item Robust sandwich, when both the Hessian and the BHHH matrix
-    are available.
-  \item Rao--Cramer, when the Hessian is available.
-  \item BHHH, when the BHHH matrix and the final gradient are
-    available.
+  \item Bootstrap, when the calculation is complete and at least two
+    eligible draws are available, as described above.
+  \item Robust sandwich, when the Hessian and the gradient/BHHH
+    calculations are complete and their results are available.
+  \item Rao--Cramer, when the Hessian calculation is complete and the
+    Hessian is available.
+  \item BHHH, when the gradient/BHHH calculation is complete and both
+    the final gradient and the BHHH matrix are available.
 \end{enumerate}
 Thus an ordinary one-stage estimation with the default settings
 usually reports robust standard errors. Bootstrap is off by default.
@@ -612,10 +624,10 @@ bootstrap request in a report returns to it.
   node distance=6mm and 15mm
 ]
 \node[decision] (mt) {Stored Murphy--Topel covariance?};
-\node[decision, below=of mt] (boot) {Completed bootstrap with at least two draws?};
-\node[decision, below=of boot] (robust) {Both Hessian and BHHH available?};
-\node[decision, below=of robust] (rao) {Hessian available?};
-\node[decision, below=of rao] (bhhh) {BHHH available?};
+\node[decision, below=of mt] (boot) {Completed bootstrap with at least two eligible draws?};
+\node[decision, below=of boot] (robust) {Hessian, gradient, and BHHH complete and available?};
+\node[decision, below=of robust] (rao) {Hessian complete and available?};
+\node[decision, below=of rao] (bhhh) {Gradient and BHHH complete and available?};
 \node[decision, below=of bhhh] (none) {No covariance available};
 
 \node[outcome, right=of mt] (mtresult) {Murphy--Topel};
@@ -638,6 +650,7 @@ bootstrap request in a report returns to it.
 \caption{Default covariance selection from the available estimation results.}
 \label{fig:se-selection}
 \end{figure}
+\FloatBarrier
 
 \subsection{Controlling the covariance calculation}
 
@@ -706,12 +719,24 @@ second derivatives are disabled.
 \paragraph{Bootstrap.}
 Call \verb|estimate(run_bootstrap=True)| to request bootstrap
 re-estimation. The \verb|bootstrap_samples| setting in
-\texttt{[Estimation]} controls the number of refits and defaults to
-100. A completed bootstrap can be used for standard errors even
-when the final Hessian is disabled. In the implementation checked
-for this report, a one-parameter bootstrap returns a scalar
-covariance, which the standard-error reporting routines cannot
-index as a matrix. The bootstrap option of
+\texttt{[Estimation]} controls the number of requested refits and
+defaults to 100. A completed bootstrap means that all requested
+refits returned and were stored; it does not verify that they
+converged. Biogeme records the optimizer convergence flag for each
+refit, excludes non-converged refits from bootstrap covariance and
+sensitivity draws, and warns when refits are excluded. For older
+saved results without convergence flags, Biogeme uses all stored draws
+and warns that convergence cannot be verified. If fewer than two
+eligible draws are available, default selection falls back to another
+available covariance estimator. A completed bootstrap can be used for standard errors
+even when the final Hessian is disabled. In earlier versions, a
+one-parameter bootstrap returned a scalar covariance, which the
+standard-error reporting routines could not index as a matrix. This
+release returns a $(1,1)$ matrix. If bootstrap covariance is
+unavailable or an explicit alternative is preferred, pass
+\verb|variance_covariance_type=EstimateVarianceCovariance.ROBUST|
+(or \verb|RAO_CRAMER| or \verb|BHHH|) to the reporting function; see
+Section~\ref{sec:choosing-covariance}. The bootstrap option of
 \verb|estimate_or_load| applies when estimation is required.
 Loading completed results uses the covariance inputs already stored
 in those results.
@@ -724,7 +749,8 @@ The \verb|calculate_murphy_topel| option defaults to
 Set it to \verb|False| to skip the correction. The calculation
 uses the Hessian and paired scores from each stage, together with
 the second-stage cross-Hessian block, to form the covariance of
-Section~6.1. Use \verb|"analytical"| or \verb|"finite_differences"|
+Section~6.1. The built-in correction requires unweighted, non-panel
+data with the same observations in the same order in both stages. Use \verb|"analytical"| or \verb|"finite_differences"|
 when requesting the correction. Its stage derivatives are evaluated
 separately with the configured method. The sequential
 estimators do not implement a bootstrap that refits both stages.
@@ -740,6 +766,7 @@ analytical Hessian is evaluated. The available modes are
 are managed and use the same covariance formula.
 
 \subsection{Choosing the covariance to report}
+\label{sec:choosing-covariance}
 
 To override the default for a parameter table or report, pass
 \verb|variance_covariance_type| to
@@ -764,10 +791,12 @@ table = get_pandas_estimated_parameters(
 
 Here \texttt{results} is the estimation result containing the
 fitted parameters and the covariance inputs. The reporting option
-uses those inputs. To obtain the standard error of one coefficient,
-call \verb|results.get_parameter_std_err| with its name and the
-\verb|estimate_var_covar| argument. If bootstrap covariance is
-requested through a report function but unavailable, the function
+uses those inputs. This override is also the fallback when bootstrap
+covariance is unavailable or when a one-parameter model is reported
+with an older Biogeme version. To obtain the standard error of one
+coefficient, call \verb|results.get_parameter_std_err| with its name
+and the \verb|estimate_var_covar| argument. If bootstrap covariance
+is requested through a report function but unavailable, the function
 falls back to the default if another covariance is available.
 For other explicitly
 requested estimators, the pandas parameter table shows missing

@@ -43,6 +43,12 @@ class RawEstimationResults:
     reporting, the random seed, sequential-estimation provenance, and the
     Murphy--Topel covariance decomposition. They default to ``None`` when
     loading files written before these fields were introduced.
+
+    ``bootstrap_complete`` records only that all requested bootstrap refits
+    returned and were stored. It does not imply that the refits converged.
+    ``bootstrap_convergence`` stores the optimizer convergence flag for each
+    stored bootstrap draw; it is ``None`` for results written before the field
+    was introduced.
     """
 
     model_name: str
@@ -73,6 +79,7 @@ class RawEstimationResults:
     gradient_bhhh_complete: bool = True
     hessian_complete: bool = True
     bootstrap_complete: bool = True
+    bootstrap_convergence: list[bool] | None = None
     analytical_hessian_mode: str | None = None
     hessian_parameter_block_size: int | None = None
     hessian_observation_batch_size: int | None = None
@@ -195,6 +202,11 @@ def deserialize_from_yaml(filename: str) -> RawEstimationResults:
         gradient_bhhh_complete=data.get('gradient_bhhh_complete', True),
         hessian_complete=data.get('hessian_complete', True),
         bootstrap_complete=data.get('bootstrap_complete', True),
+        bootstrap_convergence=(
+            None
+            if data.get('bootstrap_convergence') is None
+            else [bool(flag) for flag in data['bootstrap_convergence']]
+        ),
         analytical_hessian_mode=data.get('analytical_hessian_mode'),
         hessian_parameter_block_size=data.get('hessian_parameter_block_size'),
         hessian_observation_batch_size=data.get('hessian_observation_batch_size'),

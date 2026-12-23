@@ -137,6 +137,36 @@ def _get_latex_header(estimation_results: EstimationResults) -> str:
     return header
 
 
+def _get_latex_inference_provenance(estimation_results: EstimationResults) -> str:
+    """Return a LaTeX comment describing the covariance estimator used.
+
+    For bootstrap covariance, the comment also reports how many stored refits
+    converged, or notes that convergence status was not recorded for legacy
+    results.
+
+    :param estimation_results: estimation results containing reporting provenance.
+    :return: a LaTeX comment line, or an empty string when no covariance
+        estimator has been recorded.
+    """
+    raw = estimation_results.raw_estimation_results
+    if raw is None or raw.variance_covariance_type is None:
+        return ''
+    description = str(raw.variance_covariance_type)
+    if raw.variance_covariance_type == EstimateVarianceCovariance.BOOTSTRAP.value:
+        total_draws = len(raw.bootstrap) if raw.bootstrap is not None else 0
+        if raw.bootstrap_convergence is None:
+            description += (
+                f' ({total_draws} stored draws; convergence status not recorded)'
+            )
+        else:
+            converged_draws = sum(bool(flag) for flag in raw.bootstrap_convergence)
+            description += (
+                f' ({converged_draws} converged refits out of '
+                f'{total_draws} stored)'
+            )
+    return f'% Standard errors: {description}\n'
+
+
 def get_latex_preamble(estimation_results: EstimationResults, file_name: str) -> str:
     """Generates the first part of the LaTeX file, with the preamble information.
 
@@ -154,6 +184,7 @@ def get_latex_preamble(estimation_results: EstimationResults, file_name: str) ->
     latex += f'% Database name: {estimation_results.raw_estimation_results.data_name}\n'
 
     latex += _get_latex_header(estimation_results=estimation_results)
+    latex += _get_latex_inference_provenance(estimation_results=estimation_results)
 
     if not estimation_results.algorithm_has_converged:
         latex += r'\section{Algorithm failed to converge.}\n'
@@ -762,6 +793,9 @@ def generate_latex_file_content(
         table is generated for parameters that do not appear in any group.
     :return: None. The LaTeX content is generated as a string but not written to a file.
     """
+    variance_covariance_type = estimation_results.select_variance_covariance_type(
+        variance_covariance_type
+    )
     latex = ''
     if include_begin_document:
         latex += LATEX_FILE_HEADER

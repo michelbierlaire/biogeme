@@ -597,6 +597,10 @@ def _get_html_inference_provenance(
 ) -> str:
     """Describe the covariance and Hessian methods used for standard errors.
 
+    For bootstrap covariance, the description also reports how many stored
+    refits converged, or notes that convergence status was not recorded for
+    legacy results.
+
     :param estimation_results: Estimation results containing reporting provenance.
     :param automatic_selection: Whether the report used the default estimator.
     :return: HTML paragraph, or an empty string for older results without
@@ -623,6 +627,20 @@ def _get_html_inference_provenance(
             ),
         }
         covariance_description = covariance_descriptions[covariance_type]
+        if covariance_type == EstimateVarianceCovariance.BOOTSTRAP:
+            total_draws = len(raw.bootstrap) if raw.bootstrap is not None else 0
+            if raw.bootstrap_convergence is None:
+                covariance_description += (
+                    f' ({total_draws} stored draws; convergence status not recorded)'
+                )
+            else:
+                converged_draws = sum(
+                    bool(flag) for flag in raw.bootstrap_convergence
+                )
+                covariance_description += (
+                    f' ({converged_draws} converged refits out of '
+                    f'{total_draws} stored)'
+                )
 
     hessian_descriptions = {
         'analytical': 'analytical Hessian',

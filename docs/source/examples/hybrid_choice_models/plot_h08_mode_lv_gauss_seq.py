@@ -20,7 +20,7 @@ The script uses a fixed seed for reproducibility and writes both stage outputs
 under ``saved_results``. Compatible saved results are reused on subsequent runs.
 
 Michel Bierlaire
-Mon Jun 15 2026, 09:54:37
+Tue Dec 22 2026, 18:31:40
 """
 
 from __future__ import annotations

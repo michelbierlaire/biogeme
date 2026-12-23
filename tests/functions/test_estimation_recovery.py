@@ -13,6 +13,7 @@ from biogeme.biogeme import BIOGEME
 from biogeme.database import Database
 from biogeme.exceptions import BiogemeError
 from biogeme.expressions import Beta, Draws, MonteCarlo, Variable, exp, log
+from biogeme.likelihood import AlgorithmResults
 from biogeme.results_processing import EstimateVarianceCovariance, EstimationResults
 from biogeme.results_processing.html_output import generate_html_file
 
@@ -265,7 +266,13 @@ def test_bootstrap_failure_can_resume_without_optimization(
     monkeypatch.setattr(
         biogeme,
         '_bootstrap',
-        lambda estimated_parameters: [np.asarray(list(estimated_parameters.values()))],
+        lambda estimated_parameters: [
+            AlgorithmResults(
+                solution=np.asarray(list(estimated_parameters.values())),
+                optimization_messages={},
+                convergence=True,
+            )
+        ],
     )
     monkeypatch.setattr(
         biogeme_module,
@@ -274,6 +281,7 @@ def test_bootstrap_failure_can_resume_without_optimization(
     )
     completed = biogeme.estimate_or_load(yaml_file_name=str(checkpoint))
     assert completed.raw_estimation_results.bootstrap_complete
+    assert completed.raw_estimation_results.bootstrap_convergence == [True]
     assert len(completed.bootstrap) == 1
 
 

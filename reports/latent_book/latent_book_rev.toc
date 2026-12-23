@@ -31,8 +31,8 @@
 \contentsline {subsection}{\numberline {4.3}Example 2: MIMIC model in the continuous case}{20}{subsection.4.3}%
 \contentsline {paragraph}{Normalization.}{21}{section*.14}%
 \contentsline {subsection}{\numberline {4.4}Example 3: prior-integrated sequential estimation (SEQ-Prior)}{25}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Example 4: hybrid mode choice model with simultaneous estimation}{28}{subsection.4.5}%
-\contentsline {subsection}{\numberline {4.6}Example 5: hybrid mode choice model with ordered-logit measurement}{32}{subsection.4.6}%
+\contentsline {subsection}{\numberline {4.5}Example 4: hybrid mode choice model with simultaneous estimation}{27}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Example 5: hybrid mode choice model with ordered-logit measurement}{31}{subsection.4.6}%
 \contentsline {subsection}{\numberline {4.7}Example 6: hybrid mode choice model with ordered-probit measurement}{35}{subsection.4.7}%
 \contentsline {paragraph}{Generated ordered-probit implementation (H06).}{36}{section*.15}%
 \contentsline {subsection}{\numberline {4.8}Example 7: posterior-integrated sequential estimation (H09)}{39}{subsection.4.8}%
@@ -46,12 +46,13 @@
 \contentsline {subsection}{\numberline {B.3}\texttt {number\_\allowbreak of\_\allowbreak draws.py}}{47}{subsection.B.3}%
 \contentsline {subsection}{\numberline {B.4}\texttt {one\_\allowbreak latent\_\allowbreak variable\_\allowbreak spec.py}}{47}{subsection.B.4}%
 \contentsline {subsection}{\numberline {B.5}\texttt {optima.py}}{48}{subsection.B.5}%
-\contentsline {subsection}{\numberline {B.6}\texttt {plot\_\allowbreak h01\_\allowbreak mode\_\allowbreak logit.py}}{51}{subsection.B.6}%
-\contentsline {subsection}{\numberline {B.7}\texttt {plot\_\allowbreak h02\_\allowbreak lv\_\allowbreak mimic\_\allowbreak gauss.py}}{53}{subsection.B.7}%
-\contentsline {subsection}{\numberline {B.8}\texttt {plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}}{54}{subsection.B.8}%
-\contentsline {subsection}{\numberline {B.9}\texttt {plot\_\allowbreak h03\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak simult.py}}{55}{subsection.B.9}%
-\contentsline {subsection}{\numberline {B.10}\texttt {plot\_\allowbreak h04\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordlogit\_\allowbreak simult.py}}{57}{subsection.B.10}%
-\contentsline {subsection}{\numberline {B.11}\texttt {plot\_\allowbreak h05\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult.py}}{58}{subsection.B.11}%
-\contentsline {subsection}{\numberline {B.12}\texttt {plot\_\allowbreak h06\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult\_\allowbreak generated.py}}{59}{subsection.B.12}%
-\contentsline {subsection}{\numberline {B.13}\texttt {plot\_\allowbreak h09\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak posterior.py}}{65}{subsection.B.13}%
-\contentsline {subsection}{\numberline {B.14}\texttt {plot\_\allowbreak h10\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak reuse.py}}{66}{subsection.B.14}%
+\contentsline {subsection}{\numberline {B.6}\texttt {hybrid\_\allowbreak model\_\allowbreak spec.py}}{51}{subsection.B.6}%
+\contentsline {subsection}{\numberline {B.7}\texttt {plot\_\allowbreak h01\_\allowbreak mode\_\allowbreak logit.py}}{54}{subsection.B.7}%
+\contentsline {subsection}{\numberline {B.8}\texttt {plot\_\allowbreak h02\_\allowbreak lv\_\allowbreak mimic\_\allowbreak gauss.py}}{55}{subsection.B.8}%
+\contentsline {subsection}{\numberline {B.9}\texttt {plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}}{57}{subsection.B.9}%
+\contentsline {subsection}{\numberline {B.10}\texttt {plot\_\allowbreak h03\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak simult.py}}{58}{subsection.B.10}%
+\contentsline {subsection}{\numberline {B.11}\texttt {plot\_\allowbreak h04\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordlogit\_\allowbreak simult.py}}{59}{subsection.B.11}%
+\contentsline {subsection}{\numberline {B.12}\texttt {plot\_\allowbreak h05\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult.py}}{60}{subsection.B.12}%
+\contentsline {subsection}{\numberline {B.13}\texttt {plot\_\allowbreak h06\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult\_\allowbreak generated.py}}{61}{subsection.B.13}%
+\contentsline {subsection}{\numberline {B.14}\texttt {plot\_\allowbreak h09\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak posterior.py}}{67}{subsection.B.14}%
+\contentsline {subsection}{\numberline {B.15}\texttt {plot\_\allowbreak h10\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak reuse.py}}{69}{subsection.B.15}%

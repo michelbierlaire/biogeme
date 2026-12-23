@@ -21,7 +21,7 @@ the corresponding notebook cell.
 
 Tested with Biogeme 3.3.4.
 Michel Bierlaire
-Sat Jun 13 2026, 15:13:40
+Fri Dec 18 2026, 16:51:17
 
 """
 

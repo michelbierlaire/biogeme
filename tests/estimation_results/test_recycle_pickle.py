@@ -57,6 +57,7 @@ class TestRecyclePickle(unittest.TestCase):
         self.assertIsInstance(result, RawEstimationResults)
         self.assertEqual(result.model_name, 'TestModel')
         self.assertEqual(result.beta_names, ['ASC_CAR'])
+        self.assertIsNone(result.bootstrap_convergence)
 
     @patch('biogeme.results_processing.recycle_pickle.read_pickle_biogeme')
     @patch('biogeme.results_processing.recycle_pickle.serialize_to_yaml')

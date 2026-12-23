@@ -273,6 +273,44 @@ class TestHTMLGeneration(unittest.TestCase):
         self.assertIn('finite-difference Hessian', content)
         os.remove(filename)
 
+    def test_generate_html_file_reports_bootstrap_convergence_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.bootstrap = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+        raw.bootstrap_convergence = [True, True, False]
+        raw.second_derivatives_mode = 'analytical'
+        filename = 'testfile_bootstrap_provenance.html'
+
+        generate_html_file(
+            self.estimation_results,
+            filename,
+            overwrite=True,
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        with open(filename) as file:
+            content = file.read()
+        self.assertIn('bootstrap empirical covariance', content)
+        self.assertIn('2 converged refits out of 3 stored', content)
+        os.remove(filename)
+
+    def test_generate_html_file_reports_legacy_bootstrap_provenance(self):
+        raw = self.estimation_results.raw_estimation_results
+        raw.bootstrap_convergence = None
+        raw.second_derivatives_mode = 'analytical'
+        filename = 'testfile_legacy_bootstrap_provenance.html'
+
+        generate_html_file(
+            self.estimation_results,
+            filename,
+            overwrite=True,
+            variance_covariance_type=EstimateVarianceCovariance.BOOTSTRAP,
+        )
+
+        with open(filename) as file:
+            content = file.read()
+        self.assertIn('2 stored draws; convergence status not recorded', content)
+        os.remove(filename)
+
     def test_generate_html_file_reports_murphy_topel_provenance(self):
         raw = self.estimation_results.raw_estimation_results
         raw.murphy_topel = [[4.0, 1.0], [1.0, 9.0]]

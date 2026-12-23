@@ -26,7 +26,7 @@ The script performs the following steps:
 - display the estimated parameters as grouped pandas and LaTeX tables.
 
 Michel Bierlaire
-Mon Jun 15 2026, 09:54:37
+Fri Dec 18 2026, 16:51:09
 """
 
 from __future__ import annotations

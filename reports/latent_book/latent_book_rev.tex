@@ -60,8 +60,8 @@
 \newcommand{\carOrientedParents}{\mathrm{CarOrientedParents}}
 \newcommand{\usedToGoToSchoolByCar}{\mathrm{UsedToGoToSchoolByCar}}
 
-\title{Estimating hybrid choice models with Biogeme} \author{Michel
-  Bierlaire \and Moshe Ben-Akiva \and Joan Walker} \date{December 17, 2026}
+\title{Hybrid choice models: simultaneous and sequential estimation with Biogeme} \author{Michel
+  Bierlaire \and Moshe Ben-Akiva \and Joan Walker} \date{December 23, 2026}
 
 
 \begin{document}
@@ -74,7 +74,7 @@
 \vspace{2cm}
 
 \begin{center}
-\small Report TRANSP-OR 260814 \\ Transport and Mobility Laboratory
+\small Report TRANSP-OR 261223 \\ Transport and Mobility Laboratory
 \\ School of Architecture, Civil and Environmental Engineering
 \\ Ecole Polytechnique F\'ed\'erale de Lausanne
 \\ \verb+transp-or.epfl.ch+
@@ -510,6 +510,11 @@ integration.
 \section{Normalization and identification}
 \label{sec:normalization}
 
+For a study of normalization and parameter recovery in hybrid choice
+models, see \cite{RaveauYanezOrtu2012}.
+The role of transformations in identifying ordinal measurement models
+is discussed by \cite{WuEstabrook2016}.
+
 Models with latent variables contain parameters that are not uniquely
 identified from the data unless additional restrictions are imposed.
 These restrictions, referred to as \emph{normalizations}, are not
@@ -723,6 +728,17 @@ to an observed indicator, thereby fixing its location and
 scale. Separately, each ordered probit threshold system requires its
 own location and scale normalization, because only differences between
 the latent response and thresholds are identified.
+
+In the Biogeme case study, \texttt{Envir01} is the reference indicator.
+Its intercept is fixed to zero and its loading on the car-centric
+attitude to \(-1\). These constraints set the origin, unit and
+orientation of the latent attitude. In the Gaussian measurement model,
+the reference indicator's error scale is estimated. In the ordered
+logit and probit models, it is fixed to one to set the scale of the
+shared thresholds. The other indicators have estimated error scales.
+The four thresholds are shared and symmetric about zero, with the
+symmetry restriction specifying their shape in addition to centering
+them.
 
 Table~\ref{tab:normalization_summary} summarizes these requirements
 and makes explicit how often each restriction must be applied to avoid
@@ -965,6 +981,8 @@ the structural and measurement parameters first and optimizing the choice
 parameters separately with the first-stage estimates held fixed. This
 decomposition reduces the dimension of each optimization and allows a
 completed first stage to be reused when the choice specification changes.
+Sequential and simultaneous estimation of hybrid choice models are
+discussed by \cite{RaveauEtAl2010}.
 We consider two likelihood-based sequential estimators that share the
 same first stage. Both retain latent-variable integration, but they differ
 in the likelihood evaluated during the second stage.
@@ -1237,12 +1255,19 @@ case, if the indicators are independent of the latent variables
 given $x_n$, the posterior and structural densities coincide. The
 two sequential estimators then maximize the same choice objective.
 
-It can also be shown that, with known $\theta_1$, SEQ-Post is at
-least as efficient as SEQ-Prior. With an estimated first stage, the
-\textbf{efficiency ranking is case-specific}: SEQ-Post benefits from
-reliable indicators and a precise first stage, whereas SEQ-Prior can
-benefit from score correlation when the indicators are unreliable. FIML
-is asymptotically efficient under correct specification.
+With known $\theta_1$, the marginal choice score is the conditional
+expectation of the posterior-integrated choice score given $(i_n,x_n)$,
+under the standard ICLV assumptions. The law of total variance therefore
+implies that SEQ-Post is at least as efficient as SEQ-Prior in this
+known-parameter comparison. With an estimated first stage, the
+\textbf{efficiency ranking is case-specific}. The covariance expressions
+in Section~\ref{sec:standard_errors} include first-stage uncertainty
+and, for SEQ-Prior, potentially nonzero cross terms. The literature also
+discusses the limitations of sequential hybrid choice estimation
+\cite{BahamondeBirkeOrtu2014}, particularly when latent variability is
+not fully accounted for. Under correct specification and standard
+regularity conditions, FIML is asymptotically efficient
+\cite{NeweyMcFadden1994}.
 
 \subsection{Standard errors and inference}
 \label{sec:standard_errors}
@@ -1303,7 +1328,8 @@ the estimating equations for both stages gives
   C = A_{22}^{-1}A_{21}A_{11}^{-1},
 \end{equation}
 where the scores on the right are evaluated at the population targets.
-Using sample counterparts, the general Murphy--Topel covariance is
+Using sample counterparts, the general two-stage covariance, following
+the Murphy--Topel approach \cite{MurphyTopel1985}, is
 \begin{equation}
   \label{eq:murphy_topel_general}
   \widehat{\operatorname{Var}}(\hat\theta_2)
@@ -2084,9 +2110,9 @@ variable is specified as
   + \hat{\psi}_2 \topManager_n
   \notag \\
   &+
-  \hat{\psi}_4 \carOrientedParents_n
-  + \hat{\psi}_5 \lowEducation_n
-  + \hat{\psi}_6 \usedToGoToSchoolByCar_n \notag\\
+  \hat{\psi}_3 \carOrientedParents_n
+  + \hat{\psi}_4 \lowEducation_n
+  + \hat{\psi}_5 \usedToGoToSchoolByCar_n \notag\\
   &+ \hat{\sigma}_{\omega,\text{car}}\,\omega_n,
 \end{align}
 where \(\omega_n\sim N(0,1)\). Therefore, although the structural
@@ -2110,9 +2136,13 @@ attitude on the utility of the car alternative.
 The conditional choice probability keeps the standard logit form:
 \begin{equation}
   \label{eq:example3_logit}
-  P(i_n \mid x_n, x^*_{n,\text{car}};\beta) = \frac{\exp\!\left(V(x_{i_n,n},x^*_{n,\text{car}};\beta)\right)} {\sum_{j \in \mathcal
-      C_n} \exp\!\left(V(x_{jn},x^*_{n,\text{car}};\beta)\right)}.
+  P(i_n \mid x_n, x^*_{n,\text{car}};\beta,\mu) =
+  \frac{\exp\!\left(\mu V(x_{i_n,n},x^*_{n,\text{car}};\beta)\right)}
+  {\sum_{j \in \mathcal C_n}
+    \exp\!\left(\mu V(x_{jn},x^*_{n,\text{car}};\beta)\right)}.
 \end{equation}
+As in Example~\ref{sec:example_mode_logit}, \(\mu\) is the
+estimated positive logit scale parameter.
 
 Because the latent variable is random, the individual likelihood
 contribution involves integration over its distribution:
@@ -3526,6 +3556,30 @@ specifications concise and separates data preparation from the
 definition of utilities, structural equations, and measurement
 equations.
 
+\subsection[\texttt{hybrid\_\allowbreak model\_\allowbreak spec.py}]{\lstinline$hybrid_model_spec.py$}
+\label{sec:hybrid_model_spec.py}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/hybrid_model_spec.py}
+
+The module \lstinline$hybrid_model_spec.py$ is the shared supporting
+module imported by the hybrid-choice examples H02, H03, H04, H05, H08,
+H09, and H10. It combines the semantic specification of the latent
+variable, the Likert indicator and response-scale declarations, the
+measurement configuration, and the normalization plan into one reusable
+model construction. The function \lstinline$make_build_context$ creates
+the maximum-likelihood context, while
+\lstinline$make_measurement_configuration$ and
+\lstinline$make_normalization_plan$ define the measurement equations and
+the identification constraints. The functions
+\lstinline$build_latent_model$,
+\lstinline$build_conditional_choice_likelihood$, and
+\lstinline$build_hybrid_model$ then resolve these specifications and
+build the Biogeme representations of the MIMIC, choice, and complete
+hybrid models. The module also centralizes the shared random seed,
+numerical-safety setting, and the helper used to reload compatible
+saved sequential-estimation results. Keeping these definitions in a
+single module guarantees that the examples use the same latent-variable
+structure, measurement models, normalization, and choice probability.
+
 \subsection[\texttt{plot\_\allowbreak h01\_\allowbreak mode\_\allowbreak logit.py}]{\lstinline$plot_h01_mode_logit.py$}
 \label{sec:plot_h01_mode_logit.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h01_mode_logit.py}
@@ -3762,7 +3816,7 @@ This script loads the H02 MIMIC result and estimates the prior-integrated choice
 
 \clearpage
 \bibliographystyle{dcudoi}
-\bibliography{transpor}
+\bibliography{transpor,latent_book_refs}
 
 \end{document}
 

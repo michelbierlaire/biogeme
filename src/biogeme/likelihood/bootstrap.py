@@ -45,10 +45,11 @@ def bootstrap(
     :param use_jit: if True, performs just-in-time compilation.
     :param number_of_jobs: number of jobs for parallel execution of bootstrapping.
 
-    :return: A list of tuples containing:
-        - estimated parameter values (NumPy array),
-        - diagnostic information from the optimizer (dictionary),
-        - convergence status (boolean).
+    :return: A list of ``AlgorithmResults`` objects, each containing the
+        estimated parameter values, the optimizer diagnostics, and the
+        convergence flag returned by the optimizer. The convergence flag is
+        stored separately from the bootstrap completion flag; a completed
+        bootstrap does not imply that every refit converged.
     """
     the_database = modeling_elements.database
 
