@@ -76,9 +76,12 @@ jobs:
         shell: pwsh
         run: |
           $vcpkg = $env:VCPKG_INSTALLATION_ROOT
-          & "$vcpkg/vcpkg.exe" install hdf5:x64-windows
+          & "$vcpkg/vcpkg.exe" install hdf5[hl]:x64-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $hdf5 = Join-Path $vcpkg 'installed/x64-windows'
+          if (-not (Test-Path (Join-Path $hdf5 'include/hdf5_hl.h'))) {
+            throw "HDF5 high-level API header is missing"
+          }
           "HDF5_DIR=$hdf5" >> $env:GITHUB_ENV
           (Join-Path $hdf5 'bin') >> $env:GITHUB_PATH
 
