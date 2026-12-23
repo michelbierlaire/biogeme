@@ -27,6 +27,9 @@ without convergence flags, it uses the stored draws and warns that their
 convergence cannot be verified. Bootstrap covariance requires at least two
 eligible draws and is returned as a 1 × 1 matrix for a one-parameter model.
 
+Biogeme now supports CPython 3.15 with JAX 0.12.2 or later. The minimum
+supported Python version remains 3.12.
+
 Biogeme now supports pandas 3 while retaining compatibility with pandas
 2.3.3 and later in the 2.x series. Cross-validation preserves DataFrame
 inputs when splitting shuffled observations into folds. Package metadata now

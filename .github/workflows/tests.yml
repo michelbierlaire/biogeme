@@ -21,6 +21,8 @@ jobs:
   test:
     name: Tests (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -101,6 +103,8 @@ jobs:
   pandas3:
     name: Pandas 3 compatibility
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: '3.14'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6

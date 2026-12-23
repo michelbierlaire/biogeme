@@ -1,5 +1,5 @@
-# File saved_results/simple_example.yaml has automatically been generated on 2026-12-22 14:14:00.427926
-# biogeme 3.3.6 [2026-12-22]
+# File saved_results/simple_example.yaml has automatically been generated on 2026-12-23 16:46:15.486062
+# biogeme 3.3.6 [2026-12-23]
 
 analytical_hessian_mode: full
 beta_names:
@@ -215,6 +215,7 @@ bootstrap:
 - - -1.287332533620085
   - 1.1875198317198776
 bootstrap_complete: true
+bootstrap_convergence: null
 bootstrap_time: '25.020313'
 convergence: true
 data_name: test
