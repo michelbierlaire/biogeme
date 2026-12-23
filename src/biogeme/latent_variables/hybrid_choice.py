@@ -1,10 +1,10 @@
-"""Components shared by FIML and prior-integrated SEQ-x estimation.
+"""Components shared by FIML and SEQ-Prior estimation.
 
 The classes in this module associate a
 :class:`~biogeme.latent_variables.biogeme_builder.BuiltBiogemeModel` with a
 conditional choice likelihood. The resulting object retains the measurement,
 choice, and structural components needed to construct either a joint FIML
-objective or the two objectives used by prior-integrated SEQ-x.
+objective or the two objectives used by SEQ-Prior.
 
 The module deliberately does not perform estimation. Use
 :class:`~biogeme.latent_variables.hybrid_estimation.HybridChoiceEstimator` for
@@ -58,7 +58,7 @@ class BuiltHybridChoiceModel:
     :type second_stage_parameters: tuple[str, ...]
     :param choice_first_stage_parameters: Subset of
         ``first_stage_parameters`` that occurs in the choice expression. These
-        parameters are fixed at their first-stage estimates during SEQ-x
+        parameters are fixed at their first-stage estimates during SEQ-Prior
         optimization but remain symbolic for Murphy--Topel differentiation.
     :type choice_first_stage_parameters: tuple[str, ...]
     :param choice_parameter_groups: Optional mapping from report section names
@@ -131,7 +131,7 @@ class BuiltHybridChoiceModel:
 
     @property
     def seqx_second_stage_log_likelihood(self) -> Expression:
-        r"""Return the prior-integrated marginal-choice objective used by SEQ-x.
+        r"""Return the prior-integrated marginal-choice objective used by SEQ-Prior.
 
         The expression is
 
@@ -227,7 +227,7 @@ def build_hybrid_choice_model(
     second_stage_parameters: Iterable[str] | None = None,
     choice_parameter_groups: dict[str, list[str]] | None = None,
 ) -> BuiltHybridChoiceModel:
-    """Build the expressions shared by FIML and prior-integrated SEQ-x.
+    """Build the expressions shared by FIML and SEQ-Prior.
 
     The first-stage block is inferred from the free parameters in the integrated
     measurement likelihood. The second-stage block contains the additional free
@@ -246,13 +246,13 @@ def build_hybrid_choice_model(
     :param choice_parameter_groups: Optional groups used for choice-parameter
         reporting.
     :type choice_parameter_groups: dict[str, list[str]] | None
-    :return: A hybrid model retaining all components required by FIML and SEQ-x.
+    :return: A hybrid model retaining all components required by FIML and SEQ-Prior.
     :rtype: BuiltHybridChoiceModel
     :raises BiogemeError: If the model is not a maximum-likelihood latent model,
         if the choice expression is invalid, if no second-stage parameter is
         available, or if an explicit parameter partition is inconsistent.
     :raises UserWarning: If an observed indicator occurs directly in the choice
-        expression. In that case, the usual SEQ-x consistency argument does not
+        expression. In that case, the usual SEQ-Prior consistency argument does not
         apply without an additional independence condition.
 
     .. note::
@@ -276,7 +276,7 @@ def build_hybrid_choice_model(
         or latent_model.integrated_likelihood is None
     ):
         raise BiogemeError(
-            'Hybrid FIML and SEQ-x estimation requires a maximum-likelihood '
+            'Hybrid FIML and SEQ-Prior estimation requires a maximum-likelihood '
             'latent model with integrated measurement likelihood.'
         )
 
@@ -336,9 +336,9 @@ def build_hybrid_choice_model(
     if indicators_in_choice:
         warnings.warn(
             'Indicators enter the choice probability directly '
-            f'({indicators_in_choice}). Prior-integrated SEQ-x is generally '
+            f'({indicators_in_choice}). SEQ-Prior is generally '
             'inconsistent in this case unless an additional independence '
-            'condition holds. Posterior-integrated SEQ uses a different '
+            'condition holds. SEQ-Post uses a different '
             'conditioning argument and may be appropriate when the full '
             'conditional model is correctly specified.',
             UserWarning,

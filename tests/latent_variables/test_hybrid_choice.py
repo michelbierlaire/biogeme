@@ -187,7 +187,7 @@ def test_build_hybrid_choice_model_requires_a_choice_parameter():
 
 
 def test_build_hybrid_choice_model_warns_when_indicators_enter_choice():
-    with pytest.warns(UserWarning, match='SEQ-x'):
+    with pytest.warns(UserWarning, match='SEQ-Prior'):
         build_hybrid_choice_model(
             _latent_model(), _choice_likelihood(include_indicator=True)
         )
@@ -335,5 +335,5 @@ def test_indicator_warning_distinguishes_sequential_estimators():
         )
 
     message = str(warning[0].message).lower()
-    assert 'seq-x' in message
-    assert 'posterior-integrated' in message
+    assert 'seq-prior' in message
+    assert 'seq-post' in message

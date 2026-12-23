@@ -2,7 +2,7 @@
 
 The high-level coordinator in this module uses one
 :class:`~biogeme.latent_variables.hybrid_choice.BuiltHybridChoiceModel` to
-perform joint FIML, prior-integrated SEQ-x, or posterior-integrated SEQ
+perform joint FIML, SEQ-Prior, or SEQ-Post
 estimation. Sequential estimation can reuse saved first-stage results. It also
 calculates the full Murphy--Topel covariance, including cross terms, and
 attaches it to the second-stage results.
@@ -17,10 +17,16 @@ from contextlib import chdir, contextmanager
 from enum import Enum
 from pathlib import Path
 
+import numpy as np
+
 from biogeme.biogeme import BIOGEME
 from biogeme.database import Database
 from biogeme.exceptions import BiogemeError
-from biogeme.expressions import ParameterOverrides, apply_parameter_overrides
+from biogeme.expressions import (
+    ParameterOverrides,
+    Variable,
+    apply_parameter_overrides,
+)
 from biogeme.jax_calculator import CompiledFormulaEvaluator
 from biogeme.model_elements import ModelElements, RegularAdapter
 from biogeme.results_processing import (
@@ -35,6 +41,8 @@ from biogeme.second_derivatives import SecondDerivativesMode
 from .hybrid_choice import BuiltHybridChoiceModel
 
 logger = logging.getLogger(__name__)
+
+_MIMIC_CACHE_COLUMN = '__biogeme_cached_mimic_log_likelihood'
 
 
 class HybridEstimator(str, Enum):
@@ -52,6 +60,7 @@ class HybridEstimator(str, Enum):
     SEQ_POSTERIOR = 'seq_posterior'
 
     def __str__(self) -> str:
+        # Preserve the legacy labels stored in serialized estimation metadata.
         if self is HybridEstimator.FIML:
             return 'FIML'
         if self is HybridEstimator.SEQ_X:
@@ -64,12 +73,13 @@ class HybridChoiceEstimator:
 
     The coordinator owns the database and the Biogeme configuration, so both
     stages use aligned observations and compatible settings. Sequential
-    second-stage optimization uses fixed first-stage estimates, while a separate
-    symbolic differentiation view retains the parameters required by the full
-    Murphy--Topel formula. Frozen draw managers from estimated stages are reused
-    for post-estimation derivatives. When first-stage results are loaded, the
-    first-stage evaluator and draws are reconstructed without repeating its
-    optimization.
+    second-stage optimization uses fixed first-stage estimates. SEQ-Post
+    caches the fixed per-observation MIMIC contributions during optimization,
+    while a separate symbolic differentiation view retains the parameters
+    required by the full Murphy--Topel formula. Frozen draw managers from
+    estimated stages are reused for post-estimation derivatives. When
+    first-stage results are loaded, the first-stage evaluator and draws are
+    reconstructed without repeating its optimization.
 
     Use :meth:`estimate` to select the estimator. Panel-data sequential
     estimation and a production two-stage bootstrap are not currently supported.
@@ -139,23 +149,74 @@ class HybridChoiceEstimator:
         *,
         suffix: str,
         parameter_groups: dict[str, list[str]],
+        database: Database | None = None,
     ) -> BIOGEME:
         """Create one configured Biogeme estimation object.
 
         :param formulas: Log-likelihood expression for the selected stage.
         :param suffix: Suffix appended to the coordinator's model name.
         :param parameter_groups: Groups used in generated reports.
+        :param database: Optional private database used for the selected stage.
         :return: Configured Biogeme object.
         :rtype: BIOGEME
         """
+        estimation_database = self.database if database is None else database
         biogeme = BIOGEME(
-            self.database,
+            estimation_database,
             formulas,
             group_of_parameters=parameter_groups,
             **self.biogeme_kwargs,
         )
         biogeme.model_name = f'{self.model_name}_{suffix}'
         return biogeme
+
+    def _posterior_second_stage_database(self) -> Database:
+        """Create a private database containing a placeholder MIMIC cache."""
+        if self.database.column_exists(_MIMIC_CACHE_COLUMN):
+            raise BiogemeError(
+                f'The database column {_MIMIC_CACHE_COLUMN!r} is reserved for '
+                'posterior sequential estimation.'
+            )
+        database = Database(
+            self.database.name,
+            self.database.dataframe.copy(),
+            use_jit=self.database.use_jit,
+        )
+        database.number_of_excluded_data = self.database.number_of_excluded_data
+        database.add_column(
+            _MIMIC_CACHE_COLUMN,
+            np.zeros(database.num_rows()),
+        )
+        return database
+
+    def _cache_mimic_contributions(
+        self,
+        *,
+        second_biogeme: BIOGEME,
+        second_database: Database,
+        first_stage_values: dict[str, float],
+    ) -> None:
+        """Evaluate the fixed MIMIC contributions once using second-stage draws.
+
+        This method must be called before the second-stage function evaluator is
+        created, because that evaluator captures the database array on creation.
+        """
+        cache_evaluator = self._differentiation_evaluator(
+            self.model.first_stage_log_likelihood,
+            second_biogeme,
+        )
+        cached_values = cache_evaluator.evaluate_individual(first_stage_values)
+        expected_shape = (second_database.num_rows(),)
+        if cached_values.shape != expected_shape:
+            raise BiogemeError(
+                'The cached MIMIC contributions have an incompatible shape: '
+                f'{cached_values.shape}, expected {expected_shape}.'
+            )
+        if not np.all(np.isfinite(cached_values)):
+            raise BiogemeError(
+                'The cached MIMIC contributions contain non-finite values.'
+            )
+        second_database.dataframe[_MIMIC_CACHE_COLUMN] = cached_values
 
     @staticmethod
     def _prepare_first_stage_results(
@@ -183,7 +244,7 @@ class HybridChoiceEstimator:
     ) -> EstimationResults | TwoStageEstimationResults:
         """Estimate the hybrid model using the selected strategy.
 
-        FIML returns an ordinary one-stage result. SEQ-x and posterior SEQ return
+        FIML returns an ordinary one-stage result. SEQ-Prior and SEQ-Post return
         a :class:`~biogeme.results_processing.two_stage_results.TwoStageEstimationResults`
         containing the MIMIC result, the choice result, and, by default, the full
         Murphy--Topel covariance. The covariance is attached to the second-stage
@@ -196,7 +257,7 @@ class HybridChoiceEstimator:
             ``'seq_x'``, and ``'seq_posterior'`` are also accepted.
         :type estimator: HybridEstimator | str
         :param run_bootstrap: If ``True``, request bootstrap estimation for
-            FIML. SEQ-x rejects this option because a valid two-stage bootstrap
+            FIML. Sequential estimation rejects this option because a valid two-stage bootstrap
             must repeat both stages and is not implemented yet.
         :type run_bootstrap: bool
         :param calculate_murphy_topel: If ``True`` for sequential estimation,
@@ -206,7 +267,7 @@ class HybridChoiceEstimator:
             when ``calculating_second_derivatives='never'``.
         :type calculate_murphy_topel: bool
         :param first_stage_results: Existing first-stage results to reuse for
-            SEQ-x or posterior SEQ. This can be an :class:`EstimationResults`
+            SEQ-Prior or SEQ-Post. This can be an :class:`EstimationResults`
             object or the name of a YAML file. First-stage optimization is
             skipped, while derivatives required by Murphy--Topel are recalculated.
             A relative filename is resolved before entering ``output_directory``.
@@ -214,8 +275,8 @@ class HybridChoiceEstimator:
         :return: FIML estimation results, or a two-stage result container for
             sequential estimation.
         :rtype: EstimationResults | TwoStageEstimationResults
-        :raises BiogemeError: If a stage fails to converge, if SEQ-x bootstrap
-            is requested, if panel data are supplied for SEQ-x, if Murphy--Topel
+        :raises BiogemeError: If a stage fails to converge, if a two-stage bootstrap
+            is requested, if panel data are supplied for sequential estimation, if Murphy--Topel
             inference is requested with second derivatives disabled, or if the
             covariance calculation or output persistence fails.
         :raises ValueError: If ``estimator`` is not a recognized strategy.
@@ -237,10 +298,12 @@ class HybridChoiceEstimator:
                 return biogeme.estimate(run_bootstrap=run_bootstrap)
 
             if self.database.is_panel():
-                raise BiogemeError('Panel data are not supported for SEQ-x yet.')
+                raise BiogemeError(
+                    'Panel data are not supported for sequential estimation yet.'
+                )
             if run_bootstrap:
                 raise BiogemeError(
-                    'A valid SEQ-x bootstrap must repeat both stages on each '
+                    'A valid two-stage bootstrap must repeat both stages on each '
                     'resample. Second-stage-only bootstrap is not supported.'
                 )
             if selected is HybridEstimator.SEQ_X:
@@ -393,7 +456,8 @@ class HybridChoiceEstimator:
             and first_biogeme.second_derivatives_mode == SecondDerivativesMode.NEVER
         ):
             raise BiogemeError(
-                'SEQ-x Murphy-Topel covariance requires second derivatives. '
+                'Murphy-Topel covariance for sequential estimation requires '
+                'second derivatives. '
                 'Set calculating_second_derivatives to "analytical" or '
                 '"finite_differences", or use calculate_murphy_topel=False.'
             )
@@ -402,7 +466,9 @@ class HybridChoiceEstimator:
             first_stage_source = 'estimated'
             first_stage = first_biogeme.estimate()
             if not first_stage.algorithm_has_converged:
-                raise BiogemeError('The first stage of SEQ-x did not converge.')
+                raise BiogemeError(
+                    'The first stage of sequential estimation did not converge.'
+                )
         else:
             first_stage_source = 'loaded'
             if isinstance(first_stage_results, Path):
@@ -442,8 +508,16 @@ class HybridChoiceEstimator:
         overrides = ParameterOverrides()
         for name in first_stage_parameters_to_fix:
             overrides.set(name, first_stage_values[name])
+
+        second_stage_database = self.database
+        optimization_log_likelihood = second_stage_log_likelihood
+        if estimator is HybridEstimator.SEQ_POSTERIOR:
+            second_stage_database = self._posterior_second_stage_database()
+            optimization_log_likelihood = self.model.fiml_log_likelihood - Variable(
+                _MIMIC_CACHE_COLUMN
+            )
         second_stage_formula = apply_parameter_overrides(
-            second_stage_log_likelihood, overrides
+            optimization_log_likelihood, overrides
         )
 
         if first_stage_results is not None and with_murphy_topel:
@@ -457,10 +531,19 @@ class HybridChoiceEstimator:
             second_stage_formula,
             suffix=suffix,
             parameter_groups=self.model.second_stage_parameter_groups,
+            database=second_stage_database,
         )
+        if estimator is HybridEstimator.SEQ_POSTERIOR:
+            self._cache_mimic_contributions(
+                second_biogeme=second_biogeme,
+                second_database=second_stage_database,
+                first_stage_values=first_stage_values,
+            )
         second_stage = second_biogeme.estimate()
         if not second_stage.algorithm_has_converged:
-            raise BiogemeError('The second stage of SEQ-x did not converge.')
+            raise BiogemeError(
+                'The second stage of sequential estimation did not converge.'
+            )
 
         sequential_metadata = {
             'estimator': str(estimator),

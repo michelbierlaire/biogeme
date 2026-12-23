@@ -13,7 +13,8 @@ from biogeme.version import __version__
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-sys.path.insert(0, os.path.abspath('./extensions'))
+sys.path.insert(0, str(Path(__file__).resolve().with_name('extensions')))
+from gallery_results import SOURCE_ONLY  # noqa: E402
 
 project = 'Biogeme'
 copyright = '2026, Michel Bierlaire'
@@ -58,6 +59,7 @@ def gallery_pattern() -> str:
             name
             for name, metadata in configuration.get('docs', {}).get('examples', {}).items()
             if metadata.get('profile') == 'fast' and metadata.get('gallery', True)
+            and name not in SOURCE_ONLY
         ]
         if not fast_examples:
             raise RuntimeError('The fast documentation profile has no examples.')
@@ -65,7 +67,8 @@ def gallery_pattern() -> str:
         return rf'/(?:{alternatives})$'
     if profile != 'full':
         raise RuntimeError(f'Unknown BIOGEME_DOCS_GALLERY_PROFILE: {profile}')
-    return r'/plot_'
+    source_only = '|'.join(re.escape(name) for name in SOURCE_ONLY)
+    return rf'^(?!.*/(?:{source_only})$).*/plot_'
 
 
 sphinx_gallery_conf = {
@@ -83,6 +86,8 @@ sphinx_gallery_conf = {
     'remove_config_comments': True,  # Remove config comments from examples
     'abort_on_example_error': True,
     'run_stale_examples': True,
+    'reset_modules': ('matplotlib', 'seaborn', 'gallery_results.use_jed_results'),
+    'reset_modules_order': 'both',
 }
 
 

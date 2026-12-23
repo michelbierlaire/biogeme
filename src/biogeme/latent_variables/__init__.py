@@ -16,7 +16,7 @@ Hybrid choice estimation
 For a complete hybrid choice model, associate the live latent model with a
 conditional choice likelihood using :func:`build_hybrid_choice_model`, then use
 :class:`HybridChoiceEstimator` with :attr:`HybridEstimator.FIML` or
-:attr:`HybridEstimator.SEQ_X`. SEQ-x automatically performs both stages and
+:attr:`HybridEstimator.SEQ_X`. SEQ-Prior automatically performs both stages and
 calculates the full Murphy--Topel covariance, including cross terms. See
 :doc:`/hybrid_estimation` for a worked example and current limitations.
 """

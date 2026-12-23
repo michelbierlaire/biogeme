@@ -301,7 +301,13 @@ attempts. It submits only `NOT_DONE` jobs; it does not reset or resubmit the
 successful jobs. A changed manifest still requires an explicit fresh-release
 decision.
 
-The full HTML target executes the gallery. A failure is a release blocker.
+The full HTML target executes gallery reporting and simulation with the
+imported JED fixtures. The Sphinx process loads saved estimates in place of
+running the optimizer. An expected estimation fixture that is missing causes
+an error. Examples that require refits or searches whose detailed results were
+not archived are published as source in the gallery. Running the scripts
+directly or submitting them on JED still performs estimation.
+A failure in the full HTML target is a release blocker.
 Review `docs/warnings.log`, then inspect the Git diff:
 
 ```bash

@@ -13,6 +13,8 @@ Michel Bierlaire
 Sun Jun 29 2025, 01:14:48
 """
 
+import os
+
 import pandas as pd
 from IPython.core.display_functions import display
 
@@ -212,14 +214,15 @@ display(right)
 # dataframes, each corresponding to one of these exercises.
 
 # %%
-validation_results: list[ValidationResult] = my_biogeme.validate(results, slices=5)
-
-# %%
-for one_validation_result in validation_results:
-    print(
-        f'Log likelihood for {one_validation_result.validation_modeling_elements.sample_size} '
-        f'validation data: {one_validation_result.simulated_values.iloc[0].sum()}'
-    )
+# Validation refits each training slice. The JED archive contains only the
+# full-sample fit, so run the script directly to execute this part.
+if os.environ.get('BIOGEME_GALLERY_REPLAY') != '1':
+    validation_results: list[ValidationResult] = my_biogeme.validate(results, slices=5)
+    for one_validation_result in validation_results:
+        print(
+            f'Log likelihood for {one_validation_result.validation_modeling_elements.sample_size} '
+            f'validation data: {one_validation_result.simulated_values.iloc[0].sum()}'
+        )
 
 
 # %%

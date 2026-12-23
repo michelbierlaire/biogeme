@@ -248,11 +248,15 @@ def test_job_lifecycle_harvests_output_written_in_saved_results(tmp_path: Path):
         dependencies=(),
         required_inputs=(),
         requires_artifacts=True,
+        expected_outputs=('model.yaml', 'model.html'),
+        expected_output_globs=('stage_*.html',),
     )
 
     assert job_start(job, state, work) == 0
     (work / 'saved_results').mkdir()
     (work / 'saved_results' / 'model.yaml').write_text('result')
+    (work / 'saved_results' / 'model.html').write_text('report')
+    (work / 'saved_results' / 'stage_first.html').write_text('stage report')
     # Simulate a filesystem with coarser timestamp resolution than the
     # lifecycle clock, as on Windows. The snapshot comparison must still
     # recognize the newly created output.
@@ -264,6 +268,8 @@ def test_job_lifecycle_harvests_output_written_in_saved_results(tmp_path: Path):
 
     assert job_finish(job, state, 0, work) == 0
     assert (source / 'saved_results' / 'model.yaml').read_text() == 'result'
+    assert (source / 'saved_html' / 'model.html').read_text() == 'report'
+    assert (source / 'saved_html' / 'stage_first.html').read_text() == 'stage report'
 
 
 def test_job_lifecycle_does_not_archive_undeclared_netcdf(tmp_path: Path):

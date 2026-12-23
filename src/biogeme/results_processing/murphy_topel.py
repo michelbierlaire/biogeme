@@ -22,7 +22,7 @@ With :math:`C=A_{22}^{-1}A_{21}A_{11}^{-1}`, the reported covariance is
    -C\Gamma'A_{22}^{-1}
    \right].
 
-The last two terms are essential for prior-integrated SEQ-x. The implementation
+The last two terms are essential for SEQ-Prior. The implementation
 uses Hessian-based bread matrices and does not require the information
 equalities to hold.
 """
@@ -54,14 +54,15 @@ class MurphyTopelResults:
         first-stage estimation error.
     :type first_stage_correction: numpy.ndarray
     :param cross_term_correction: Sum of the two cross-covariance terms. For
-        SEQ-x this contribution can be positive or negative.
+        SEQ-Prior, this contribution can be positive or negative.
     :type cross_term_correction: numpy.ndarray
     :param transmission: Matrix :math:`C=A_{22}^{-1}A_{21}A_{11}^{-1}` mapping
         first-stage score fluctuations into second-stage estimation error.
     :type transmission: numpy.ndarray
     :param number_of_observations: Number of aligned individual observations.
     :type number_of_observations: int
-    :param estimator: Name of the two-stage estimator, normally ``'SEQ-x'``.
+    :param estimator: Name of the two-stage estimator, normally ``'SEQ-x'``, the
+        legacy metadata label for SEQ-Prior.
     :type estimator: str
     :param matrices: Component matrices ``a11``, ``a22``, ``a21``, ``omega1``,
         ``omega2``, and ``gamma`` used in the calculation.
@@ -170,7 +171,8 @@ def calculate_murphy_topel_from_scores(
     :param parameter_names: Names of the :math:`p_2` second-stage parameters,
         in covariance order.
     :type parameter_names: tuple[str, ...]
-    :param estimator: Label stored in the result, normally ``'SEQ-x'``.
+    :param estimator: Label stored in the result, normally ``'SEQ-x'``, the
+        legacy metadata label for SEQ-Prior.
     :type estimator: str
     :return: Full covariance, its three components, transmission matrix, and
         numerical diagnostics.
@@ -309,7 +311,8 @@ def calculate_murphy_topel(
     :param choice_first_stage_parameters: First-stage parameters occurring in
         the second-stage objective.
     :type choice_first_stage_parameters: tuple[str, ...]
-    :param estimator: Label stored in the result, normally ``'SEQ-x'``.
+    :param estimator: Label stored in the result, normally ``'SEQ-x'``, the
+        legacy metadata label for SEQ-Prior.
     :type estimator: str
     :return: Full covariance and diagnostics for the second-stage parameters.
     :rtype: MurphyTopelResults

@@ -1,0 +1,186 @@
+# File saved_results/plot_h01_mode_logit.yaml has automatically been generated on 2026-12-21 18:01:06.423846
+# biogeme 3.3.6 [2026-12-21]
+
+analytical_hessian_mode: full
+beta_names:
+- choice_scale_parameter
+- choice_asc_pt
+- choice_beta_time_pt
+- choice_asc_car
+- choice_beta_time_car
+- choice_beta_dist_work
+- choice_beta_dist_other_purposes
+beta_values:
+- 0.07028244330295964
+- -9.393045697647585
+- -14.96965723225419
+- -2.663605823577424
+- -30.938851647620496
+- -2.9318830545203083
+- -4.690781249678779
+bhhh:
+- - 128453.91460356109
+  - -52.593018950098156
+  - -127.40704070391999
+  - 102.51116311469148
+  - -23.5242447687897
+  - -869.2481002334141
+  - -379.30410902146724
+- - -52.593018950098156
+  - 0.5270358660425197
+  - 1.0129920112242015
+  - -0.4965143540004979
+  - -0.4934196300251281
+  - -0.31542162028279885
+  - -0.07306468907627704
+- - -127.40704070391999
+  - 1.0129920112242015
+  - 2.735414708349696
+  - -0.9819480792157496
+  - -1.3637495827579813
+  - -0.49044081964572234
+  - -0.09075355546547276
+- - 102.51116311469148
+  - -0.4965143540004979
+  - -0.9819480792157496
+  - 0.6420341178849396
+  - 0.5270802924104478
+  - -0.7992183609722754
+  - -0.5221773772597967
+- - -23.5242447687897
+  - -0.493419630025128
+  - -1.3637495827579809
+  - 0.5270802924104477
+  - 0.9224021505172944
+  - -0.5538102656838402
+  - -0.18574887456338796
+- - -869.2481002334141
+  - -0.31542162028279896
+  - -0.4904408196457223
+  - -0.7992183609722752
+  - -0.5538102656838402
+  - 33.05312975071976
+  - 0.0
+- - -379.30410902146735
+  - -0.07306468907627707
+  - -0.09075355546547276
+  - -0.522177377259797
+  - -0.18574887456338796
+  - 0.0
+  - 7.950148389889099
+bootstrap: []
+bootstrap_complete: true
+bootstrap_time: null
+convergence: true
+data_name: optima.dat
+draws_processing_time: '0.0'
+final_log_likelihood: -486.612065272089
+gradient:
+- 0.00010747200097682708
+- -0.00017336407790619068
+- -6.020078042390242e-05
+- -0.00010144913630599772
+- -0.00013651048312279812
+- -2.5925092612538725e-05
+- -3.4966415682513574e-05
+gradient_bhhh_complete: true
+hessian:
+- - -60380.560568753834
+  - 104.61292917434952
+  - 209.38497308321666
+  - -143.03905022644597
+  - -72.22824629453265
+  - 321.64396068984297
+  - 224.04833607101065
+- - 104.61292917434932
+  - -0.5897522313381894
+  - -1.0758980218739433
+  - 0.538931344392888
+  - 0.42132591457734947
+  - 0.2408668063499643
+  - 0.15551475030285472
+- - 209.3849730832167
+  - -1.075898021873943
+  - -2.787986505057749
+  - 1.035177365934818
+  - 1.1809180231559333
+  - 0.27322090372931357
+  - 0.14256688154341404
+- - -143.03905022644588
+  - 0.538931344392888
+  - 1.0351773659348178
+  - -0.6796994985340062
+  - -0.4522067774646726
+  - 0.7118305561568602
+  - 0.42308330096316826
+- - -72.22824629453275
+  - 0.42132591457734947
+  - 1.1809180231559333
+  - -0.4522067774646726
+  - -0.5784788026189236
+  - 0.27869953714078033
+  - 0.10483609895808481
+- - 321.64396068984286
+  - 0.24086680634996427
+  - 0.27322090372931357
+  - 0.7118305561568602
+  - 0.2786995371407802
+  - -14.465305709650558
+  - 0.0
+- - 224.04833607101074
+  - 0.15551475030285472
+  - 0.14256688154341401
+  - 0.4230833009631684
+  - 0.10483609895808484
+  - 0.0
+  - -5.34113503597827
+hessian_complete: true
+hessian_failure: null
+hessian_observation_batch_size: 100
+hessian_parameter_block_size: 4
+initial_log_likelihood: -5936.166149260698
+lower_bounds:
+- 0.0001
+- null
+- null
+- null
+- null
+- null
+- null
+model_name: plot_h01_mode_logit
+monte_carlo: false
+murphy_topel: null
+murphy_topel_cross_term_correction: null
+murphy_topel_first_stage_correction: null
+murphy_topel_metadata: null
+murphy_topel_naive_covariance: null
+null_log_likelihood: null
+number_of_draws: 10000
+number_of_excluded_data: 0
+number_of_observations: 889
+optimization_complete: true
+optimization_messages:
+  Algorithm: Newton with trust region for simple bound constraints
+  Cause of termination: Relative gradient = 7.1e-07 <= 6.1e-06
+  Number of function evaluations: 45
+  Number of gradient evaluations: 27
+  Number of hessian evaluations: 13
+  Number of iterations: '18'
+  Optimization time: '0.87645'
+  Proportion of Hessian calculation: 13/13 = 100.0%
+  Relative gradient: 7.114823742315116e-07
+sample_size: 889
+second_derivatives_mode: analytical
+seed: 0
+sequential_metadata: null
+types_of_draws: null
+upper_bounds:
+- null
+- null
+- 0
+- null
+- 0
+- 0
+- 0
+user_notes: null
+variance_covariance_type: Robust

@@ -1,0 +1,57 @@
+\contentsline {section}{\numberline {1}Models and notations}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Structural equations}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Measurement equations: the continuous case}{1}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Measurement equation: the ordinal case}{2}{subsection.1.3}%
+\contentsline {paragraph}{Step 1: Latent response formulation.}{3}{section*.2}%
+\contentsline {paragraph}{Step 2: Discretization via thresholds.}{3}{section*.3}%
+\contentsline {section}{\numberline {2}Normalization and identification}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Why normalization is required}{5}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Normalization of latent variables}{5}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Normalization of ordinal measurement models}{6}{subsection.2.3}%
+\contentsline {paragraph}{Location normalization.}{7}{section*.4}%
+\contentsline {paragraph}{Scale normalization.}{7}{section*.5}%
+\contentsline {subsection}{\numberline {2.4}Summary}{7}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Hybrid choice models}{7}{section.3}%
+\contentsline {subsection}{\numberline {3.1}The MIMIC model}{9}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Hybrid choice model (choice model with latent variables)}{9}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Sequential estimation: reducing optimization complexity}{10}{subsection.3.3}%
+\contentsline {paragraph}{Posterior-integrated sequential estimation (SEQ-Post).}{12}{section*.6}%
+\contentsline {paragraph}{Prior-integrated sequential estimation (SEQ-Prior).}{12}{section*.7}%
+\contentsline {paragraph}{Consistency and efficiency.}{13}{section*.8}%
+\contentsline {subsection}{\numberline {3.4}Standard errors and inference}{14}{subsection.3.4}%
+\contentsline {paragraph}{Two-stage score expansion.}{14}{section*.9}%
+\contentsline {paragraph}{SEQ-Post.}{15}{section*.10}%
+\contentsline {subsection}{\numberline {3.5}Implementation in Biogeme}{15}{subsection.3.5}%
+\contentsline {paragraph}{Posterior-integrated objective.}{15}{section*.11}%
+\contentsline {paragraph}{Parameter blocks and covariance calculations.}{15}{section*.12}%
+\contentsline {paragraph}{Reusing first-stage results.}{16}{section*.13}%
+\contentsline {section}{\numberline {4}A case study}{16}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Running the examples}{16}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Example 1: baseline mode choice model}{17}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Example 2: MIMIC model in the continuous case}{20}{subsection.4.3}%
+\contentsline {paragraph}{Normalization.}{21}{section*.14}%
+\contentsline {subsection}{\numberline {4.4}Example 3: prior-integrated sequential estimation (SEQ-Prior)}{25}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Example 4: hybrid mode choice model with simultaneous estimation}{28}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Example 5: hybrid mode choice model with ordered-logit measurement}{32}{subsection.4.6}%
+\contentsline {subsection}{\numberline {4.7}Example 6: hybrid mode choice model with ordered-probit measurement}{35}{subsection.4.7}%
+\contentsline {paragraph}{Generated ordered-probit implementation (H06).}{36}{section*.15}%
+\contentsline {subsection}{\numberline {4.8}Example 7: posterior-integrated sequential estimation (H09)}{39}{subsection.4.8}%
+\contentsline {subsection}{\numberline {4.9}Example 8: reusing a MIMIC fit with public transport waiting time (H10)}{39}{subsection.4.9}%
+\contentsline {paragraph}{How the correction changes the reported standard errors.}{40}{section*.16}%
+\contentsline {section}{\numberline {5}Conclusion}{40}{section.5}%
+\contentsline {section}{\numberline {A}Description of the variables}{41}{appendix.A}%
+\contentsline {section}{\numberline {B}Complete specification files}{44}{appendix.B}%
+\contentsline {subsection}{\numberline {B.1}\texttt {choice\_\allowbreak latent\_\allowbreak variables.py}}{44}{subsection.B.1}%
+\contentsline {subsection}{\numberline {B.2}\texttt {likert\_\allowbreak spec.py}}{46}{subsection.B.2}%
+\contentsline {subsection}{\numberline {B.3}\texttt {number\_\allowbreak of\_\allowbreak draws.py}}{47}{subsection.B.3}%
+\contentsline {subsection}{\numberline {B.4}\texttt {one\_\allowbreak latent\_\allowbreak variable\_\allowbreak spec.py}}{47}{subsection.B.4}%
+\contentsline {subsection}{\numberline {B.5}\texttt {optima.py}}{48}{subsection.B.5}%
+\contentsline {subsection}{\numberline {B.6}\texttt {plot\_\allowbreak h01\_\allowbreak mode\_\allowbreak logit.py}}{51}{subsection.B.6}%
+\contentsline {subsection}{\numberline {B.7}\texttt {plot\_\allowbreak h02\_\allowbreak lv\_\allowbreak mimic\_\allowbreak gauss.py}}{53}{subsection.B.7}%
+\contentsline {subsection}{\numberline {B.8}\texttt {plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}}{54}{subsection.B.8}%
+\contentsline {subsection}{\numberline {B.9}\texttt {plot\_\allowbreak h03\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak simult.py}}{55}{subsection.B.9}%
+\contentsline {subsection}{\numberline {B.10}\texttt {plot\_\allowbreak h04\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordlogit\_\allowbreak simult.py}}{57}{subsection.B.10}%
+\contentsline {subsection}{\numberline {B.11}\texttt {plot\_\allowbreak h05\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult.py}}{58}{subsection.B.11}%
+\contentsline {subsection}{\numberline {B.12}\texttt {plot\_\allowbreak h06\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult\_\allowbreak generated.py}}{59}{subsection.B.12}%
+\contentsline {subsection}{\numberline {B.13}\texttt {plot\_\allowbreak h09\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak posterior.py}}{65}{subsection.B.13}%
+\contentsline {subsection}{\numberline {B.14}\texttt {plot\_\allowbreak h10\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak reuse.py}}{66}{subsection.B.14}%

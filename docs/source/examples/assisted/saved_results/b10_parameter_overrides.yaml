@@ -1,0 +1,155 @@
+# File b10_parameter_overrides.yaml has automatically been generated on 2026-12-22 12:38:10.656837
+# biogeme 3.3.6 [2026-12-22]
+
+analytical_hessian_mode: full
+beta_names:
+- asc_train_ref
+- asc_train_diff_pt_subscr
+- b_time
+- b_cost
+- asc_car_ref
+- asc_car_diff_pt_subscr
+beta_values:
+- -1.1229147594851037
+- 1.5209593515762057
+- -1.1946913957437955
+- -0.704325291361025
+- 0.014325878124396849
+- -1.2616903347551596
+bhhh:
+- - 1056.959980353277
+  - 375.1802375687807
+  - 587.0130667078867
+  - -46.46746904519592
+  - -201.3291338084581
+  - -15.187887216747221
+- - 375.1802375687807
+  - 375.1802375687807
+  - 216.4838633620517
+  - -9.114697126526153
+  - -15.187887216747221
+  - -15.187887216747221
+- - 587.0130667078867
+  - 216.4838633620517
+  - 1975.6650887093956
+  - -410.4441410390717
+  - 644.2562483900196
+  - 2.7371790501942455
+- - -46.46746904519592
+  - -9.114697126526153
+  - -410.4441410390717
+  - 1650.6837201310095
+  - -630.4649549714985
+  - 29.875498493086923
+- - -201.3291338084581
+  - -15.187887216747221
+  - 644.2562483900196
+  - -630.4649549714985
+  - 1681.0668462756282
+  - 47.041033219943685
+- - -15.187887216747221
+  - -15.187887216747221
+  - 2.7371790501942455
+  - 29.875498493086923
+  - 47.041033219943685
+  - 47.041033219943685
+bootstrap: []
+bootstrap_complete: true
+bootstrap_time: null
+convergence: true
+data_name: swissmetro
+draws_processing_time: '0.0'
+final_log_likelihood: -8313.612716874131
+gradient:
+- -0.005134044472999477
+- 0.0007260918445801678
+- -0.0043948903758774804
+- -0.0006515647139053726
+- 0.00018895062848400812
+- -0.0016754820301714268
+gradient_bhhh_complete: true
+hessian:
+- - -1065.331890796863
+  - -357.92887055870233
+  - -599.6916125943685
+  - 76.16153727770573
+  - 247.2014923918819
+  - 21.10255918963207
+- - -357.92887055870233
+  - -357.92887055870233
+  - -191.63142616312754
+  - 11.81255602985967
+  - 21.10255918963207
+  - 21.10255918963207
+- - -599.6916125943682
+  - -191.6314261631275
+  - -1262.0664499908046
+  - 311.9901683273662
+  - -631.0044757709773
+  - 0.136844640899497
+- - 76.16153727770575
+  - 11.812556029859671
+  - 311.990168327366
+  - -854.8987373375381
+  - 393.6330531083681
+  - -27.707671318988712
+- - 247.2014923918819
+  - 21.10255918963207
+  - -631.004475770977
+  - 393.63305310836824
+  - -1721.3047761189857
+  - -47.744584449822426
+- - 21.10255918963207
+  - 21.10255918963207
+  - 0.1368446408995027
+  - -27.70767131898872
+  - -47.744584449822426
+  - -47.744584449822426
+hessian_complete: true
+hessian_failure: null
+hessian_observation_batch_size: 100
+hessian_parameter_block_size: 4
+initial_log_likelihood: -11093.627345287434
+lower_bounds:
+- null
+- null
+- null
+- null
+- null
+- null
+model_name: b10_parameter_overrides
+monte_carlo: false
+murphy_topel: null
+murphy_topel_cross_term_correction: null
+murphy_topel_first_stage_correction: null
+murphy_topel_metadata: null
+murphy_topel_naive_covariance: null
+null_log_likelihood: null
+number_of_draws: 10000
+number_of_excluded_data: 9
+number_of_observations: 10719
+optimization_complete: true
+optimization_messages:
+  Algorithm: Newton with trust region for simple bound constraints
+  Cause of termination: Relative gradient = 5.2e-07 <= 6.1e-06
+  Number of function evaluations: 13
+  Number of gradient evaluations: 9
+  Number of hessian evaluations: 4
+  Number of iterations: '4'
+  Optimization time: '0.445468'
+  Proportion of Hessian calculation: 4/4 = 100.0%
+  Relative gradient: 5.196762190712167e-07
+sample_size: 10719
+second_derivatives_mode: analytical
+seed: 0
+sequential_metadata: null
+types_of_draws: null
+upper_bounds:
+- null
+- null
+- null
+- null
+- null
+- null
+user_notes: null
+variance_covariance_type: Robust

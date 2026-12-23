@@ -2,8 +2,9 @@ Hybrid choice estimation
 ========================
 
 This page describes the high-level API for estimating a hybrid choice model
-with full-information maximum likelihood (FIML), the prior-integrated
-sequential estimator (SEQ-x), or posterior-integrated SEQ. These estimators use
+with full-information maximum likelihood (FIML), prior-integrated sequential
+estimation (SEQ-Prior), or posterior-integrated sequential estimation
+(SEQ-Post). These estimators use
 the same behavioral specification; they differ in how the likelihood is
 decomposed and optimized.
 
@@ -69,20 +70,20 @@ the corresponding functions for your application.
    fiml_results = estimator.estimate(HybridEstimator.FIML)
    seqx_results = estimator.estimate(HybridEstimator.SEQ_X)
 
-   # Murphy--Topel is the default for the SEQ-x second stage when available.
+   # Murphy--Topel is the default for the SEQ-Prior second stage when available.
    seqx_parameter_tables = get_pandas_estimated_parameters(
        seqx_results.second_stage
    )
 
 The FIML call returns an ordinary
 :class:`~biogeme.results_processing.estimation_results.EstimationResults`
-object. The SEQ-x call returns a
+object. The SEQ-Prior call returns a
 :class:`~biogeme.results_processing.two_stage_results.TwoStageEstimationResults`
 object with ``first_stage`` and ``second_stage`` attributes.
 
 The executable Optima example
 :doc:`/auto_examples/hybrid_choice_models/plot_h08_mode_lv_gauss_seq` uses this workflow and passes
-``output_directory='saved_results'`` so that the MIMIC and SEQ-x outputs are
+``output_directory='saved_results'`` so that the MIMIC and SEQ-Prior outputs are
 written in that directory.
 
 Reusing first-stage results
@@ -116,8 +117,8 @@ rejected for FIML. A relative filename is resolved before the coordinator enters
 its ``output_directory``.
 
 The returned ``first_stage`` is the loaded object, and only the choice stage is
-optimized. No new MIMIC output is written. SEQ-x fixes the saved values of
-``choice_first_stage_parameters``; posterior SEQ fixes all
+optimized. No new MIMIC output is written. SEQ-Prior fixes the saved values of
+``choice_first_stage_parameters``; SEQ-Post fixes all
 ``first_stage_parameters``. The two-stage metadata records whether the first
 stage was ``'estimated'`` or ``'loaded'``, its originating model name, and the
 source filename when applicable. This provenance is also stored in the
@@ -162,7 +163,7 @@ the integrated joint likelihood:
    \ell_n^{\mathrm{FIML}}
    = \log \int \Lambda_n^I P_n f(x_n^*\mid x_n;\alpha)\,dx_n^*.
 
-SEQ-x uses the same components in two stages. The first stage estimates the
+SEQ-Prior uses the same components in two stages. The first stage estimates the
 structural and measurement parameters :math:`\theta_1` using the MIMIC
 likelihood:
 
@@ -179,7 +180,7 @@ maximizes the prior-integrated marginal-choice likelihood:
    \ell_{2n}(\hat\theta_1,\theta_2)
    = \log \int P_n f(x_n^*\mid x_n;\hat\alpha)\,dx_n^*.
 
-Posterior-integrated SEQ uses the same first stage, but its second stage fixes
+SEQ-Post uses the same first stage, but its second stage fixes
 **all** first-stage parameters and maximizes the conditional-choice likelihood
 integrated over the posterior density :math:`f(x_n^*\mid x_n,I_n;\theta_1)`:
 
@@ -190,8 +191,14 @@ integrated over the posterior density :math:`f(x_n^*\mid x_n,I_n;\theta_1)`:
    = \log \operatorname{MC}(\Lambda_n^I P_n)
    - \log \operatorname{MC}(\Lambda_n^I).
 
+During second-stage optimization, the coordinator evaluates the fixed
+per-observation MIMIC contributions once using the second-stage draws and
+caches them in a private database. The joint numerator is evaluated at each
+iteration. The original symbolic expression remains available for
+Murphy--Topel differentiation with respect to the first-stage parameters.
+
 The posterior is obtained by Bayes' theorem and combines the structural density
-with the measurement likelihood. This is different from prior-integrated SEQ-x,
+with the measurement likelihood. This is different from SEQ-Prior,
 which discards the indicators in the second stage. The executable example
 :doc:`/auto_examples/hybrid_choice_models/plot_h09_mode_lv_gauss_seq_posterior`
 uses this workflow and writes separate ``_mimic`` and ``_seqp`` outputs.
@@ -208,8 +215,8 @@ The hybrid builder infers the parameter blocks from the expressions:
 * ``choice_first_stage_parameters`` contains the first-stage parameters that
   actually occur in the choice expression.
 
-For SEQ-x, only the last group is fixed during second-stage optimization. For
-posterior-integrated SEQ, **all** ``first_stage_parameters`` are fixed because
+For SEQ-Prior, only the last group is fixed during second-stage optimization. For
+SEQ-Post, **all** ``first_stage_parameters`` are fixed because
 the measurement likelihood appears in both the numerator and denominator of the
 conditional-choice objective. In both cases, the original symbolic expression is
 retained for differentiation. Fixed normalization parameters and fixed choice
@@ -226,7 +233,7 @@ the second stage still reuses its own populated manager.
 Murphy--Topel inference
 -----------------------
 
-For SEQ-x, the default is to calculate the full Hessian-based Murphy--Topel
+For SEQ-Prior, the default is to calculate the full Hessian-based Murphy--Topel
 covariance. Both ``calculating_second_derivatives='analytical'`` and
 ``'finite_differences'`` are supported, and the differentiation evaluators use
 the same mode as the estimation stages. The ``'never'`` mode is compatible only
@@ -262,8 +269,8 @@ With :math:`C=A_{22}^{-1}A_{21}A_{11}^{-1}`, the reported covariance is
    -C\Gamma'A_{22}^{-1}
    \right].
 
-The last two terms are required for SEQ-x because its first- and second-stage
-scores are generally correlated. For posterior-integrated SEQ, the conditional
+The last two terms are required for SEQ-Prior because its first- and second-stage
+scores are generally correlated. For SEQ-Post, the conditional
 and first-stage scores are orthogonal in population, so the cross-term
 correction is expected to be small relative to the full covariance, although
 finite-sample estimates need not be exactly zero. The result is available as
@@ -284,7 +291,7 @@ Current limitations
 * The high-level coordinator supports explicit ``first_stage_results`` reuse,
   but does not provide automatic ``estimate_or_load`` checkpointing for the
   complete two-stage workflow.
-* SEQ-x requires the usual identification and regularity conditions. Its
+* SEQ-Prior requires the usual identification and regularity conditions. Its
   consistency is particularly transparent in the standard ICLV case, where
   indicators do not enter the utility directly. A warning is issued when an
   observed indicator occurs directly in the choice expression.

@@ -1,19 +1,22 @@
 from pathlib import Path
 
-
-REPORT = (
-    Path(__file__).resolve().parents[2]
-    / 'reports/latent_book/latent_book_rev.tex'
-)
+REPORT = Path(__file__).resolve().parents[2] / 'reports/latent_book/latent_book_rev.tex'
 
 
 def test_unified_sequential_estimation_subsection():
     source = REPORT.read_text()
-    subsection = '\\subsection{Sequential estimation: posterior and prior integration}'
+    subsection = '\\subsection{Sequential estimation: reducing optimization complexity}'
     assert subsection in source
+    implementation = '\\subsection{Implementation in Biogeme}'
     assert source.index(subsection) < source.index(
         '\\subsection{Standard errors and inference}'
     )
+    assert source.index(implementation) < source.index('\\section{A case study}')
+    theory = source[
+        source.index('\\section{Hybrid choice models}') : source.index(implementation)
+    ]
+    assert 'Biogeme' not in theory
+    assert 'biogeme' not in theory
     for expected in [
         '\\label{sec:sequential_estimation}',
         '\\label{eq:seq_factorization}',
@@ -22,13 +25,13 @@ def test_unified_sequential_estimation_subsection():
         '\\label{eq:seq_posterior_implementation}',
         '\\label{eq:seqx_prior_probability}',
         '\\label{eq:seqx_estimator}',
+        '\\label{sec:biogeme_implementation}',
         'choice\\_first\\_stage\\_parameters',
         'pseudo-true',
-        'no universal efficiency ranking',
+        'efficiency ranking is case-specific',
+        'lighter choice-stage objective',
         '\\paragraph{Consistency and efficiency.}',
         'It can be shown that',
-        '\\cite{RaveDaziYaneBoldOrtu10}',
-        'internal, unpublished note \\texttt{proofs.tex}',
     ]:
         assert expected in source
     assert '\\paragraph{Consistency.}' not in source
@@ -57,7 +60,5 @@ def test_standard_errors_are_organized_around_two_stage_expansion():
     assert section.index('eq:two_stage_expansion') < section.index(
         'eq:murphy_topel_general'
     )
-    assert section.index('eq:murphy_topel_general') < section.index(
-        'eq:posterior_mt'
-    )
-    assert 'posterior-integrated SEQ is not covered' not in section
+    assert section.index('eq:murphy_topel_general') < section.index('eq:posterior_mt')
+    assert 'SEQ-Post is not covered' not in section

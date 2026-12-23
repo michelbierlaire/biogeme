@@ -8,6 +8,8 @@ example to execute independently.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from choice_latent_variables import generate_availability, generate_utility_functions
 from likert_spec import likert_indicators, likert_types
 from one_latent_variable_spec import latent_variables
@@ -34,10 +36,45 @@ from biogeme.latent_variables import (
     resolve_model,
 )
 from biogeme.models import logit
+from biogeme.results_processing import EstimationResults, TwoStageEstimationResults
 
 DEFAULT_MEASUREMENT_SIGMA_START = 10.0
 MIMIC_SEED = 123
 MIMIC_NUMERICALLY_SAFE = True
+
+
+def load_sequential_results(
+    first_stage_file: Path,
+    second_stage_file: Path,
+    estimator,
+    *,
+    seed: int,
+    number_of_draws: int,
+) -> TwoStageEstimationResults:
+    """Read the completed stage results without evaluating the likelihoods."""
+    first_stage = EstimationResults.from_yaml_file(filename=str(first_stage_file))
+    second_stage = EstimationResults.from_yaml_file(filename=str(second_stage_file))
+    metadata = second_stage.raw_estimation_results.sequential_metadata or {}
+    if not (
+        first_stage.algorithm_has_converged
+        and second_stage.algorithm_has_converged
+        and first_stage.model_name == first_stage_file.stem
+        and second_stage.model_name == second_stage_file.stem
+        and first_stage.seed == second_stage.seed == seed
+        and first_stage.number_of_draws == second_stage.number_of_draws == number_of_draws
+        and second_stage.raw_estimation_results.murphy_topel is not None
+        and metadata.get('estimator') == str(estimator)
+        and metadata.get('first_stage_model_name') == first_stage.model_name
+    ):
+        raise ValueError(
+            f'Incomplete or mismatched sequential results: {second_stage_file}'
+        )
+    return TwoStageEstimationResults(
+        first_stage=first_stage,
+        second_stage=second_stage,
+        estimator=estimator,
+        metadata=metadata,
+    )
 
 
 def make_build_context() -> BuildContext:

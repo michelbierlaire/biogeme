@@ -232,7 +232,7 @@ def test_real_seq_posterior_estimation_and_murphy_topel_orthogonality():
         rtol=1e-8,
         atol=1e-8,
     )
-    # Posterior-integrated SEQ has orthogonal conditional and first-stage
+    # SEQ-Post has orthogonal conditional and first-stage
     # scores, so the cross-term correction vanishes in population.
     np.testing.assert_allclose(
         murphy_topel.cross_term_correction,

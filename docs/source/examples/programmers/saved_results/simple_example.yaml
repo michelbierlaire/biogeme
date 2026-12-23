@@ -1,5 +1,5 @@
-# File simple_example.yaml has automatically been generated on 2026-08-11 19:11:20.544777
-# biogeme 3.3.4 [2026-08-11]
+# File saved_results/simple_example.yaml has automatically been generated on 2026-12-22 14:14:00.427926
+# biogeme 3.3.6 [2026-12-22]
 
 analytical_hessian_mode: full
 beta_names:
@@ -230,6 +230,7 @@ hessian:
 - - 18.047571572450675
   - -143.15546618906598
 hessian_complete: true
+hessian_failure: null
 hessian_observation_batch_size: 100
 hessian_parameter_block_size: 4
 initial_log_likelihood: -115.30029248549191
@@ -238,6 +239,11 @@ lower_bounds:
 - -3
 model_name: simple_example
 monte_carlo: false
+murphy_topel: null
+murphy_topel_cross_term_correction: null
+murphy_topel_first_stage_correction: null
+murphy_topel_metadata: null
+murphy_topel_naive_covariance: null
 null_log_likelihood: null
 number_of_draws: 10000
 number_of_excluded_data: 0
@@ -254,8 +260,12 @@ optimization_messages:
   Proportion of Hessian calculation: 4/4 = 100.0%
   Relative gradient: 1.247036390410727e-09
 sample_size: 5
+second_derivatives_mode: null
+seed: null
+sequential_metadata: null
 types_of_draws: null
 upper_bounds:
 - 3
 - 10
 user_notes: null
+variance_covariance_type: null

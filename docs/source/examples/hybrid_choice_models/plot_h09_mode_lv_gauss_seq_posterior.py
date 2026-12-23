@@ -1,12 +1,12 @@
 """
-Posterior-integrated sequential estimation (SEQ) with a latent variable
-=======================================================================
+Posterior-integrated sequential estimation (SEQ-Post) with a latent variable
+============================================================================
 
 This example estimates the Gaussian hybrid mode choice model using the
-posterior-integrated sequential estimator (SEQ). The latent-variable structure,
+posterior-integrated sequential estimator (SEQ-Post). The latent-variable structure,
 measurement configuration, normalization, and choice specification are provided
 by the shared ``hybrid_model_spec`` module, so they are identical to those used
-by the FIML and prior-integrated SEQ-x examples.
+by the FIML and SEQ-Prior examples.
 
 The high-level estimator performs both stages automatically:
 
@@ -17,15 +17,19 @@ The high-level estimator performs both stages automatically:
   attached to the second-stage results.
 
 The posterior-integrated objective is the FIML objective minus the first-stage
-objective. It conditions on the indicators instead of discarding them, as in
-prior-integrated SEQ-x. With a correctly specified conditional choice
+objective. During second-stage optimization, the fixed per-observation MIMIC
+contributions are computed once using the second-stage draws and cached. The
+joint numerator is evaluated at each iteration, while the original symbolic
+expression is retained for Murphy--Topel differentiation. The objective
+conditions on the indicators instead of discarding them, as in
+SEQ-Prior. With a correctly specified conditional choice
 likelihood, the conditional and first-stage scores are orthogonal in
 population. The cross-term correction can still be nonzero in a finite sample.
 The two stages' maximized log-likelihoods, AICs, and BICs are kept separate and
-are not compared with FIML or SEQ-x.
+are not compared with FIML or SEQ-Prior.
 
 The script uses a fixed seed for reproducibility and writes both stage outputs
-under ``saved_results``. It does not read a first-stage YAML file.
+under ``saved_results``. Compatible saved results are reused on subsequent runs.
 
 Michel Bierlaire
 Fri Dec 18 2026
@@ -33,7 +37,9 @@ Fri Dec 18 2026
 
 from __future__ import annotations
 
-from hybrid_model_spec import build_hybrid_model
+from pathlib import Path
+
+from hybrid_model_spec import MIMIC_SEED, build_hybrid_model, load_sequential_results
 from number_of_draws import NUMBER_OF_DRAWS
 from optima import read_data
 
@@ -54,20 +60,29 @@ database = read_data()
 hybrid_model = build_hybrid_model()
 
 # %%
-# Estimate both stages with the high-level posterior-integrated coordinator.
-# --------------------------------------------------------------------------
-estimator = HybridChoiceEstimator(
-    hybrid_model,
-    database,
-    model_name='plot_h09_model_lv_gauss_seq_posterior',
-    output_directory='saved_results',
-    number_of_draws=NUMBER_OF_DRAWS,
-    seed=123,
-    numerically_safe=True,
-    calculating_second_derivatives='finite_differences',
-    max_iterations=5_000,
-)
-results = estimator.estimate(HybridEstimator.SEQ_POSTERIOR)
+# Load both stages if available, or estimate them with the high-level posterior-integrated coordinator.
+# -----------------------------------------------------------------------------------------------------
+try:
+    results = load_sequential_results(
+        Path('saved_results/plot_h09_model_lv_gauss_seq_posterior_mimic.yaml'),
+        Path('saved_results/plot_h09_model_lv_gauss_seq_posterior_seqp.yaml'),
+        HybridEstimator.SEQ_POSTERIOR,
+        seed=MIMIC_SEED,
+        number_of_draws=NUMBER_OF_DRAWS,
+    )
+except (FileNotFoundError, ValueError):
+    estimator = HybridChoiceEstimator(
+        hybrid_model,
+        database,
+        model_name='plot_h09_model_lv_gauss_seq_posterior',
+        output_directory='saved_results',
+        number_of_draws=NUMBER_OF_DRAWS,
+        seed=MIMIC_SEED,
+        numerically_safe=True,
+        calculating_second_derivatives='finite_differences',
+        max_iterations=5_000,
+    )
+    results = estimator.estimate(HybridEstimator.SEQ_POSTERIOR)
 
 # %%
 # Display the two stage summaries and the corrected second-stage parameters.
@@ -99,10 +114,11 @@ for group_name, latex_table in estimated_parameters.items():
 # %%
 # Inspect the Murphy--Topel decomposition. If the conditional choice likelihood
 # is correctly specified, the population cross terms vanish.
-if results.murphy_topel is not None:
+covariance_results = results.second_stage.raw_estimation_results
+if covariance_results.murphy_topel is not None:
     print('Naive second-stage covariance:')
-    print(results.murphy_topel.naive_covariance)
+    print(covariance_results.murphy_topel_naive_covariance)
     print('First-stage correction:')
-    print(results.murphy_topel.first_stage_correction)
+    print(covariance_results.murphy_topel_first_stage_correction)
     print('Cross-term correction:')
-    print(results.murphy_topel.cross_term_correction)
+    print(covariance_results.murphy_topel_cross_term_correction)

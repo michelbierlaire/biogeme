@@ -13,11 +13,14 @@ from test_hybrid_choice import _choice_likelihood, _database, _latent_model
 from biogeme.exceptions import BiogemeError
 from biogeme.expressions import (
     ParameterOverrides,
+    Variable,
     apply_parameter_overrides,
     list_of_free_betas_in_expression,
 )
+from biogeme.jax_calculator import CompiledFormulaEvaluator
 from biogeme.latent_variables.hybrid_choice import build_hybrid_choice_model
 from biogeme.latent_variables.hybrid_estimation import (
+    _MIMIC_CACHE_COLUMN,
     HybridChoiceEstimator,
     HybridEstimator,
 )
@@ -501,7 +504,7 @@ def test_seq_posterior_runs_two_stages_and_fixes_all_first_stage_parameters(
     for name in hybrid.first_stage_parameters:
         overrides.set(name, first_stage.get_beta_values()[name])
     expected_formula = apply_parameter_overrides(
-        hybrid.posterior_second_stage_log_likelihood, overrides
+        hybrid.fiml_log_likelihood - Variable(_MIMIC_CACHE_COLUMN), overrides
     )
     assert str(stage_two.formulas) == str(expected_formula)
     assert captured['first_stage_values'] == first_stage.get_beta_values()
@@ -544,6 +547,94 @@ def test_seq_posterior_runs_two_stages_and_fixes_all_first_stage_parameters(
     assert metadata['condition_numbers'] == {'a11': 2.0, 'a22': 3.0}
     second_stage.select_variance_covariance_type.assert_called_once_with(
         EstimateVarianceCovariance.MURPHY_TOPEL
+    )
+
+
+def test_seq_posterior_caches_mimic_once_and_preserves_objective(monkeypatch):
+    first_stage = _result(
+        beta_values={
+            'struct_alpha': 0.21,
+            'struct_sigma_log': -0.11,
+            'measurement_intercept': 0.31,
+        }
+    )
+    second_stage = _result(beta_values={'choice_beta': 0.41, 'choice_latent': -0.21})
+    FakeBiogeme.reset([first_stage, second_stage])
+    monkeypatch.setattr(
+        'biogeme.latent_variables.hybrid_estimation.BIOGEME', FakeBiogeme
+    )
+
+    cache_calls = []
+    evaluate_individual = CompiledFormulaEvaluator.evaluate_individual
+
+    def counted_evaluate_individual(self, beta_values):
+        cache_calls.append(self)
+        return evaluate_individual(self, beta_values)
+
+    monkeypatch.setattr(
+        CompiledFormulaEvaluator,
+        'evaluate_individual',
+        counted_evaluate_individual,
+    )
+
+    hybrid = _hybrid()
+    database = _database()
+    HybridChoiceEstimator(
+        hybrid,
+        database,
+        model_name='example',
+        number_of_draws=32,
+        seed=123,
+        calculating_second_derivatives='never',
+    ).estimate(
+        HybridEstimator.SEQ_POSTERIOR,
+        calculate_murphy_topel=False,
+    )
+
+    assert len(cache_calls) == 1
+    stage_two = FakeBiogeme.instances[1]
+    assert stage_two.database is not database
+    assert _MIMIC_CACHE_COLUMN not in database.dataframe
+    cached_values = stage_two.database.dataframe[_MIMIC_CACHE_COLUMN].to_numpy()
+    assert np.all(np.isfinite(cached_values))
+
+    overrides = ParameterOverrides()
+    for name in hybrid.first_stage_parameters:
+        overrides.set(name, first_stage.get_beta_values()[name])
+    symbolic_formula = apply_parameter_overrides(
+        hybrid.posterior_second_stage_log_likelihood, overrides
+    )
+    draws_management = stage_two.model_elements.draws_management
+
+    def make_evaluator(formula, evaluator_database):
+        model_elements = ModelElements.from_expression_and_weight(
+            log_like=formula,
+            weight=None,
+            adapter=RegularAdapter(database=evaluator_database),
+            draws_management=draws_management,
+            use_jit=evaluator_database.use_jit,
+        )
+        return CompiledFormulaEvaluator(
+            model_elements=model_elements,
+            second_derivatives_mode=SecondDerivativesMode.NEVER,
+            numerically_safe=False,
+        )
+
+    symbolic_evaluator = make_evaluator(symbolic_formula, database)
+    cached_evaluator = make_evaluator(stage_two.formulas, stage_two.database)
+    choice_values = {'choice_beta': 0.41, 'choice_latent': -0.21}
+
+    np.testing.assert_allclose(
+        cached_evaluator.evaluate_individual(choice_values),
+        symbolic_evaluator.evaluate_individual(choice_values),
+        rtol=1e-8,
+        atol=1e-8,
+    )
+    np.testing.assert_allclose(
+        cached_evaluator.evaluate_individual_gradients(choice_values),
+        symbolic_evaluator.evaluate_individual_gradients(choice_values),
+        rtol=1e-8,
+        atol=1e-8,
     )
 
 
@@ -821,7 +912,7 @@ def test_seq_posterior_loaded_results_fix_all_parameters_and_calculate_murphy_to
     for name in hybrid.first_stage_parameters:
         overrides.set(name, first_stage.get_beta_values()[name])
     expected_formula = apply_parameter_overrides(
-        hybrid.posterior_second_stage_log_likelihood, overrides
+        hybrid.fiml_log_likelihood - Variable(_MIMIC_CACHE_COLUMN), overrides
     )
     assert str(stage_two.formulas) == str(expected_formula)
     assert captured['first_stage_values'] == first_stage.get_beta_values()

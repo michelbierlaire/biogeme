@@ -381,6 +381,7 @@ def declared_output_matches(
         if relative.suffix.lower() == '.html':
             return [
                 working_directory / 'saved_html' / relative,
+                working_directory / 'saved_results' / relative,
                 working_directory / relative,
             ]
         if relative.suffix.lower() in DECLARED_RESULT_SUFFIXES:
@@ -413,7 +414,11 @@ def declared_output_matches(
         if relative.parts and relative.parts[0] in RESULT_DIRECTORIES:
             roots = [working_directory]
         elif relative.suffix.lower() == '.html':
-            roots = [working_directory / 'saved_html', working_directory]
+            roots = [
+                working_directory / 'saved_html',
+                working_directory / 'saved_results',
+                working_directory,
+            ]
         elif relative.suffix.lower() in DECLARED_RESULT_SUFFIXES:
             roots = [working_directory / 'saved_results', working_directory]
         else:
@@ -448,7 +453,11 @@ def declared_output_files(job: Job, directory: Path) -> list[Path]:
         if relative.parts and relative.parts[0] in RESULT_DIRECTORIES:
             return [directory / relative]
         if relative.suffix.lower() == '.html':
-            return [directory / 'saved_html' / relative, directory / relative]
+            return [
+                directory / 'saved_html' / relative,
+                directory / 'saved_results' / relative,
+                directory / relative,
+            ]
         if relative.suffix.lower() in DECLARED_RESULT_SUFFIXES:
             return [directory / 'saved_results' / relative, directory / relative]
         return [directory / relative, directory / 'saved_results' / relative]
@@ -463,7 +472,7 @@ def declared_output_files(job: Job, directory: Path) -> list[Path]:
         if relative.parts and relative.parts[0] in RESULT_DIRECTORIES:
             roots = [directory]
         elif relative.suffix.lower() == '.html':
-            roots = [directory / 'saved_html', directory]
+            roots = [directory / 'saved_html', directory / 'saved_results', directory]
         elif relative.suffix.lower() in DECLARED_RESULT_SUFFIXES:
             roots = [directory / 'saved_results', directory]
         else:

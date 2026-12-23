@@ -98,8 +98,8 @@ In this document, we present how to estimate choice models involving
 latent variables: hybrid choice models.
 
 We assume that the reader is already familiar with discrete choice
-models, and has successfully installed Biogeme. This document has been
-written using Biogeme 3.3.3 and 3.3.4.
+models, and has successfully installed Biogeme. This document is based
+on Biogeme 3.3.6.
 
 
 
@@ -841,7 +841,7 @@ parameters \(\lambda_\ell\) and the scale parameter
 the threshold parameters \(\tau_\ell\), or on the common threshold
 system \(\tau\) when thresholds are shared across indicators.
 
-Because $x_n^*$ is not observed, the individual likelihood
+Because $x_n^*$ is latent, the individual likelihood
 contribution integrates the conditional indicator likelihood over the
 distribution of the latent variables implied by the structural
 equations:
@@ -891,9 +891,9 @@ choice $i_n$ conditional on the latent variables is
 where $\mu$ is the scale parameter of the logit model and $\beta$ is
 the vector of utility parameters. Note that the logit model is adopted
 here for expositional convenience and because it is a widely used
-specification. However, the framework is fully general and can
-accommodate alternative discrete choice models, such as nested logit
-or cross-nested logit models, without any conceptual modification.
+specification. The framework is fully general and accommodates
+alternative discrete choice models, such as nested logit or cross-nested
+logit models, within the same conceptual structure.
 
 For a given individual \(n\), the observed data consist of the choice
 \(i_n\) and the vector of indicators \(I_n\). Conditional on $x_n^*$, the hybrid choice model
@@ -947,19 +947,27 @@ log-likelihood is
   \end{aligned}
 \end{equation}
 
-The integral in \eqref{eq:hcm_loglikelihood} typically has no closed
-form and is evaluated by Monte-Carlo integration.
+The integral in \eqref{eq:hcm_loglikelihood} is typically evaluated by
+Monte-Carlo integration.
 
-\subsection{Sequential estimation: posterior and prior integration}
+\subsection{Sequential estimation: reducing optimization complexity}
 \label{sec:sequential_estimation}
 
-The general sequential-versus-simultaneous estimation framework follows
-\cite{RaveDaziYaneBoldOrtu10}. We distinguish here between
-two sequential estimators that share the same first stage but use
-different distributions to integrate the latent variables in the second
-stage. The posterior/prior distinction, and the consistency and
-orthogonality arguments summarized below, are documented in the
-internal, unpublished note \texttt{proofs.tex}.
+Full-information maximum likelihood estimates the structural,
+measurement, and choice parameters through one joint optimization. Each
+objective evaluation integrates over the latent variables, and the
+optimization couples all parameter blocks. Applications with many
+indicators therefore involve a high-dimensional optimization over a
+simulated likelihood.
+
+Sequential estimation addresses this computational burden by estimating
+the structural and measurement parameters first and optimizing the choice
+parameters separately with the first-stage estimates held fixed. This
+decomposition reduces the dimension of each optimization and allows a
+completed first stage to be reused when the choice specification changes.
+We consider two likelihood-based sequential estimators that share the
+same first stage. Both retain latent-variable integration, but they differ
+in the likelihood evaluated during the second stage.
 
 Partition the parameter vector as
 \begin{equation}
@@ -968,8 +976,73 @@ Partition the parameter vector as
   \theta_2=(\beta,\mu),
 \end{equation}
 where $\theta_1$ collects the structural and measurement parameters of
-the MIMIC model, and $\theta_2$ collects the choice parameters. The exact
-individual likelihood can be factorized as
+the MIMIC model, and $\theta_2$ collects the choice parameters. Writing
+$p_1=\dim\theta_1$ and $p_2=\dim\theta_2$, FIML optimizes all $p_1+p_2$
+parameters jointly, whereas the sequential decomposition separates the
+two blocks.
+Equation~\eqref{eq:hcm_loglikelihood} represents the joint likelihood of
+the observed choice and indicators. The indicators are therefore included
+through $\Lambda_n^I$, although the integration uses the structural
+density $f(x_n^*\mid x_n)$.
+
+Posterior-integrated sequential estimation instead considers the choice
+probability conditional on the observed indicators,
+$P(i_n\mid x_n,I_n)$. Once $I_n$ is conditioned on, the latent variables
+must be averaged over their distribution conditional on those same
+indicators, $f(x_n^*\mid x_n,I_n)$. Bayes' theorem expresses this density
+as
+\begin{equation}
+  \label{eq:seq_bayes}
+  \begin{aligned}
+    f(x_n^*\mid x_n,I_n;\theta_1)
+    &=
+    \frac{
+      \Lambda_n^I(I_n\mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau)\,
+      f(x_n^*\mid x_n;\alpha)
+    }{
+      \Lambda_n^{\mathrm{MIMIC}}(\theta_1)
+    },\\
+    \Lambda_n^{\mathrm{MIMIC}}(\theta_1)
+    &=
+    \int \Lambda_n^I(I_n\mid x_n^*,x_n;\lambda,\sigma_{\upsilon},\tau)\,
+         f(x_n^*\mid x_n;\alpha)\,dx_n^*,
+  \end{aligned}
+\end{equation}
+The numerator combines the structural density of the latent variables
+with their measurement likelihood. The denominator integrates out the latent
+variables, giving the marginal likelihood of the observed indicators.
+This expression updates the structural density using the information
+contained in $I_n$.
+
+Suppressing the parameters and writing $P_n$ for the conditional choice
+probability, the conditional choice likelihood can therefore be written
+as
+\begin{equation}
+  \label{eq:seq_conditional_from_joint}
+  \begin{aligned}
+    \Lambda_n^{C\mid x,I}
+    &=
+    \int P_n f(x_n^*\mid x_n,I_n)\,dx_n^*\\
+    &=
+    \int P_n
+    \frac{\Lambda_n^I f(x_n^*\mid x_n)}
+         {\Lambda_n^{\mathrm{MIMIC}}}\,dx_n^*\\
+    &=
+    \frac{1}{\Lambda_n^{\mathrm{MIMIC}}}
+    \int P_n\,\Lambda_n^I\,f(x_n^*\mid x_n)\,dx_n^*\\
+    &=
+    \frac{\Lambda_n^{\mathrm{HCM}}}
+         {\Lambda_n^{\mathrm{MIMIC}}}.
+  \end{aligned}
+\end{equation}
+The second equality substitutes the posterior density from
+Eq.~\eqref{eq:seq_bayes}. The third takes the marginal indicator likelihood outside
+the integral because it is constant with respect to $x_n^*$, and the last
+recognizes the joint FIML integrand from Eq.~\eqref{eq:hcm_likelihood}.
+The posterior conditioning therefore results from isolating the choice
+likelihood conditional on $I_n$, and both expressions represent the same
+joint model. Multiplying both sides by $\Lambda_n^{\mathrm{MIMIC}}$ gives the
+exact individual-likelihood factorization
 \begin{equation}
   \label{eq:seq_factorization}
   \Lambda_n^{\mathrm{HCM}}(\theta_1,\theta_2)
@@ -981,6 +1054,7 @@ where $\Lambda_n^{C\mid x,I}$ is the choice probability conditional on
 the observed covariates and indicators, obtained by integrating over the
 posterior density of the latent variables. Define
 \begin{equation}
+  \label{eq:seq_loglikelihoods}
   \ell_{1n}(\theta_1)=\log\Lambda_n^{\mathrm{MIMIC}}(\theta_1),
   \qquad
   \ell_{2n}(\theta_1,\theta_2)
@@ -994,91 +1068,122 @@ one stage, whereas sequential estimation first computes
   \hat\theta_1
   =\arg\max_{\theta_1}\sum_{n=1}^N\ell_{1n}(\theta_1).
 \end{equation}
+This is a $p_1$-dimensional MIMIC optimization. With $\hat\theta_1$
+available, the second stage optimizes only the $p_2$ choice parameters.
+SEQ-Post obtains that second stage from the exact
+conditional-choice factor, thereby reducing the optimization dimension
+while retaining the joint FIML integrand in its numerator.
 
 The posterior density appearing in the conditional choice probability is
-obtained from Bayes' theorem:
-\begin{equation}
-  \label{eq:seq_bayes}
-  f(x_n^*\mid x_n,I_n;\theta_1)
-  =
-  \frac{
-    \Lambda_n^I(I_n\mid x_n^*,x_n;\kappa)\,
-    f(x_n^*\mid x_n;\alpha)
-  }{
-    \Lambda_n^{\mathrm{MIMIC}}(\theta_1)
-  },
-\end{equation}
-where $\kappa$ collects the measurement parameters. The structural
-density plays the role of a prior, and the measurement likelihood updates
-it using the indicators observed for individual $n$.
+given by Eq.~\eqref{eq:seq_bayes}.
 
-\paragraph{Posterior-integrated sequential estimation (SEQ).}
+\paragraph{Posterior-integrated sequential estimation (SEQ-Post).}
 The second stage maximizes the conditional-choice log-likelihood with
 all first-stage parameters fixed at their estimates:
 \begin{equation}
   \label{eq:seq_posterior_estimator}
-  \hat\theta_2^{\mathrm{SEQ}}
+  \hat\theta_2^{\mathrm{Post}}
   =\arg\max_{\theta_2}\sum_{n=1}^N
   \ell_{2n}(\hat\theta_1,\theta_2),
 \end{equation}
-where
+where, using the definition in Eq.~\eqref{eq:seq_loglikelihoods},
 \begin{equation}
-  \Lambda_n^{C\mid x,I}(\hat\theta_1,\theta_2)
+  \label{eq:seq_posterior_probability}
+  \ell_{2n}(\hat\theta_1,\theta_2)
   =
-  \int P_n(i_n\mid x_n,I_n,x_n^*;\theta_2)\,
+  \log\Lambda_n^{C\mid x,I}(\hat\theta_1,\theta_2)
+  =
+  \log\int P_n(i_n\mid x_n,I_n,x_n^*;\theta_2)\,
   f(x_n^*\mid x_n,I_n;\hat\theta_1)\,dx_n^*.
 \end{equation}
 The notation allows the indicators to enter the choice probability
-directly, although they are absent from the utility in the standard ICLV
-specification used in the case study. In Biogeme, the per-individual
-objective is evaluated using the identity
-\begin{equation}
-  \label{eq:seq_posterior_implementation}
-  \ell_{2n}(\hat\theta_1,\theta_2)
-  =
-  \log\operatorname{MC}(\Lambda_n^I P_n)
-  -
-  \log\operatorname{MC}(\Lambda_n^I),
-\end{equation}
-that is, the FIML contribution minus the first-stage contribution. This
-expression explains why all first-stage parameters must remain fixed
-during the second-stage optimization.
+directly. In the standard ICLV specification used in the case study,
+they affect the choice probability through the posterior density.
+SEQ-Post therefore targets $P(i_n\mid x_n,I_n)$.
 
-\paragraph{Prior-integrated sequential estimation (SEQ-$x$).}
-The alternative sequential estimator integrates the choice probability
-over the structural density rather than the posterior:
+SEQ-Post reduces the optimization dimension while
+retaining the measurement likelihood in its second-stage numerator.
+SEQ-Prior uses a lighter choice-stage objective: it
+integrates only the choice probability over the structural density. This
+produces the marginal choice likelihood $P(i_n\mid x_n)$, with the
+measurement likelihood confined to the first stage.
+
+This computational simplification defines a different statistical
+estimator. SEQ-Post targets the choice probability conditional on
+$(x_n,I_n)$, whereas SEQ-Prior targets the marginal choice probability
+conditional on $x_n$. Consistency of SEQ-Prior therefore relies on the
+standard ICLV conditional-independence assumption and identification from
+the marginal choice likelihood.
+
+\paragraph{Prior-integrated sequential estimation (SEQ-Prior).}
+In the standard ICLV specification used here, the choice probability
+conditional on the covariates and latent variables is independent of
+the indicators. Let $\theta_{1,c}$ denote the subvector of $\theta_1$
+occurring in the second-stage choice expression, including the structural
+parameters $\alpha$. SEQ-Prior averages the choice probability over the
+structural density:
 \begin{equation}
   \label{eq:seqx_prior_probability}
-  \Lambda_n^{C\mid x}(\hat\theta_1,\theta_2)
+  \Lambda_n^{C\mid x}(\hat\theta_{1,c},\theta_2)
   =
-  \int P_n(i_n\mid x_n,I_n,x_n^*;\theta_2)\,
+  \int P_n(i_n\mid x_n,x_n^*;\hat\theta_{1,c},\theta_2)\,
   f(x_n^*\mid x_n;\hat\alpha)\,dx_n^*.
 \end{equation}
+The right-hand side uses two fixed inputs from the first stage:
+$\hat\theta_{1,c}$ in the choice probability and $\hat\alpha$ in the
+structural density. Both are subvectors of $\hat\theta_1$.
+FIML and SEQ-Prior use the structural density in distinct likelihood
+constructions. FIML includes the indicator likelihood in the joint
+integral and estimates all parameters jointly. SEQ-Prior uses only the
+choice probability in its second-stage integral with the first-stage
+estimates held fixed.
 Writing $\widetilde{\ell}_{2n}=\log\Lambda_n^{C\mid x}$, the second stage
 is
 \begin{equation}
   \label{eq:seqx_estimator}
-  \hat\theta_2^{x}
+  \hat\theta_2^{\mathrm{Prior}}
   =\arg\max_{\theta_2}\sum_{n=1}^N
-  \widetilde{\ell}_{2n}(\hat\theta_1,\theta_2).
+  \widetilde{\ell}_{2n}(\hat\theta_{1,c},\theta_2).
 \end{equation}
-The indicators therefore do not enter the second-stage integration. Only
-the first-stage parameters occurring in the choice expression, denoted by
-$\theta_{1,c}$, are fixed during optimization. In Biogeme, this block is
-called
-\begin{center}
-  \texttt{choice\_first\_stage\_parameters}.
-\end{center}
-The complete first-stage parameter vector is nevertheless retained when
-calculating two-stage standard errors.
+The second-stage integration therefore uses the covariates and latent
+variables, with all elements of $\hat\theta_{1,c}$ held fixed.
 
-Table~\ref{tab:sequential_estimators} summarizes the distinction. The
-cross-covariance $\Gamma$ between the first- and second-stage scores is
-zero in population for posterior-integrated SEQ, but is generally nonzero
-for SEQ-$x$. Consequently, conventional second-stage standard errors are
-asymptotically too small for posterior SEQ, whereas they can be too small
-or too large for SEQ-$x$. Section~\ref{sec:standard_errors} presents the
-corresponding Murphy--Topel covariance calculations.
+SEQ-Prior has a direct interpretation for applied forecasting. During
+estimation, the indicators contribute to the MIMIC stage and help identify
+the latent-variable distribution. In forecasting, indicators are generally
+unavailable, so predictions rely on the observed covariates and the
+estimated structural density. The forecast is expressed as
+\begin{equation}
+  \label{eq:seqx_forecasting}
+  \widehat P(i\mid x)
+  =
+  \int P\!\left(i\mid x,x^*;\hat\theta_{1,c},\hat\theta_2\right)
+  f(x^*\mid x;\hat\alpha)\,dx^*.
+\end{equation}
+Equation~\eqref{eq:seqx_forecasting} has the same form as the second-stage
+integral in Eq.~\eqref{eq:seqx_prior_probability}: both average the choice
+probability over the structural distribution.
+SEQ-Prior therefore uses the same marginal choice probability $P(i\mid x)$
+for estimation and forecasting. The same marginal forecasting calculation
+can also be used after FIML estimation.
+
+Table~\ref{tab:sequential_estimators} summarizes the distinction.
+Fixing $\hat\theta_1$ during the second-stage optimization simplifies
+estimation while leaving its sampling uncertainty in the two-stage
+estimator. Section~\ref{sec:standard_errors} derives the corresponding
+Murphy--Topel correction.
+Under correct specification of the conditional choice likelihood,
+the cross-covariance $\Gamma$ between the two stage scores vanishes
+in population for SEQ-Post. The remaining first-stage
+variance correction is positive semidefinite. Its diagonal is therefore
+nonnegative, so the conventional variance and standard error for a
+given coefficient are asymptotically no larger than their corrected
+counterparts, and can be equal. The fitted cross term can nevertheless
+be nonzero in a finite sample. For SEQ-Prior, the population
+cross-covariance is generally nonzero and the net variance correction
+can have either sign. Section~\ref{sec:standard_errors} derives the
+corrections, and Table~\ref{tab:mt_case_study} shows their values in
+the three sequential fits.
 
 \begin{table}[htb]
   \centering
@@ -1087,56 +1192,57 @@ corresponding Murphy--Topel covariance calculations.
   \label{tab:sequential_estimators}
   \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.6cm}}
     \hline
-    Property & Posterior-integrated SEQ & Prior-integrated SEQ-$x$ \\
+    Property & SEQ-Post & SEQ-Prior \\
     \hline
     Integration density
     & Posterior $f(x_n^*\mid x_n,I_n;\theta_1)$
     & Structural density $f(x_n^*\mid x_n;\alpha)$ \\
-    Indicators in stage 2
-    & Retained through the posterior
-    & Not used in the integration \\
+    Second-stage objective
+    & Conditional choice $P(i_n\mid x_n,I_n)$
+    & Marginal choice $P(i_n\mid x_n)$ \\
+    Likelihood components in stage 2
+    & Measurement and choice
+    & Choice \\
+    Parameters optimized in stage 2
+    & $\theta_2$
+    & $\theta_2$ \\
     Parameters fixed in stage 2
     & All $\theta_1$
     & Choice-related subset $\theta_{1,c}$ \\
+    Main computational saving
+    & Separate optimizations and first-stage reuse
+    & Separate optimizations, a lighter choice-stage objective, and first-stage reuse \\
+    Statistical requirement
+    & Correct conditional choice likelihood
+    & Standard ICLV conditional independence and marginal identification \\
     Score cross-covariance $\Gamma$
-    & Zero in population
+    & Zero in population under correct specification of the conditional choice likelihood
     & Generally nonzero \\
     Conventional stage-2 standard errors
-    & Asymptotically too small
+    & Asymptotically at most as large as the corrected standard errors under that condition
     & May be too small or too large \\
     \hline
   \end{tabular}
 \end{table}
 
 \paragraph{Consistency and efficiency.}
-It can be shown that posterior-integrated SEQ is consistent under correct
+It can be shown that SEQ-Post is consistent under correct
 specification and the usual identification and regularity conditions.
-SEQ-$x$ is consistent in the standard ICLV case, where the choice is
+SEQ-Prior is consistent in the standard ICLV case, where the choice is
 independent of the indicators given the covariates and latent variables,
 provided that $\theta_2$ is identified from the marginal choice
-likelihood. If the indicators enter the utility directly, SEQ-$x$
-generally converges to a pseudo-true value. If the indicators are
-independent of the latent variables given $x_n$, the posterior and
-structural densities coincide, and the two sequential estimators are
-identical.
+likelihood. If the indicators enter the utility directly, SEQ-Prior
+generally converges to a pseudo-true value. In the standard ICLV
+case, if the indicators are independent of the latent variables
+given $x_n$, the posterior and structural densities coincide. The
+two sequential estimators then maximize the same choice objective.
 
-It can also be shown that, with known $\theta_1$, posterior SEQ is at
-least as efficient as SEQ-$x$. With an estimated first stage, there is
-\textbf{no universal efficiency ranking}: posterior SEQ benefits from
-reliable indicators and a precise first stage, whereas SEQ-$x$ can
+It can also be shown that, with known $\theta_1$, SEQ-Post is at
+least as efficient as SEQ-Prior. With an estimated first stage, the
+\textbf{efficiency ranking is case-specific}: SEQ-Post benefits from
+reliable indicators and a precise first stage, whereas SEQ-Prior can
 benefit from score correlation when the indicators are unreliable. FIML
 is asymptotically efficient under correct specification.
-
-\paragraph{Practical reuse of the first stage.}
-Sequential estimation also offers a computational advantage during model
-development. Saved first-stage results can be retained while the choice
-specification is modified and re-estimated, provided that the data and
-the structural and measurement specifications remain unchanged. Only
-first-stage optimization is skipped: the derivatives required for valid
-two-stage inference must still be calculated. The maximized
-log-likelihoods and likelihood-based information criteria of the two
-stages are reported separately and are not summed or presented as joint
-FIML statistics.
 
 \subsection{Standard errors and inference}
 \label{sec:standard_errors}
@@ -1170,75 +1276,141 @@ or to the BHHH estimate
   = \frac{1}{N}\Omega(\hat\theta)^{-1}
   = \left(\sum_{n=1}^N s_n(\hat\theta)s_n(\hat\theta)'\right)^{-1}.
 \end{equation}
-The sandwich estimate is robust to failure of the information equality
-and is the default in Biogeme when the Hessian is available.
+The sandwich estimate is robust to failure of the information equality.
 
-Biogeme exposes these choices through
-\texttt{EstimateVarianceCovariance}: \texttt{Rao-Cramer},
-\texttt{BHHH}, \texttt{Robust}, \texttt{Bootstrap}, and
-\texttt{Murphy-Topel}. The header of each parameter table identifies
-the estimator used. When the Hessian is not computed during estimation,
-as in the hybrid examples where
-\texttt{calculating\_second\_derivatives='never'} is used for
-computational reasons, the default is \texttt{BHHH}. The BHHH estimate
-is asymptotically valid under correct specification, but it can differ
-from the inverse-Hessian and robust estimates in finite samples.
-Computing the Hessian at the solution makes the robust sandwich
-available without changing the optimizer.
+For simulated likelihoods, the derivatives and covariance estimates
+are conditional on the simulation draws. Monte Carlo variability can be
+assessed by increasing the draw count or replicating the estimation with
+different seeds.
 
-For models estimated by Monte Carlo integration, the likelihood is a
-simulated likelihood. The derivatives used for the standard errors are
-computed for the simulated likelihood with the draws held fixed. The
-reported standard errors are therefore conditional on the simulation
-draws and do not include Monte Carlo variability. With 50,000 draws
-this variability is expected to be small, but it can be checked by
-increasing the number of draws or by replicating the estimation with
-different seeds. The high-level hybrid estimator reuses the frozen
-draw managers from the estimation stages when it computes scores and
-Hessians, so the covariance calculation corresponds to the same
-simulated likelihood as the optimization.
-
-For the prior-integrated sequential estimator SEQ-\(x\), the second
-stage maximizes \(\ell_2(\hat\theta_1,\theta_2)\) with the first-stage
-estimate \(\hat\theta_1\) held fixed. The conventional second-stage
-covariance,
+\paragraph{Two-stage score expansion.}
+For either sequential estimator, write \(s_{1n}\) and \(s_{2n}\)
+for the individual first- and second-stage scores, respectively.
+The latter is the derivative of the second-stage contribution with
+respect to \(\theta_2\). Let \(A_{ij}\) be the negative expected
+derivative of \(s_{in}\) with respect to \(\theta_j\), and let
+\(\theta_1^0,\theta_2^0\) denote the population targets. Expanding
+the estimating equations for both stages gives
 \begin{equation}
-  \frac{1}{N}A_{22}^{-1}\Omega_2 A_{22}^{-1},
+  \label{eq:two_stage_expansion}
+  \sqrt{N}(\hat\theta_2-\theta_2^0)
+  =
+  A_{22}^{-1}\frac{1}{\sqrt{N}}\sum_{n=1}^N s_{2n}
+  -
+  C\frac{1}{\sqrt{N}}\sum_{n=1}^N s_{1n}
+  + o_p(1),
+  \qquad
+  C = A_{22}^{-1}A_{21}A_{11}^{-1},
 \end{equation}
-treats \(\hat\theta_1\) as known and ignores both the sampling
-variability of the first stage and the covariance between the two
-stages' scores. The full Murphy--Topel covariance is
+where the scores on the right are evaluated at the population targets.
+Using sample counterparts, the general Murphy--Topel covariance is
 \begin{equation}
+  \label{eq:murphy_topel_general}
   \widehat{\operatorname{Var}}(\hat\theta_2)
   = \frac{1}{N}\left[
-  A_{22}^{-1}\Omega_2 A_{22}^{-1}
-  + C\Omega_1 C'
-  - A_{22}^{-1}\Gamma C'
-  - C\Gamma' A_{22}^{-1}
+    A_{22}^{-1}\Omega_2 A_{22}^{-\top}
+    + C\Omega_1 C'
+    - A_{22}^{-1}\Gamma C'
+    - C\Gamma' A_{22}^{-\top}
   \right],
 \end{equation}
-where
-\begin{equation}
-  C = A_{22}^{-1}A_{21}A_{11}^{-1},\qquad
-  \Omega_1 = \frac{1}{N}\sum_n s_{1n}s_{1n}',\qquad
-  \Omega_2 = \frac{1}{N}\sum_n s_{2n}s_{2n}',\qquad
-  \Gamma = \frac{1}{N}\sum_n s_{2n}s_{1n}',
-\end{equation}
-and \(A_{11}\), \(A_{22}\), and \(A_{21}\) are the average negative
-Hessian blocks of the first-stage and second-stage objectives. The
-cross terms can be positive or negative, so conventional second-stage
-standard errors can be too small or too large. The implementation uses
-Hessian-based bread matrices and does not assume the information
-equality; it reports the naive covariance, the first-stage
-transmission term, and the cross-term correction separately. A
-two-stage bootstrap that repeats both stages on each resample is an
-alternative, but it is not implemented in production;
-posterior-integrated SEQ is not covered by this document.
+where \(\Omega_j=N^{-1}\sum_n s_{jn}s_{jn}'\) and
+\(\Gamma=N^{-1}\sum_n s_{2n}s_{1n}'\), with the scores and
+derivative blocks evaluated at the fitted parameters.
+The first term is the conventional second-stage sandwich conditional
+on the fitted first stage. The second propagates first-stage
+uncertainty. The last two account for the covariance between the
+stage scores. For SEQ-Prior, this covariance is generally nonzero,
+and the cross terms can have either sign.
 
-For FIML, the joint likelihood is maximized in one step, so the usual
-one-stage asymptotic covariance applies and no Murphy--Topel correction
-is needed. FIML and SEQ-\(x\) standard errors are not directly
-comparable because they refer to different estimators and objectives.
+\paragraph{SEQ-Post.}
+When the conditional choice likelihood is correctly specified, its
+score has zero conditional mean given \((I_n,x_n)\). The first-stage
+score is a function of \((I_n,x_n)\), so the population cross term
+vanishes. The corresponding asymptotic covariance for the estimator is
+\begin{equation}
+  \label{eq:posterior_mt}
+  \frac{1}{N}\left[A_{22}^{-1}\Omega_2 A_{22}^{-\top}
+                  + C\Omega_1 C'\right].
+\end{equation}
+If both likelihood stages are correctly specified, the information
+equality gives \(\Omega_1=A_{11}\) and \(\Omega_2=A_{22}\),
+so this expression becomes
+\begin{equation}
+  \label{eq:posterior_mt_information}
+  \frac{1}{N}\left[
+    A_{22}^{-1}
+    + A_{22}^{-1} A_{21} A_{11}^{-1} A_{21}' A_{22}^{-1}
+  \right].
+\end{equation}
+The sample cross term can still be nonzero.
+Table~\ref{tab:mt_case_study} illustrates how the components contribute
+to the variance of the car-attitude coefficient in H08--H10.
+
+A two-stage bootstrap would repeat both fits on each resample.
+For panel data, scores should be aggregated at the independent
+individual level, and resampling should preserve the full panels.
+
+For FIML, the joint likelihood is maximized in one step and the
+one-stage covariance applies.
+
+\subsection{Implementation in Biogeme}
+\label{sec:biogeme_implementation}
+
+Biogeme implements the separate optimizations, likelihood caching, and
+checkpoint reuse described above. The following details are relevant when
+interpreting computational cost and reported inference.
+
+\paragraph{Posterior-integrated objective.}
+Biogeme evaluates the per-individual posterior-integrated objective using
+the identity
+\begin{equation}
+  \label{eq:seq_posterior_implementation}
+  \ell_{2n}(\hat\theta_1,\theta_2)
+  =
+  \log\operatorname{MC}(\Lambda_n^I P_n)
+  -
+  \log\operatorname{MC}(\Lambda_n^I).
+\end{equation}
+The first term is the joint simulated-likelihood expression evaluated at
+$(\hat\theta_1,\theta_2)$, and the second is the MIMIC expression evaluated
+at $\hat\theta_1$. During second-stage optimization, Biogeme computes the
+fixed per-observation MIMIC contributions once using the second-stage
+draws and caches them in a private database. The joint numerator is
+evaluated at each iteration. The original symbolic expression is retained
+for the first-stage derivatives required by Murphy--Topel inference.
+
+\paragraph{Parameter blocks and covariance calculations.}
+For SEQ-Prior, the choice-related first-stage parameters are specified in
+\begin{center}
+  \texttt{choice\_first\_stage\_parameters}.
+\end{center}
+The complete first-stage parameter vector is retained for two-stage
+standard errors. Biogeme uses the robust sandwich covariance by default
+when the Hessian is available. For both sequential estimators, it
+evaluates the general sandwich in Eq.~\eqref{eq:murphy_topel_general} and
+reports the conventional second-stage covariance, the first-stage
+correction, and the cross-term correction separately.
+
+The high-level estimator reuses the draw managers from estimation when
+computing scores and Hessians, so the derivatives correspond to the same
+simulated likelihood. The header of each parameter table identifies the
+covariance estimator. The baseline H01 and the H02--H05 runs report robust
+sandwich standard errors. H02--H05 use finite-difference Hessians. The
+generated ordered-probit example H06 uses the BHHH covariance based on
+first-derivative scores. H08--H10 use finite-difference Hessians for the
+two-stage correction.
+
+\paragraph{Reusing first-stage results.}
+Saved first-stage results can be retained while the choice specification
+is modified and re-estimated, provided that the data and the structural
+and measurement specifications remain unchanged. A checkpoint replaces
+first-stage optimization, while the derivatives required for valid
+two-stage inference are still calculated. A loaded first stage, as in H10,
+still contributes sampling uncertainty. Its derivatives are evaluated for
+the same data, model, and simulation design used to fit the checkpoint.
+The maximized log-likelihoods and likelihood-based information criteria
+of the two stages are reported separately as stage-specific statistics.
 
 \section{A case study}
 \label{sec:example}
@@ -1274,7 +1446,7 @@ the continuous case for the measurement equations in order to focus on
 the structural equation, the measurement equation, and the associated
 normalization issues. Once this foundation is established, the latent
 variable is incorporated into a mode choice model, first using the
-prior-integrated sequential estimator SEQ-\(x\) and then using
+prior-integrated sequential estimator SEQ-Prior and then using
 full-information maximum likelihood (FIML). This allows us to contrast
 the two estimation strategies for the full hybrid formulation described
 in Section~\ref{sec:hcm}.
@@ -1313,19 +1485,21 @@ The recommended execution order is:
 \begin{enumerate}
   \item \texttt{plot\_h01\_mode\_logit.py}: baseline mode-choice model;
   \item \texttt{plot\_h02\_lv\_mimic\_gauss.py}: Gaussian MIMIC model;
-  \item \texttt{plot\_h03\_mode\_lv\_gauss\_seq.py}: self-contained prior-integrated SEQ-\(x\) hybrid model;
-  \item \texttt{plot\_h04\_mode\_lv\_gauss\_simult.py}: Gaussian FIML model;
-  \item \texttt{plot\_h05\_mode\_lv\_ordlogit\_simult.py}: ordered-logit FIML model;
-  \item \texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}: ordered-probit FIML model;
-  \item \texttt{plot\_h07\_mode\_lv\_ordprobit\_simult\_generated.py}: generated low-level implementation of H06;
-  \item \texttt{plot\_h08\_mode\_lv\_parameter\_overrides.py}: build-only parameter-override example.
+  \item \texttt{plot\_h03\_mode\_lv\_gauss\_simult.py}: Gaussian FIML model;
+  \item \texttt{plot\_h04\_mode\_lv\_ordlogit\_simult.py}: ordered-logit FIML model;
+  \item \texttt{plot\_h05\_mode\_lv\_ordprobit\_simult.py}: ordered-probit FIML model;
+  \item \texttt{plot\_h06\_mode\_lv\_ordprobit\_simult\_generated.py}: generated low-level implementation of H05;
+  \item \texttt{plot\_h07\_mode\_lv\_parameter\_overrides.py}: build-only parameter-override example;
+  \item \texttt{plot\_h08\_mode\_lv\_gauss\_seq.py}: SEQ-Prior;
+  \item \texttt{plot\_h09\_mode\_lv\_gauss\_seq\_posterior.py}: SEQ-Post;
+  \item \texttt{plot\_h10\_mode\_lv\_gauss\_seq\_reuse.py}: SEQ-Prior with a saved H02 first stage and public transport waiting time.
 \end{enumerate}
 
-H03 runs its own MIMIC and marginal-choice stages and does not read the
-H02 YAML file. H02 and H04--H07 retain their checkpoint-based workflows;
-H08 stops after expression construction and performs no estimation. The
-examples otherwise share the same data preparation and latent-variable
-structure.
+H08 and H09 estimate their own MIMIC stages in a standalone run.
+H10 loads the H02 checkpoint, so run H02 first and run H10 from a
+working directory where it can find that checkpoint. H07 stops after
+expression construction. The estimation examples share the same data
+preparation.
 
 The hybrid examples use 50,000 simulation draws and may require
 substantial computation time. For an initial smoke test, the shared
@@ -1533,27 +1707,27 @@ required to evaluate the hybrid choice model likelihood
 \begin{tabular}{ll}
 Number of estimated parameters & 7 \\
 Sample size & 889 \\
-Init log likelihood & -5937.274 \\
-Final log likelihood & -508.6166 \\
-Akaike Information Criterion & 1031.233 \\
-Bayesian Information Criterion & 1064.764 \\
-Optimization time & \verb$0:00:01.416986$ \\
+Init log likelihood & -5936.166 \\
+Final log likelihood & -486.6121 \\
+Akaike Information Criterion & 987.2241 \\
+Bayesian Information Criterion & 1020.755 \\
+Optimization time & \verb$0:00:00.876450$ \\
 \end{tabular}
 
 \vspace{0.5cm}
 
 \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                        &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust}  &  \multicolumn{4}{l}{}  \\
+                        &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
               &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
 \hline
- choice\_scale\_parameter & 0&0782 & 0&0187 & 4&18 & 2&97e-05 \\
- choice\_asc\_car & -3&07 & 5&03 & -0&609 & 0&542 \\
- choice\_asc\_pt & -8&71 & 5&90 & -1&48 & 0&140 \\
- choice\_beta\_time\_pt & -12&2 & 4&26 & -2&86 & 0&00424 \\
- choice\_beta\_time\_car & -26&0 & 8&84 & -2&94 & 0&00328 \\
- choice\_beta\_dist\_work & -2&61 & 0&840 & -3&11 & 0&00186 \\
- choice\_beta\_dist\_other\_purposes & -4&12 & 1&22 & -3&38 & 0&000732 \\
+ choice\_scale\_parameter & 0&0703 & 0&0181 & 3&87 & 0&000107 \\
+ choice\_asc\_car & -2&66 & 5&71 & -0&467 & 0&641 \\
+ choice\_asc\_pt & -9&39 & 6&80 & -1&38 & 0&167 \\
+ choice\_beta\_time\_pt & -15&0 & 5&16 & -2&90 & 0&00370 \\
+ choice\_beta\_time\_car & -30&9 & 10&6 & -2&91 & 0&00362 \\
+ choice\_beta\_dist\_work & -2&93 & 0&985 & -2&98 & 0&00292 \\
+ choice\_beta\_dist\_other\_purposes & -4&69 & 1&47 & -3&20 & 0&00137 \\
 \end{tabular}
 \caption{Estimation results for the baseline mode choice model}
 \label{tab:example1_results}
@@ -1564,13 +1738,13 @@ are consistent with expectations. The estimated coefficients
 associated with travel time and distance are all negative and
 statistically significant, indicating that longer travel times and
 greater distances reduce utility. Because the cost coefficient is
-fixed to \(-1\), the time coefficients can be interpreted as values of
-time expressed in monetary units. Their magnitudes suggest a larger
-value of time for car users than for public transport users. Distance
+fixed to \(-1\) and travel times enter in hours, the negatives of
+the time coefficients give values of time of about CHF~30.9 per hour
+for car and CHF~15.0 per hour for public transport. Distance
 has a significant effect on the utility of slow modes, with a stronger
-impact for non-work trips than for work trips. Finally, the estimated
-scale parameter is positive and statistically significant, confirming
-the validity of the chosen normalization.
+impact for non-work trips than for work trips in the point estimates.
+The estimated scale parameter is 0.0703 under the normalization that
+fixes the cost coefficient at \(-1\).
 
 \FloatBarrier
 
@@ -1777,12 +1951,13 @@ is used explicitly.
   \begin{tabular}{ll}
     Number of estimated parameters & 32 \\
 Sample size & 889 \\
-Init log likelihood & -26577.53 \\
-Final log likelihood & -13029.98 \\
-Akaike Information Criterion & 26123.95 \\
-Bayesian Information Criterion & 26277.24 \\
+Init log likelihood & -24485.36 \\
+Final log likelihood & -10693.84 \\
+Akaike Information Criterion & 21451.68 \\
+Bayesian Information Criterion & 21604.96 \\
 Number of draws & 50000 \\
-Optimization time & \verb$0:25:49.527588$ \\
+Optimization time & \verb$0:31:25.982788$ \\
+Standard errors & Robust sandwich \\
 \end{tabular}
 \caption{Estimation results for the MIMIC model (continuous
   measurement): summary statistics}
@@ -1792,16 +1967,17 @@ Optimization time & \verb$0:25:49.527588$ \\
 \begin{table}[htb]
   \centering \small \ttfamily
 \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+        & \multicolumn{2}{l}{} & \multicolumn{2}{l}{Robust sandwich} & \multicolumn{4}{l}{} \\
         &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- struct\_car\_centric\_attitude\_intercept & -2&64 & 0&115 & -23&0 & 0&00 \\ 
- struct\_car\_centric\_attitude\_top\_manager & 0&0914 & 0&143 & 0&638 & 0&523 \\ 
- struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&237 & 0&102 & 2&32 & 0&0203 \\ 
- struct\_car\_centric\_attitude\_high\_education & -0&541 & 0&130 & -4&15 & 3&27e-05 \\ 
- struct\_car\_centric\_attitude\_low\_education & 0&123 & 0&125 & 0&983 & 0&326 \\ 
- struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&0998 & 0&560 & 0&178 & 0&859 \\ 
- struct\_car\_centric\_attitude\_sigma\_log & -0&00271 & 0&0740 & -0&0366 & 0&971 \\ 
+ struct\_car\_centric\_attitude\_intercept & -2&65 & 0&100 & -26&4 & 0&00 \\
+ struct\_car\_centric\_attitude\_top\_manager & 0&0953 & 0&124 & 0&769 & 0&442 \\
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&310 & 0&0928 & 3&34 & 0&000842 \\
+ struct\_car\_centric\_attitude\_high\_education & -0&487 & 0&120 & -4&06 & 4&96e-05 \\
+ struct\_car\_centric\_attitude\_low\_education & 0&183 & 0&109 & 1&69 & 0&0920 \\
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&144 & 0&429 & 0&336 & 0&737 \\
+ struct\_car\_centric\_attitude\_sigma\_log & -0&0366 & 0&0450 & -0&814 & 0&415 \\
 \end{tabular}
 \caption{Estimation results for the MIMIC model (continuous
   measurement): structural equation}
@@ -1809,43 +1985,43 @@ Optimization time & \verb$0:25:49.527588$ \\
 \end{table}
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
  \hline
- measurement\_Envir01\_sigma\_log & 0&00969 & 0&0450 & 0&215 & 0&829 \\ 
+ measurement\_Envir01\_sigma\_log & -0&0651 & 0&0462 & -1&41 & 0&159 \\
 \hline
- measurement\_intercept\_Envir02 & 1&76 & 0&160 & 11&0 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&597 & 0&0574 & -10&4 & 0&00 \\ 
- measurement\_Envir02\_sigma\_log & 0&0247 & 0&0271 & 0&910 & 0&363 \\ 
+ measurement\_intercept\_Envir02 & 1&67 & 0&153 & 10&9 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&641 & 0&0563 & -11&4 & 0&00 \\
+ measurement\_Envir02\_sigma\_log & -0&0610 & 0&0321 & -1&90 & 0&0572 \\
 \hline
- measurement\_intercept\_Envir06 & 3&30 & 0&101 & 32&8 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&376 & 0&0385 & -9&77 & 0&00 \\ 
- measurement\_Envir06\_sigma\_log & -0&303 & 0&0183 & -16&5 & 0&00 \\ 
+ measurement\_intercept\_Envir06 & 3&33 & 0&115 & 28&9 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&376 & 0&0395 & -9&53 & 0&00 \\
+ measurement\_Envir06\_sigma\_log & -0&404 & 0&0406 & -9&94 & 0&00 \\
 \hline
- measurement\_intercept\_Mobil03 & 2&86 & 0&156 & 18&3 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&150 & 0&0550 & -2&73 & 0&00629 \\ 
- measurement\_Mobil03\_sigma\_log & 0&289 & 0&0286 & 10&1 & 0&00 \\ 
+ measurement\_intercept\_Mobil03 & 2&49 & 0&131 & 19&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&195 & 0&0464 & -4&21 & 2&57e-05 \\
+ measurement\_Mobil03\_sigma\_log & 0&0686 & 0&0215 & 3&19 & 0&00144 \\
 \hline
- measurement\_intercept\_Mobil05 & 2&42 & 0&172 & 14&0 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&339 & 0&0607 & -5&59 & 2&25e-08 \\ 
- measurement\_Mobil05\_sigma\_log & 0&320 & 0&0288 & 11&1 & 0&00 \\ 
+ measurement\_intercept\_Mobil05 & 2&00 & 0&139 & 14&4 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&403 & 0&0502 & -8&03 & 8&88e-16 \\
+ measurement\_Mobil05\_sigma\_log & 0&104 & 0&0229 & 4&52 & 6&24e-06 \\
 \hline
- measurement\_intercept\_Mobil08 & 3&22 & 0&150 & 21&4 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&336 & 0&0550 & 6&11 & 9&73e-10 \\ 
- measurement\_Mobil08\_sigma\_log & 0&141 & 0&0255 & 5&52 & 3&36e-08 \\ 
+ measurement\_intercept\_Mobil08 & 3&16 & 0&143 & 22&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&343 & 0&0501 & 6&84 & 7&91e-12 \\
+ measurement\_Mobil08\_sigma\_log & 0&0189 & 0&0253 & 0&747 & 0&455 \\
 \hline
- measurement\_intercept\_Mobil09 & 2&95 & 0&133 & 22&1 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&351 & 0&0498 & -7&05 & 1&80e-12 \\ 
- measurement\_Mobil09\_sigma\_log & 0&0575 & 0&0196 & 2&94 & 0&00329 \\ 
+ measurement\_intercept\_Mobil09 & 2&68 & 0&140 & 19&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&427 & 0&0500 & -8&55 & 0&00 \\
+ measurement\_Mobil09\_sigma\_log & -0&133 & 0&0326 & -4&08 & 4&52e-05 \\
 \hline
- measurement\_intercept\_Mobil10 & 5&30 & 0&266 & 19&9 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&533 & 0&0896 & 5&95 & 2&73e-09 \\ 
- measurement\_Mobil10\_sigma\_log & 0&594 & 0&0428 & 13&9 & 0&00 \\ 
+ measurement\_intercept\_Mobil10 & 4&33 & 0&175 & 24&7 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&563 & 0&0617 & 9&12 & 0&00 \\
+ measurement\_Mobil10\_sigma\_log & 0&171 & 0&0283 & 6&04 & 1&56e-09 \\
 \hline
- measurement\_intercept\_LifSty07 & 2&49 & 0&141 & 17&7 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&0866 & 0&0488 & 1&77 & 0&0761 \\ 
- measurement\_LifSty07\_sigma\_log & 0&217 & 0&0247 & 8&76 & 0&00 \\
+ measurement\_intercept\_LifSty07 & 2&48 & 0&128 & 19&4 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&134 & 0&0463 & 2&89 & 0&00390 \\
+ measurement\_LifSty07\_sigma\_log & -0&000186 & 0&0221 & -0&00840 & 0&993 \\
  \hline
 \caption{Estimation results for the MIMIC model (continuous
   measurement): measurement equations}
@@ -1855,25 +2031,20 @@ Optimization time & \verb$0:25:49.527588$ \\
 
 The estimation results for the structural equation are reported in
 Table~\ref{tab:example2_results_structural}. The estimated intercept
-is negative and highly significant, indicating a low average level of
-the car-centric attitude in the population under the chosen
-normalization. Among the explanatory variables, having
-car-oriented parents is associated with a significantly higher
-car-centric attitude, whereas a high level of education is associated
-with a significantly lower one. The remaining variables, namely
-\texttt{top\_manager}, \texttt{low\_education}, and
-\texttt{used\_to\_go\_to\_school\_by\_car}, are not statistically
-significant in this specification. The estimated scale parameter of
-the structural disturbance is close to one, as
-\(\exp(-0.00271)\approx 1\), indicating that a substantial share of
-the variability of the latent attitude remains unexplained by the
-observed socio-demographic characteristics.
+is negative and statistically significant for the reference group
+under the chosen normalization. Having car-oriented parents is
+associated with a higher car-centric attitude, whereas high education
+is associated with a lower one. The effects of \texttt{top\_manager},
+\texttt{low\_education}, and
+\texttt{used\_to\_go\_to\_school\_by\_car} are statistically
+insignificant at the 5\% level. The estimated standard deviation of
+the structural disturbance is \(\exp(-0.0366)\approx 0.964\) in
+the units of the normalized latent variable.
 
 The estimation results for the measurement equations are reported in
-Table~\ref{tab:example2_results_measurement}. With the exception of
-\texttt{LifSty07}, all indicator loadings are statistically
-significant and therefore provide information about the latent
-construct. The signs of the coefficients are consistent with the
+Table~\ref{tab:example2_results_measurement}. All estimated loadings
+are statistically significant at the 5\% level, including the
+positive loading of \texttt{LifSty07} (0.134, \(p=0.00390\)). The signs of the coefficients are consistent with the
 normalization adopted through the reference indicator
 \texttt{Envir01}: larger values of the car-centric attitude are
 associated with lower expected values of the environmental and
@@ -1890,13 +2061,13 @@ interpreted as a car-centric attitude.
 
 \FloatBarrier
 
-\subsection{Example 3: hybrid mode choice model with prior-integrated sequential estimation (SEQ-\(x\))}
+\subsection[Example 3: prior-integrated sequential estimation (SEQ-Prior)]{Example 3: hybrid mode choice model with prior-integrated sequential estimation (SEQ-Prior)}
 \label{sec:example_mode_lv_gauss_seq}
 
 We now extend the baseline mode choice model by introducing the latent
 variable estimated in Section~\ref{sec:example_mimic_gauss} into the
 utility specification. This is our first hybrid choice model,
-estimated using the prior-integrated sequential estimator SEQ-\(x\).
+estimated using the prior-integrated sequential estimator SEQ-Prior.
 
 Let \(x^*_{n,\text{car}}\) denote the car-centric latent variable
 introduced in Section~\ref{sec:example_mimic_gauss}. As in the
@@ -1963,18 +2134,18 @@ In this specification, the indicators used in the previous example do
 not appear explicitly in the likelihood. They intervene only
 indirectly through the previously estimated structural parameters
 \(\hat{\psi}\). This is the defining feature of the
-\emph{prior-integrated} sequential estimator, called SEQ-\(x\): the
+\emph{prior-integrated} sequential estimator, called SEQ-Prior: the
 latent variable is first estimated from the measurement model, and the
 choice probability is then integrated over the structural density
 \(f(x_n^*\mid x_n;\alpha)\). It is distinct from posterior-integrated
-SEQ, which integrates over \(f(x_n^*\mid x_n,I_n;\theta_1)\) and is not
-covered by this example.
+SEQ-Post, which integrates over \(f(x_n^*\mid x_n,I_n;\theta_1)\) and is
+illustrated in Section~\ref{sec:example_mode_lv_gauss_seq_posterior}.
 
 A consequence of the sequential procedure is that uncertainty from the
 first-stage MIMIC estimation is not propagated into conventional
 second-stage standard errors. The conventional second-stage covariance
 matrix is conditional on the estimated structural and measurement
-parameters from the first stage. For SEQ-\(x\), the cross-covariance
+parameters from the first stage. For SEQ-Prior, the cross-covariance
 between the two stages' scores is generally non-zero, so these standard
 errors can be too small \emph{or} too large. Valid two-stage inference
 requires the full Murphy--Topel covariance, including the cross terms,
@@ -1982,10 +2153,10 @@ or a bootstrap that repeats both stages on each resample. The
 high-level \texttt{HybridChoiceEstimator} API automates both stages from
 one model specification and calculates this full covariance. The manual
 implementation below is retained for transparency; its conventional
-standard errors and \(p\)-values are not valid final SEQ-\(x\) inference.
+standard errors and \(p\)-values are not valid final SEQ-Prior inference.
 
 This model is implemented in the script
-\texttt{plot\_h03\_mode\_lv\_gauss\_seq.py}. The script uses the shared
+\texttt{plot\_h08\_mode\_lv\_gauss\_seq.py}. The script uses the shared
 hybrid specification and the high-level estimator to run both stages and
 calculate the full Murphy--Topel covariance.
 
@@ -2096,73 +2267,60 @@ two-stage nature of the sequential approach: the latent variable is
 first constructed from its structural equation, and then incorporated
 as an explanatory factor in the choice model.
 
-The following tables are retained from the earlier manual implementation
-for historical comparison. They are not the results of the current
-high-level workflow and must not be used for inference.
-
-\begin{table}[htb]
-  \centering \small \ttfamily
-  \begin{tabular}{ll}
-Number of estimated parameters & 8 \\
-Sample size & 889 \\
-Init log likelihood & -5607.637 \\
-Final log likelihood & -507.5701 \\
-Akaike Information Criterion & 1031.14 \\
-Bayesian Information Criterion & 1069.461 \\
-Number of draws & 50000 \\
-Optimization time & \verb$0:00:53.058620$ \\
-  \end{tabular}
-\caption{Legacy manual SEQ-\(x\) results: summary statistics}
-\label{tab:example3_results_summary} 
-\end{table}
+Table~\ref{tab:example3_results_murphy_topel} reports the current
+H08 choice-stage estimates. The H08 MIMIC stage reproduces the
+point estimates and final log likelihood reported in Example~2.
+The updated travel-time and distance coefficients are close to
+their baseline estimates and remain negative and statistically
+significant at the 5\% level. The scale estimate is 0.0704, compared
+with 0.0703 in the baseline. The car-centric attitude coefficient
+is positive (5.12), with a Murphy--Topel standard error of 2.99 and
+a two-sided \(p\)-value of 0.0869. It is statistically significant
+at the 10\% level and insignificant at the 5\% level.
 
 \begin{table}[htbp]
 \centering \small \ttfamily
-\begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                        &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust}  &  \multicolumn{4}{l}{}  \\
-              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
-  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
-\hline
- choice\_scale\_parameter & 0&0782 & 0&0190 & 4&12 & 3&80e-05 \\ 
- choice\_asc\_pt & -8&79 & 5&95 & -1&48 & 0&140 \\ 
- choice\_beta\_time\_pt & -12&3 & 4&34 & -2&84 & 0&00457 \\ 
- choice\_asc\_car & -2&65 & 5&04 & -0&527 & 0&598 \\ 
- choice\_beta\_time\_car & -26&2 & 9&01 & -2&91 & 0&00361 \\ 
- choice\_beta\_car\_centric\_attitude\_car & 3&80 & 2&32 & 1&64 & 0&101 \\ 
- choice\_beta\_dist\_work & -2&62 & 0&845 & -3&10 & 0&00195 \\ 
- choice\_beta\_dist\_other\_purposes & -4&14 & 1&24 & -3&35 & 0&000813 \\ 
+\begin{tabular}{ll}
+Number of estimated parameters & 8 \\
+Sample size & 889 \\
+Init log likelihood & -5606.53 \\
+Final log likelihood & -485.1413 \\
+Akaike Information Criterion & 986.2826 \\
+Bayesian Information Criterion & 1024.603 \\
+Number of draws & 50000 \\
+Optimization time & \verb$0:01:05.682908$ \\
 \end{tabular}
-\caption{Legacy manual SEQ-\(x\) results (conventional second-stage output, not corrected two-stage inference)}
-\label{tab:example3_results}
+
+\vspace{0.5cm}
+
+\begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+            & \multicolumn{2}{l}{} & \multicolumn{2}{l}{Murphy--Topel} & \multicolumn{4}{l}{} \\
+            & \multicolumn{2}{l}{Coeff.} & \multicolumn{2}{l}{Asympt.} & \multicolumn{4}{l}{} \\
+Description & \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error} & \multicolumn{2}{l}{$t$-stat} & \multicolumn{2}{l}{$p$-value} \\
+\hline
+choice\_scale\_parameter & 0&0704 & 0&0185 & 3&81 & 0&000142 \\
+choice\_asc\_pt & -9&56 & 6&89 & -1&39 & 0&165 \\
+choice\_beta\_time\_pt & -15&2 & 5&30 & -2&86 & 0&00425 \\
+choice\_asc\_car & 11&2 & 9&51 & 1&17 & 0&241 \\
+choice\_beta\_time\_car & -31&3 & 10&9 & -2&87 & 0&00412 \\
+choice\_beta\_car\_centric\_attitude\_car & 5&12 & 2&99 & 1&71 & 0&0869 \\
+choice\_beta\_dist\_work & -2&94 & 0&995 & -2&95 & 0&00314 \\
+choice\_beta\_dist\_other\_purposes & -4&71 & 1&49 & -3&16 & 0&00157 \\
+\end{tabular}
+\caption{Current SEQ-Prior choice-stage results (H08) with Murphy--Topel standard errors}
+\label{tab:example3_results_murphy_topel}
 \end{table}
 
-The legacy estimation results are reported in
-Table~\ref{tab:example3_results}. The coefficients associated with
-travel time and distance remain remarkably stable compared to those
-obtained for the baseline mode choice model in
-Table~\ref{tab:example1_results}. They retain the same signs,
-magnitudes, and levels of statistical significance, indicating that
-the introduction of the latent variable does not substantially modify
-the effects of the observed travel attributes. As in the baseline
-model, the implied value of time is larger for car than for public
-transport, and distance has a stronger impact on the utility of slow
-modes for non-work trips than for work trips. The coefficient
-associated with the car-centric latent variable is positive, implying
-that individuals with a stronger car-oriented attitude tend to derive
-greater utility from the car alternative. The conventional second-stage
-output reports \(p=0.101\), but this value does not account for
-first-stage uncertainty or for the cross-covariance between the two
-stages. It must therefore not be used for a significance statement. A
-valid conclusion requires the full Murphy--Topel covariance or a
-bootstrap repeating both stages. The estimated scale parameter remains
-virtually unchanged from the baseline specification.
+Table~\ref{tab:mt_case_study} isolates the Murphy--Topel correction by
+comparing conventional and corrected standard errors within each current
+fit.
 
 \FloatBarrier
 
 \subsection{Example 4: hybrid mode choice model with simultaneous estimation}
 \label{sec:example_mode_lv_gauss_sim}
 
-We now move from the SEQ-\(x\) approach of
+We now move from the SEQ-Prior approach of
 Example~\ref{sec:example_mode_lv_gauss_seq} to the full hybrid
 specification described in Section~\ref{sec:hybrid_choice_model}. The
 behavioral content of the model is unchanged: we consider the same
@@ -2237,7 +2395,7 @@ that the two blocks contribute simultaneously to the same likelihood
 function.
 
 This specification is implemented in the script
-\texttt{plot\_h04\_mode\_lv\_gauss\_simult.py}. The script resolves
+\texttt{plot\_h03\_mode\_lv\_gauss\_simult.py}. The script resolves
 the semantic specification of the latent variable, builds the
 continuous measurement model, constructs the mode-choice utilities
 including the latent-variable term, multiplies the conditional
@@ -2305,12 +2463,13 @@ tutorial where the full hybrid likelihood is estimated directly.
   \begin{tabular}{ll}
 Number of estimated parameters & 40 \\
 Sample size & 889 \\
-Init log likelihood & -32514.8 \\
-Final log likelihood & -13512.63 \\
-Akaike Information Criterion & 27105.25 \\
-Bayesian Information Criterion & 27296.86 \\
+Init log likelihood & -30421.51 \\
+Final log likelihood & -11152.39 \\
+Akaike Information Criterion & 22384.77 \\
+Bayesian Information Criterion & 22576.38 \\
 Number of draws & 50000 \\
-Optimization time & \verb$1:29:34.924149$ \\
+Optimization time & \verb$2:06:50.946585$ \\
+Standard errors & Robust sandwich \\
 \end{tabular}
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, continuous measurement): summary statistics}
@@ -2320,17 +2479,17 @@ Optimization time & \verb$1:29:34.924149$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
 \hline
- struct\_car\_centric\_attitude\_intercept & -2&66 & 0&116 & -22&9 & 0&00 \\ 
- struct\_car\_centric\_attitude\_top\_manager & 0&123 & 0&145 & 0&852 & 0&394 \\ 
- struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&268 & 0&104 & 2&57 & 0&0102 \\ 
- struct\_car\_centric\_attitude\_high\_education & -0&530 & 0&132 & -4&01 & 6&11e-05 \\ 
- struct\_car\_centric\_attitude\_low\_education & 0&122 & 0&127 & 0&961 & 0&336 \\ 
- struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&119 & 0&550 & 0&217 & 0&828 \\ 
- struct\_car\_centric\_attitude\_sigma\_log & 0&0217 & 0&0725 & 0&300 & 0&764 \\ 
+ struct\_car\_centric\_attitude\_intercept & -2&67 & 0&100 & -26&7 & 0&00 \\
+ struct\_car\_centric\_attitude\_top\_manager & 0&121 & 0&124 & 0&972 & 0&331 \\
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&329 & 0&0922 & 3&57 & 0&000358 \\
+ struct\_car\_centric\_attitude\_high\_education & -0&471 & 0&119 & -3&95 & 7&85e-05 \\
+ struct\_car\_centric\_attitude\_low\_education & 0&190 & 0&108 & 1&75 & 0&0802 \\
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&154 & 0&462 & 0&334 & 0&739 \\
+ struct\_car\_centric\_attitude\_sigma\_log & -0&0283 & 0&0426 & -0&664 & 0&507 \\
 
 \end{tabular}
 
@@ -2341,43 +2500,43 @@ Optimization time & \verb$1:29:34.924149$ \\
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
  \hline
- measurement\_Envir01\_sigma\_log & -0&0157 & 0&0469 & -0&335 & 0&737 \\ 
+ measurement\_Envir01\_sigma\_log & -0&0737 & 0&0443 & -1&67 & 0&0959 \\
 \hline
- measurement\_intercept\_Envir02 & 1&81 & 0&154 & 11&7 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&581 & 0&0554 & -10&5 & 0&00 \\ 
- measurement\_Envir02\_sigma\_log & 0&0262 & 0&0276 & 0&950 & 0&342 \\ 
+ measurement\_intercept\_Envir02 & 1&69 & 0&148 & 11&4 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&632 & 0&0543 & -11&6 & 0&00 \\
+ measurement\_Envir02\_sigma\_log & -0&0582 & 0&0321 & -1&81 & 0&0697 \\
 \hline
- measurement\_intercept\_Envir06 & 3&35 & 0&0956 & 35&1 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&358 & 0&0369 & -9&70 & 0&00 \\ 
- measurement\_Envir06\_sigma\_log & -0&295 & 0&0174 & -17&0 & 0&00 \\ 
+ measurement\_intercept\_Envir06 & 3&35 & 0&111 & 30&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&369 & 0&0379 & -9&73 & 0&00 \\
+ measurement\_Envir06\_sigma\_log & -0&400 & 0&0408 & -9&79 & 0&00 \\
 \hline
- measurement\_intercept\_Mobil03 & 2&83 & 0&153 & 18&5 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&163 & 0&0538 & -3&04 & 0&00240 \\ 
- measurement\_Mobil03\_sigma\_log & 0&287 & 0&0289 & 9&94 & 0&00 \\ 
+ measurement\_intercept\_Mobil03 & 2&44 & 0&132 & 18&5 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&216 & 0&0469 & -4&61 & 4&00e-06 \\
+ measurement\_Mobil03\_sigma\_log & 0&0643 & 0&0219 & 2&93 & 0&00334 \\
 \hline
- measurement\_intercept\_Mobil05 & 2&40 & 0&167 & 14&4 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&345 & 0&0585 & -5&89 & 3&85e-09 \\ 
- measurement\_Mobil05\_sigma\_log & 0&317 & 0&0290 & 11&0 & 0&00 \\ 
+ measurement\_intercept\_Mobil05 & 1&97 & 0&141 & 13&9 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&414 & 0&0510 & -8&11 & 4&44e-16 \\
+ measurement\_Mobil05\_sigma\_log & 0&0988 & 0&0233 & 4&25 & 2&15e-05 \\
 \hline
- measurement\_intercept\_Mobil08 & 3&16 & 0&144 & 21&9 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&314 & 0&0531 & 5&92 & 3&19e-09 \\ 
- measurement\_Mobil08\_sigma\_log & 0&145 & 0&0257 & 5&65 & 1&58e-08 \\ 
+ measurement\_intercept\_Mobil08 & 3&12 & 0&138 & 22&6 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&330 & 0&0482 & 6&84 & 7&76e-12 \\
+ measurement\_Mobil08\_sigma\_log & 0&0224 & 0&0250 & 0&894 & 0&371 \\
 \hline
- measurement\_intercept\_Mobil09 & 2&99 & 0&128 & 23&3 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&336 & 0&0480 & -7&00 & 2&60e-12 \\ 
- measurement\_Mobil09\_sigma\_log & 0&0601 & 0&0195 & 3&08 & 0&00204 \\ 
+ measurement\_intercept\_Mobil09 & 2&70 & 0&136 & 19&9 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&419 & 0&0481 & -8&70 & 0&00 \\
+ measurement\_Mobil09\_sigma\_log & -0&130 & 0&0324 & -4&00 & 6&32e-05 \\
 \hline
- measurement\_intercept\_Mobil10 & 5&28 & 0&260 & 20&3 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&524 & 0&0874 & 6&00 & 1&99e-09 \\ 
- measurement\_Mobil10\_sigma\_log & 0&593 & 0&0429 & 13&8 & 0&00 \\ 
+ measurement\_intercept\_Mobil10 & 4&34 & 0&173 & 25&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&569 & 0&0609 & 9&33 & 0&00 \\
+ measurement\_Mobil10\_sigma\_log & 0&167 & 0&0281 & 5&93 & 2&96e-09 \\
 \hline
- measurement\_intercept\_LifSty07 & 2&42 & 0&139 & 17&5 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&0626 & 0&0473 & 1&32 & 0&186 \\ 
- measurement\_LifSty07\_sigma\_log & 0&218 & 0&0251 & 8&69 & 0&00 \\ 
+ measurement\_intercept\_LifSty07 & 2&44 & 0&124 & 19&7 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&120 & 0&0446 & 2&68 & 0&00726 \\
+ measurement\_LifSty07\_sigma\_log & 0&00150 & 0&0220 & 0&0685 & 0&945 \\
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, continuous measurement): measurement equations}
 \label{tab:example4_results_measurement} 
@@ -2387,18 +2546,18 @@ Optimization time & \verb$1:29:34.924149$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- choice\_scale\_parameter & 0&0730 & 0&00907 & 8&04 & 8&88e-16 \\ 
- choice\_asc\_pt & -10&8 & 4&17 & -2&60 & 0&00938 \\ 
- choice\_beta\_time\_pt & -12&6 & 2&78 & -4&55 & 5&39e-06 \\ 
- choice\_asc\_car & 24&1 & 6&52 & 3&70 & 0&000211 \\ 
- choice\_beta\_time\_car & -27&3 & 4&71 & -5&80 & 6&78e-09 \\ 
- choice\_beta\_car\_centric\_attitude\_car & 9&79 & 1&95 & 5&01 & 5&34e-07 \\ 
- choice\_beta\_dist\_work & -2&78 & 0&409 & -6&81 & 9&62e-12 \\ 
- choice\_beta\_dist\_other\_purposes & -4&44 & 0&720 & -6&16 & 7&18e-10 \\   
+ choice\_scale\_parameter & 0&0643 & 0&0180 & 3&57 & 0&000356 \\
+ choice\_asc\_pt & -12&4 & 8&16 & -1&52 & 0&128 \\
+ choice\_beta\_time\_pt & -16&0 & 5&78 & -2&76 & 0&00582 \\
+ choice\_asc\_car & 30&4 & 12&2 & 2&48 & 0&0130 \\
+ choice\_beta\_time\_car & -33&2 & 11&9 & -2&79 & 0&00527 \\
+ choice\_beta\_car\_centric\_attitude\_car & 12&2 & 4&15 & 2&95 & 0&00323 \\
+ choice\_beta\_dist\_work & -3&22 & 1&15 & -2&82 & 0&00487 \\
+ choice\_beta\_dist\_other\_purposes & -5&17 & 1&71 & -3&03 & 0&00248 \\
 \end{tabular}
 
 \caption{Estimation results for the simultaneous hybrid choice model
@@ -2423,16 +2582,14 @@ time and distance remain close to those obtained in the baseline and
 sequential specifications, confirming the robustness of the effects of
 the observed travel attributes. However, the coefficient associated
 with the car-centric latent variable increases substantially, from
-\(3.80\) in the sequential model
-(Table~\ref{tab:example3_results}) to \(9.79\) in the simultaneous
-model (Table~\ref{tab:example4_results_choice}). This is a descriptive
-difference between two estimators of the same behavioral parameters. It
-is not, by itself, evidence that joint estimation has strengthened the
-behavioral relationship: the sequential standard errors require the
-full two-stage correction, and a formal comparison must account for the
-covariance of the difference and for Monte Carlo error. Under correct
-specification, FIML is asymptotically efficient, which is the principal
-statistical motivation for estimating the full hybrid choice model.
+\(5.12\) in the prior-integrated H08 model
+(Table~\ref{tab:example3_results_murphy_topel}) to \(12.2\) in the
+Gaussian FIML model (Table~\ref{tab:example4_results_choice}).
+The corresponding two-sided \(p\)-values are 0.0869 with
+Murphy--Topel inference and 0.00323 with the robust sandwich.
+The point estimates give a descriptive comparison. A formal test of
+their difference requires the covariance between the estimates and
+consideration of Monte Carlo error.
 
 \FloatBarrier
 
@@ -2505,7 +2662,7 @@ chosen reference indicator and to the common ordinal measurement
 scale.
 
 This specification is implemented in the script
-\texttt{plot\_h05\_mode\_lv\_ordlogit\_simult.py}. Relative to the
+\texttt{plot\_h04\_mode\_lv\_ordlogit\_simult.py}. Relative to the
 previous example, the model structure is unchanged; only the
 measurement equations and the associated normalization are modified in
 order to move from the continuous case to an explicit ordinal
@@ -2516,12 +2673,13 @@ treatment of the indicators.
   \begin{tabular}{ll}
 Number of estimated parameters & 41 \\
 Sample size & 889 \\
-Init log likelihood & -20187.62 \\
-Final log likelihood & -10505.44 \\
-Akaike Information Criterion & 21092.88 \\
-Bayesian Information Criterion & 21289.27 \\
+Init log likelihood & -20186.33 \\
+Final log likelihood & -10486.11 \\
+Akaike Information Criterion & 21054.23 \\
+Bayesian Information Criterion & 21250.62 \\
 Number of draws & 50000 \\
-Optimization time & \verb$3:02:20.675567$ \\
+Optimization time & \verb$2:52:24.205008$ \\
+Standard errors & Robust sandwich \\
 \end{tabular}
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered logit): summary statistics}
@@ -2531,17 +2689,17 @@ Optimization time & \verb$3:02:20.675567$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- struct\_car\_centric\_attitude\_intercept & 0&352 & 0&243 & 1&45 & 0&148 \\ 
- struct\_car\_centric\_attitude\_top\_manager & 0&320 & 0&294 & 1&09 & 0&277 \\ 
- struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&706 & 0&213 & 3&31 & 0&000931 \\ 
- struct\_car\_centric\_attitude\_high\_education & -1&05 & 0&269 & -3&90 & 9&50e-05 \\ 
- struct\_car\_centric\_attitude\_low\_education & 0&379 & 0&260 & 1&46 & 0&145 \\ 
- struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&182 & 1&19 & 0&153 & 0&878 \\ 
- struct\_car\_centric\_attitude\_sigma\_log & 0&756 & 0&0914 & 8&27 & 2&22e-16 \\ 
+ struct\_car\_centric\_attitude\_intercept & 0&349 & 0&224 & 1&56 & 0&119 \\
+ struct\_car\_centric\_attitude\_top\_manager & 0&307 & 0&271 & 1&13 & 0&258 \\
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&694 & 0&212 & 3&27 & 0&00106 \\
+ struct\_car\_centric\_attitude\_high\_education & -1&05 & 0&263 & -4&00 & 6&32e-05 \\
+ struct\_car\_centric\_attitude\_low\_education & 0&379 & 0&229 & 1&65 & 0&0984 \\
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&186 & 0&929 & 0&200 & 0&841 \\
+ struct\_car\_centric\_attitude\_sigma\_log & 0&749 & 0&0939 & 7&98 & 1&33e-15 \\
 \end{tabular}
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered logit): structural equation}
@@ -2550,41 +2708,41 @@ Optimization time & \verb$3:02:20.675567$ \\
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
  \hline
- measurement\_intercept\_Envir02 & 1&07 & 0&154 & 6&94 & 4&01e-12 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&525 & 0&0379 & -13&8 & 0&00 \\ 
- measurement\_Envir02\_sigma\_log & -0&164 & 0&110 & -1&50 & 0&134 \\ 
+ measurement\_intercept\_Envir02 & 1&06 & 0&133 & 8&00 & 1&33e-15 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&524 & 0&0422 & -12&4 & 0&00 \\
+ measurement\_Envir02\_sigma\_log & -0&168 & 0&108 & -1&55 & 0&120 \\
 \hline
- measurement\_intercept\_Envir06 & 2&44 & 0&244 & 10&0 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&362 & 0&0339 & -10&7 & 0&00 \\ 
- measurement\_Envir06\_sigma\_log & -0&431 & 0&103 & -4&19 & 2&82e-05 \\ 
+ measurement\_intercept\_Envir06 & 2&42 & 0&240 & 10&1 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&363 & 0&0356 & -10&2 & 0&00 \\
+ measurement\_Envir06\_sigma\_log & -0&438 & 0&112 & -3&90 & 9&78e-05 \\
 \hline
- measurement\_intercept\_Mobil03 & 0&454 & 0&103 & 4&42 & 1&00e-05 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&175 & 0&0352 & -4&97 & 6&64e-07 \\ 
- measurement\_Mobil03\_sigma\_log & 0&0237 & 0&105 & 0&225 & 0&822 \\ 
+ measurement\_intercept\_Mobil03 & 0&451 & 0&0817 & 5&52 & 3&44e-08 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&175 & 0&0380 & -4&62 & 3&90e-06 \\
+ measurement\_Mobil03\_sigma\_log & 0&0175 & 0&0975 & 0&180 & 0&857 \\
 \hline
- measurement\_intercept\_Mobil05 & 0&760 & 0&144 & 5&29 & 1&25e-07 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&380 & 0&0434 & -8&74 & 0&00 \\ 
- measurement\_Mobil05\_sigma\_log & 0&150 & 0&111 & 1&35 & 0&179 \\ 
+ measurement\_intercept\_Mobil05 & 0&754 & 0&118 & 6&40 & 1&57e-10 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&380 & 0&0468 & -8&13 & 4&44e-16 \\
+ measurement\_Mobil05\_sigma\_log & 0&143 & 0&101 & 1&42 & 0&156 \\
 \hline
- measurement\_intercept\_Mobil08 & -1&13 & 0&142 & -7&95 & 2&00e-15 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&315 & 0&0423 & 7&46 & 8&90e-14 \\ 
- measurement\_Mobil08\_sigma\_log & 0&129 & 0&109 & 1&18 & 0&237 \\ 
+ measurement\_intercept\_Mobil08 & -1&12 & 0&128 & -8&79 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&318 & 0&0456 & 6&97 & 3&20e-12 \\
+ measurement\_Mobil08\_sigma\_log & 0&121 & 0&104 & 1&16 & 0&245 \\
 \hline
- measurement\_intercept\_Mobil09 & 1&69 & 0&192 & 8&80 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&355 & 0&0338 & -10&5 & 0&00 \\ 
- measurement\_Mobil09\_sigma\_log & -0&207 & 0&106 & -1&96 & 0&0501 \\ 
+ measurement\_intercept\_Mobil09 & 1&68 & 0&173 & 9&69 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&356 & 0&0373 & -9&54 & 0&00 \\
+ measurement\_Mobil09\_sigma\_log & -0&214 & 0&106 & -2&03 & 0&0428 \\
 \hline
- measurement\_intercept\_Mobil10 & 0&0872 & 0&155 & 0&563 & 0&573 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&667 & 0&0779 & 8&57 & 0&00 \\ 
- measurement\_Mobil10\_sigma\_log & 0&440 & 0&132 & 3&32 & 0&000885 \\ 
+ measurement\_intercept\_Mobil10 & 0&0892 & 0&170 & 0&523 & 0&601 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 0&668 & 0&0787 & 8&48 & 0&00 \\
+ measurement\_Mobil10\_sigma\_log & 0&433 & 0&118 & 3&66 & 0&000247 \\
 \hline
- measurement\_intercept\_LifSty07 & -1&29 & 0&140 & -9&21 & 0&00 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&139 & 0&0366 & 3&80 & 0&000146 \\ 
- measurement\_LifSty07\_sigma\_log & 0&147 & 0&113 & 1&30 & 0&194 \\ 
+ measurement\_intercept\_LifSty07 & -1&29 & 0&137 & -9&39 & 0&00 \\
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&142 & 0&0448 & 3&16 & 0&00156 \\
+ measurement\_LifSty07\_sigma\_log & 0&140 & 0&0989 & 1&41 & 0&157 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered logit): measurement equations}
 \label{tab:example5_results_measurement}
@@ -2595,12 +2753,12 @@ Optimization time & \verb$3:02:20.675567$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- likert\_delta\_0\_log & -0&686 & 0&0965 & -7&11 & 1&16e-12 \\ 
- likert\_delta\_1\_log & 0&513 & 0&0882 & 5&82 & 5&88e-09 \\ 
+ likert\_delta\_0\_log & -0&692 & 0&0953 & -7&26 & 3&89e-13 \\
+ likert\_delta\_1\_log & 0&507 & 0&0877 & 5&78 & 7&46e-09 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered logit): measurement thresholds}
 \label{tab:example5_results_thresholds}
@@ -2610,18 +2768,18 @@ Optimization time & \verb$3:02:20.675567$ \\
   \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- choice\_scale\_parameter & 0&0699 & 0&00908 & 7&70 & 1&40e-14 \\ 
- choice\_asc\_pt & -11&5 & 4&32 & -2&66 & 0&00771 \\ 
- choice\_beta\_time\_pt & -13&3 & 2&98 & -4&47 & 7&83e-06 \\ 
- choice\_asc\_car & -4&34 & 3&61 & -1&20 & 0&230 \\ 
- choice\_beta\_time\_car & -28&6 & 5&08 & -5&62 & 1&88e-08 \\ 
- choice\_beta\_car\_centric\_attitude\_car & 5&30 & 1&11 & 4&77 & 1&88e-06 \\ 
- choice\_beta\_dist\_work & -2&91 & 0&436 & -6&67 & 2&51e-11 \\ 
- choice\_beta\_dist\_other\_purposes & -4&63 & 0&762 & -6&08 & 1&21e-09 \\ 
+ choice\_scale\_parameter & 0&0633 & 0&0182 & 3&49 & 0&000491 \\
+ choice\_asc\_pt & -12&4 & 8&26 & -1&50 & 0&134 \\
+ choice\_beta\_time\_pt & -16&2 & 5&99 & -2&71 & 0&00669 \\
+ choice\_asc\_car & -3&95 & 6&64 & -0&595 & 0&552 \\
+ choice\_beta\_time\_car & -33&8 & 12&3 & -2&75 & 0&00604 \\
+ choice\_beta\_car\_centric\_attitude\_car & 5&71 & 2&02 & 2&83 & 0&00463 \\
+ choice\_beta\_dist\_work & -3&25 & 1&17 & -2&78 & 0&00539 \\
+ choice\_beta\_dist\_other\_purposes & -5&23 & 1&75 & -2&98 & 0&00287 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered logit): choice model}
 \label{tab:example5_results_choice}
@@ -2637,18 +2795,22 @@ the previous hybrid specifications. In the structural equation, the
 same variables remain relevant: individuals with car-oriented parents
 have a significantly higher car-centric attitude, whereas individuals
 with high education have a significantly lower one. The estimated
-measurement coefficients keep the same signs as in the continuous
-measurement model, but the ordinal specification strengthens the role
-of the indicators: all loadings are now statistically significant,
-including \texttt{LifSty07}, which was weak in the continuous case.
-The threshold parameters are also significant, indicating that the
-ordered-logit measurement layer is well identified. On the choice side,
-the coefficients of travel time and distance remain close to those
+measurement loadings retain the same signs as in the Gaussian model.
+All estimated loadings are significant at the 5\% level in both
+specifications, including \texttt{LifSty07}. The tests in the threshold
+table concern the log parameters. The central thresholds are
+\(-\delta_0\) and \(+\delta_0\), so the null \(\log\delta_0=0\) gives
+\(\delta_0=1\), thresholds at \(-1\) and \(+1\), and a central gap of
+two. The null \(\log\delta_1=0\) gives \(\delta_1=1\) and an outer gap
+of one on each side.
+Identification follows from the normalization restrictions.
+On the choice side, the coefficients of travel time and distance remain close to those
 obtained in the baseline, sequential, and simultaneous continuous
 models, confirming the stability of the observed-attribute effects.
 The coefficient of the car-centric latent variable remains positive
-and highly significant, although its magnitude is smaller than in the
-continuous measurement specification. Thus, explicitly treating the
+and significant at the 5\% level (5.71, \(p=0.00463\)). Its
+magnitude depends on the latent-variable scale and should be
+interpreted under the ordinal model's normalization. Thus, explicitly treating the
 Likert indicators as ordinal preserves the main behavioral conclusions
 while providing a more appropriate measurement model for the
 psychometric indicators.
@@ -2671,19 +2833,20 @@ distribution, as defined in Eq.~\eqref{eq:discreteMeas-d}. This leads
 to an ordered-probit measurement model.
 
 The implementation is provided in the script
-\texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}.
+\texttt{plot\_h05\_mode\_lv\_ordprobit\_simult.py}.
 
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{ll}
 Number of estimated parameters & 41 \\
 Sample size & 889 \\
-Init log likelihood & -21722.37 \\
-Final log likelihood & -10532.96 \\
-Akaike Information Criterion & 21147.93 \\
-Bayesian Information Criterion & 21344.32 \\
+Init log likelihood & -21721.03 \\
+Final log likelihood & -10513.71 \\
+Akaike Information Criterion & 21109.42 \\
+Bayesian Information Criterion & 21305.82 \\
 Number of draws & 50000 \\
-Optimization time & \verb$3:46:12.509410$ \\
+Optimization time & \verb$5:06:34.894808$ \\
+Standard errors & Robust sandwich \\
 \end{tabular}
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered probit): summary statistics}
@@ -2693,17 +2856,17 @@ Optimization time & \verb$3:46:12.509410$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- struct\_car\_centric\_attitude\_intercept & -0&270 & 0&156 & -1&73 & 0&0829 \\ 
- struct\_car\_centric\_attitude\_top\_manager & 0&154 & 0&183 & 0&841 & 0&401 \\ 
- struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&441 & 0&132 & 3&33 & 0&000858 \\ 
- struct\_car\_centric\_attitude\_high\_education & -0&646 & 0&165 & -3&91 & 9&26e-05 \\ 
- struct\_car\_centric\_attitude\_low\_education & 0&245 & 0&161 & 1&52 & 0&128 \\ 
- struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&130 & 0&705 & 0&185 & 0&853 \\ 
- struct\_car\_centric\_attitude\_sigma\_log & 0&293 & 0&0850 & 3&45 & 0&000563 \\ 
+ struct\_car\_centric\_attitude\_intercept & -0&275 & 0&150 & -1&83 & 0&0667 \\
+ struct\_car\_centric\_attitude\_top\_manager & 0&153 & 0&170 & 0&897 & 0&370 \\
+ struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&437 & 0&131 & 3&33 & 0&000876 \\
+ struct\_car\_centric\_attitude\_high\_education & -0&643 & 0&165 & -3&89 & 0&000101 \\
+ struct\_car\_centric\_attitude\_low\_education & 0&246 & 0&144 & 1&72 & 0&0860 \\
+ struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&145 & 0&600 & 0&241 & 0&809 \\
+ struct\_car\_centric\_attitude\_sigma\_log & 0&286 & 0&0912 & 3&14 & 0&00171 \\
 \end{tabular}
 \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered probit): structural equation}
@@ -2712,41 +2875,41 @@ Optimization time & \verb$3:46:12.509410$ \\
 
 {\small \ttfamily \centering
 \begin{longtable}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+             &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
  Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
  \hline
- measurement\_intercept\_Envir02 & 0&838 & 0&207 & 4&04 & 5&26e-05 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&475 & 0&0585 & -8&11 & 4&44e-16 \\ 
- measurement\_Envir02\_sigma\_log & -0&111 & 0&184 & -0&600 & 0&548 \\ 
+ measurement\_intercept\_Envir02 & 0&828 & 0&215 & 3&85 & 0&000116 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&472 & 0&0567 & -8&32 & 0&00 \\
+ measurement\_Envir02\_sigma\_log & -0&119 & 0&200 & -0&599 & 0&549 \\
 \hline
- measurement\_intercept\_Envir06 & 1&39 & 0&252 & 5&53 & 3&25e-08 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&319 & 0&0385 & -8&29 & 2&22e-16 \\ 
- measurement\_Envir06\_sigma\_log & -0&478 & 0&165 & -2&90 & 0&00371 \\ 
+ measurement\_intercept\_Envir06 & 1&37 & 0&290 & 4&73 & 2&20e-06 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&318 & 0&0421 & -7&55 & 4&29e-14 \\
+ measurement\_Envir06\_sigma\_log & -0&491 & 0&202 & -2&44 & 0&0148 \\
 \hline
- measurement\_intercept\_Mobil03 & 1&02 & 0&250 & 4&07 & 4&72e-05 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&198 & 0&0508 & -3&91 & 9&36e-05 \\ 
- measurement\_Mobil03\_sigma\_log & 0&320 & 0&196 & 1&64 & 0&101 \\ 
+ measurement\_intercept\_Mobil03 & 1&01 & 0&240 & 4&20 & 2&70e-05 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&197 & 0&0490 & -4&02 & 5&72e-05 \\
+ measurement\_Mobil03\_sigma\_log & 0&309 & 0&199 & 1&55 & 0&121 \\
 \hline
- measurement\_intercept\_Mobil05 & 1&43 & 0&411 & 3&49 & 0&000490 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&512 & 0&0997 & -5&13 & 2&90e-07 \\ 
- measurement\_Mobil05\_sigma\_log & 0&570 & 0&226 & 2&51 & 0&0119 \\ 
+ measurement\_intercept\_Mobil05 & 1&40 & 0&377 & 3&72 & 0&000197 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&510 & 0&0914 & -5&58 & 2&41e-08 \\
+ measurement\_Mobil05\_sigma\_log & 0&554 & 0&219 & 2&52 & 0&0116 \\
 \hline
- measurement\_intercept\_Mobil08 & 0&247 & 0&122 & 2&03 & 0&0421 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&424 & 0&0816 & 5&20 & 2&04e-07 \\ 
- measurement\_Mobil08\_sigma\_log & 0&511 & 0&215 & 2&38 & 0&0174 \\ 
+ measurement\_intercept\_Mobil08 & 0&245 & 0&132 & 1&86 & 0&0629 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&423 & 0&0805 & 5&26 & 1&45e-07 \\
+ measurement\_Mobil08\_sigma\_log & 0&496 & 0&221 & 2&24 & 0&0249 \\
 \hline
- measurement\_intercept\_Mobil09 & 1&26 & 0&260 & 4&84 & 1&33e-06 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&327 & 0&0447 & -7&33 & 2&29e-13 \\ 
- measurement\_Mobil09\_sigma\_log & -0&153 & 0&179 & -0&853 & 0&394 \\ 
+ measurement\_intercept\_Mobil09 & 1&24 & 0&270 & 4&58 & 4&61e-06 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&326 & 0&0432 & -7&54 & 4&62e-14 \\
+ measurement\_Mobil09\_sigma\_log & -0&165 & 0&196 & -0&842 & 0&400 \\
 \hline
- measurement\_intercept\_Mobil10 & 4&34 & 2&50 & 1&74 & 0&0822 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 1&90 & 0&948 & 2&00 & 0&0453 \\ 
- measurement\_Mobil10\_sigma\_log & 1&57 & 0&547 & 2&86 & 0&00419 \\ 
+ measurement\_intercept\_Mobil10 & 4&32 & 2&38 & 1&82 & 0&0690 \\
+ measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 1&89 & 0&873 & 2&17 & 0&0302 \\
+ measurement\_Mobil10\_sigma\_log & 1&56 & 0&508 & 3&07 & 0&00216 \\
 \hline
- measurement\_intercept\_LifSty07 & -0&0495 & 0&0980 & -0&505 & 0&614 \\ 
- measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&156 & 0&0505 & 3&08 & 0&00204 \\ 
- measurement\_LifSty07\_sigma\_log & 0&466 & 0&222 & 2&10 & 0&0355 \\ 
+ measurement\_intercept\_LifSty07 & -0&0481 & 0&0911 & -0&527 & 0&598 \\
+ measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&158 & 0&0564 & 2&80 & 0&00508 \\
+ measurement\_LifSty07\_sigma\_log & 0&453 & 0&202 & 2&25 & 0&0246 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered probit): measurement equations}
 \label{tab:example6_results_measurement}
@@ -2757,12 +2920,12 @@ Optimization time & \verb$3:46:12.509410$ \\
 \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- likert\_delta\_0\_log & -2&48 & 0&273 & -9&06 & 0&00 \\ 
- likert\_delta\_1\_log & -0&278 & 0&152 & -1&83 & 0&0668 \\ 
+ likert\_delta\_0\_log & -2&49 & 0&291 & -8&56 & 0&00 \\
+ likert\_delta\_1\_log & -0&290 & 0&164 & -1&76 & 0&0781 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered probit): measurement thresholds}
 \label{tab:example6_results_thresholds}
@@ -2772,18 +2935,18 @@ Optimization time & \verb$3:46:12.509410$ \\
     \begin{table}
   \small \ttfamily \centering
   \begin{tabular}{P{6cm}r@{.}lr@{.}lr@{.}lr@{.}l}
-                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{BHHH}  &  \multicolumn{4}{l}{}  \\
+                      &   \multicolumn{2}{l}{}         & \multicolumn{2}{l}{Robust sandwich}  &  \multicolumn{4}{l}{}  \\
              &   \multicolumn{2}{l}{Coeff.}   & \multicolumn{2}{l}{Asympt.}       & \multicolumn{4}{l}{}   \\
   Description &   \multicolumn{2}{l}{estimate} & \multicolumn{2}{l}{std. error}    & \multicolumn{2}{l}{$t$-stat}  &  \multicolumn{2}{l}{$p$-value} \\
   \hline
- choice\_scale\_parameter & 0&0699 & 0&00907 & 7&71 & 1&29e-14 \\ 
- choice\_asc\_pt & -11&4 & 4&32 & -2&64 & 0&00822 \\ 
- choice\_beta\_time\_pt & -13&3 & 2&97 & -4&47 & 7&83e-06 \\ 
- choice\_asc\_car & -0&245 & 3&67 & -0&0669 & 0&947 \\ 
- choice\_beta\_time\_car & -28&5 & 5&06 & -5&62 & 1&87e-08 \\ 
- choice\_beta\_car\_centric\_attitude\_car & 8&20 & 1&69 & 4&85 & 1&24e-06 \\ 
- choice\_beta\_dist\_work & -2&90 & 0&436 & -6&67 & 2&62e-11 \\ 
- choice\_beta\_dist\_other\_purposes & -4&62 & 0&760 & -6&07 & 1&24e-09 \\ 
+ choice\_scale\_parameter & 0&0636 & 0&0180 & 3&53 & 0&000414 \\
+ choice\_asc\_pt & -12&1 & 8&11 & -1&49 & 0&136 \\
+ choice\_beta\_time\_pt & -16&1 & 5&90 & -2&73 & 0&00636 \\
+ choice\_asc\_car & 0&497 & 6&53 & 0&0760 & 0&939 \\
+ choice\_beta\_time\_car & -33&5 & 12&1 & -2&76 & 0&00575 \\
+ choice\_beta\_car\_centric\_attitude\_car & 8&76 & 3&09 & 2&83 & 0&00462 \\
+ choice\_beta\_dist\_work & -3&22 & 1&15 & -2&81 & 0&00500 \\
+ choice\_beta\_dist\_other\_purposes & -5&18 & 1&72 & -3&01 & 0&00260 \\
  \caption{Estimation results for the simultaneous hybrid choice model
   (one latent variable, ordered probit): choice model}
 \label{tab:example6_results_choice}
@@ -2800,32 +2963,213 @@ Section~\ref{sec:example_mode_lv_ordlogit_sim}. The same explanatory
 variables remain significant in the structural equation, namely
 \texttt{car\_oriented\_parents} with a positive effect and
 \texttt{high\_education} with a negative effect on the car-centric
-attitude. Likewise, the measurement equations display the same pattern
-of signs and significance as in the ordered-logit model, confirming
-the interpretation of the latent variable and the consistency of the
-measurement structure. On the choice side, the coefficients associated
-with travel time, distance, and the scale parameter are almost
-identical to those obtained previously, demonstrating that the choice
-component is largely insensitive to the specific distributional
-assumption adopted for the ordinal indicators. The coefficient of the
-car-centric latent variable remains positive and highly significant,
-with an estimated value lying between those obtained for the ordered
-logit and the continuous measurement specifications. Overall, the
-ordered-probit and ordered-logit models lead to essentially the same
-behavioral conclusions. This similarity is expected, as the logistic
-and normal cumulative distributions have comparable shapes, and it
-illustrates the well-known empirical robustness of ordinal models with
-respect to the choice between logit and probit formulations.
+attitude. The estimated measurement loadings preserve their signs
+and remain significant at the 5\% level. The two ordinal specifications
+give similar estimates for travel time, distance, and the choice scale
+in this sample. The coefficient of the car-centric attitude is
+positive under both models (8.76 with ordered probit and 5.71 with
+ordered logit, both with \(p\approx 0.0046\)). These magnitudes are
+tied to the normalization of each measurement model.
 
-The directory also contains
-\texttt{plot\_h07\_mode\_lv\_ordprobit\_simult\_generated.py}. This is
-not a new behavioral specification. It is an explicit,
-automatically-generated Biogeme implementation of the ordered-probit
-model in Example 6. It is useful for inspecting the complete
-expression tree and for verifying that the higher-level semantic
-specification produces the intended low-level model. The two scripts
-should therefore be understood as alternative implementations of the
-same model, rather than as two additional empirical examples.
+\paragraph{Generated ordered-probit implementation (H06).}
+The generated script in Appendix~\ref{sec:plot_h06_mode_lv_ordprobit_simult_generated.py}
+expresses the H05 model directly in Biogeme's low-level syntax.
+Both saved runs converged on 889 observations with 50,000 draws.
+The H06 initial and final log likelihoods are \(-21721.84\) and
+\(-10514.30\). Its AIC is 21110.60 and its BIC is 21307.00.
+The H05 final log likelihood is \(-10513.71\), and the car-attitude
+coefficient is 8.76 in H05 and 8.79 in H06. H05 uses the robust
+sandwich and H06 uses BHHH, so their standard errors reflect different
+covariance estimators. For the car-attitude coefficient, these standard
+errors are 3.09 and 1.95, respectively.
+
+{\small\ttfamily
+\begin{longtable}{P{7cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+\caption{H06 generated ordered-probit FIML estimates (BHHH standard errors)}\label{tab:h06_generated}\\
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endfirsthead
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endhead
+struct\_car\_centric\_attitude\_intercept & -0&276 & 0&155 & -1&79 & 0&0742 \\
+struct\_car\_centric\_attitude\_top\_manager & 0&151 & 0&182 & 0&827 & 0&408 \\
+struct\_car\_centric\_attitude\_car\_oriented\_parents & 0&439 & 0&132 & 3&34 & 0&000845 \\
+struct\_car\_centric\_attitude\_high\_education & -0&644 & 0&164 & -3&93 & 8&64e-05 \\
+struct\_car\_centric\_attitude\_low\_education & 0&246 & 0&160 & 1&53 & 0&126 \\
+struct\_car\_centric\_attitude\_used\_to\_go\_to\_school\_by\_car & 0&134 & 0&715 & 0&187 & 0&852 \\
+struct\_car\_centric\_attitude\_sigma\_log & 0&286 & 0&0849 & 3&37 & 0&000753 \\
+likert\_delta\_0\_log & -2&49 & 0&274 & -9&09 & 0&00 \\
+likert\_delta\_1\_log & -0&290 & 0&153 & -1&90 & 0&0569 \\
+measurement\_intercept\_Envir02 & 0&827 & 0&205 & 4&03 & 5&61e-05 \\
+measurement\_coefficient\_car\_centric\_attitude\_Envir02 & -0&472 & 0&0586 & -8&06 & 6&66e-16 \\
+measurement\_Envir02\_sigma\_log & -0&120 & 0&185 & -0&652 & 0&514 \\
+measurement\_intercept\_Envir06 & 1&37 & 0&249 & 5&50 & 3&72e-08 \\
+measurement\_coefficient\_car\_centric\_attitude\_Envir06 & -0&318 & 0&0385 & -8&24 & 2&22e-16 \\
+measurement\_Envir06\_sigma\_log & -0&492 & 0&165 & -2&98 & 0&00291 \\
+measurement\_intercept\_LifSty07 & -0&0476 & 0&0968 & -0&492 & 0&623 \\
+measurement\_coefficient\_car\_centric\_attitude\_LifSty07 & 0&158 & 0&0505 & 3&13 & 0&00173 \\
+measurement\_LifSty07\_sigma\_log & 0&453 & 0&222 & 2&04 & 0&0415 \\
+measurement\_intercept\_Mobil03 & 1&00 & 0&247 & 4&06 & 4&89e-05 \\
+measurement\_coefficient\_car\_centric\_attitude\_Mobil03 & -0&197 & 0&0507 & -3&90 & 9&76e-05 \\
+measurement\_Mobil03\_sigma\_log & 0&308 & 0&196 & 1&57 & 0&116 \\
+measurement\_intercept\_Mobil05 & 1&41 & 0&404 & 3&48 & 0&000509 \\
+measurement\_coefficient\_car\_centric\_attitude\_Mobil05 & -0&510 & 0&0994 & -5&13 & 2&93e-07 \\
+measurement\_Mobil05\_sigma\_log & 0&555 & 0&227 & 2&45 & 0&0144 \\
+measurement\_intercept\_Mobil08 & 0&246 & 0&120 & 2&05 & 0&0404 \\
+measurement\_coefficient\_car\_centric\_attitude\_Mobil08 & 0&423 & 0&0813 & 5&20 & 1&97e-07 \\
+measurement\_Mobil08\_sigma\_log & 0&495 & 0&215 & 2&30 & 0&0212 \\
+measurement\_intercept\_Mobil09 & 1&24 & 0&257 & 4&82 & 1&45e-06 \\
+measurement\_coefficient\_car\_centric\_attitude\_Mobil09 & -0&326 & 0&0446 & -7&30 & 2&84e-13 \\
+measurement\_Mobil09\_sigma\_log & -0&166 & 0&180 & -0&925 & 0&355 \\
+measurement\_intercept\_Mobil10 & 4&32 & 2&49 & 1&73 & 0&0832 \\
+measurement\_coefficient\_car\_centric\_attitude\_Mobil10 & 1&89 & 0&949 & 1&99 & 0&0463 \\
+measurement\_Mobil10\_sigma\_log & 1&56 & 0&549 & 2&84 & 0&00455 \\
+choice\_scale\_parameter & 0&0636 & 0&00947 & 6&71 & 1&91e-11 \\
+choice\_asc\_pt & -12&2 & 4&79 & -2&54 & 0&0110 \\
+choice\_beta\_time\_pt & -16&1 & 3&97 & -4&05 & 5&02e-05 \\
+choice\_asc\_car & 0&464 & 4&01 & 0&116 & 0&908 \\
+choice\_beta\_time\_car & -33&5 & 6&66 & -5&04 & 4&65e-07 \\
+choice\_beta\_car\_centric\_attitude\_car & 8&79 & 1&95 & 4&51 & 6&38e-06 \\
+choice\_beta\_dist\_work & -3&23 & 0&543 & -5&95 & 2&61e-09 \\
+choice\_beta\_dist\_other\_purposes & -5&19 & 0&935 & -5&56 & 2&76e-08 \\
+\hline
+\end{longtable}
+}
+
+\FloatBarrier
+
+\subsection[Example 7: posterior-integrated sequential estimation (H09)]{Example 7: hybrid mode choice model with posterior-integrated sequential estimation (H09)}
+\label{sec:example_mode_lv_gauss_seq_posterior}
+
+The script \texttt{plot\_h09\_mode\_lv\_gauss\_seq\_posterior.py}
+uses the same Gaussian measurement and choice specifications as H08.
+In the choice stage it integrates over the latent-variable distribution
+conditional on both the covariates and the indicators, as in
+Eq.~\eqref{eq:seq_posterior_implementation}. Its MIMIC stage reproduces
+the estimates and final log likelihood of Example~2
+(\(-10693.84\)). With 889 observations and 50,000 draws, the
+choice-stage log likelihood moves from \(-5246.14\) to \(-458.77\).
+The choice-stage AIC is 933.54 and the BIC is 971.86. The final log
+likelihood describes choice conditional on the indicators and
+covariates. H08 maximizes the marginal choice likelihood conditional
+on the covariates, and Gaussian FIML maximizes the joint likelihood.
+
+Table~\ref{tab:h09_posterior} reports the full Murphy--Topel inference.
+The car-attitude coefficient is 12.4 (standard error 4.33,
+\(p=0.00423\)). In this sample, the estimate is close to the Gaussian
+FIML estimate of 12.2. The travel-time and distance coefficients
+remain negative and significant at the 5\% level.
+
+{\small\ttfamily
+\begin{longtable}{P{7cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+\caption{H09 posterior-integrated choice-stage estimates (Murphy--Topel standard errors)}\label{tab:h09_posterior}\\
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endfirsthead
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endhead
+choice\_scale\_parameter & 0&0634 & 0&0183 & 3&46 & 0&000543 \\
+choice\_asc\_pt & -12&4 & 8&28 & -1&50 & 0&133 \\
+choice\_beta\_time\_pt & -16&3 & 6&04 & -2&70 & 0&00698 \\
+choice\_asc\_car & 30&9 & 12&7 & 2&43 & 0&0150 \\
+choice\_beta\_time\_car & -33&9 & 12&4 & -2&73 & 0&00632 \\
+choice\_beta\_car\_centric\_attitude\_car & 12&4 & 4&33 & 2&86 & 0&00423 \\
+choice\_beta\_dist\_work & -3&27 & 1&18 & -2&77 & 0&00567 \\
+choice\_beta\_dist\_other\_purposes & -5&24 & 1&77 & -2&96 & 0&00306 \\
+\hline
+\end{longtable}
+}
+
+\FloatBarrier
+
+\subsection{Example 8: reusing a MIMIC fit with public transport waiting time (H10)}
+\label{sec:example_mode_lv_gauss_seq_reuse}
+
+The script \texttt{plot\_h10\_mode\_lv\_gauss\_seq\_reuse.py}
+loads the H02 MIMIC checkpoint and adds a waiting-time term to the
+public transport utility. It retains the H02 data, measurement model,
+structural equation, normalization, seed, and draw count. The
+choice stage integrates over the structural density and computes the
+full Murphy--Topel correction using first-stage derivatives.
+
+On 889 observations with 50,000 draws, the choice-stage log likelihood
+moves from \(-5606.53\) to \(-478.62\), compared with H08's final
+value of \(-485.14\) for the marginal choice model without waiting time.
+The H10 choice-stage AIC is 975.23 and the BIC is 1018.34.
+The waiting-time coefficient is \(-0.0382\) (standard error 0.0103,
+\(p=0.000205\)) per minute and lies below its upper bound of zero.
+The car-attitude estimate is 5.24 with a Murphy--Topel \(p\)-value
+of 0.0852, close to H08's 5.12 and 0.0869.
+
+{\small\ttfamily
+\begin{longtable}{P{7cm}r@{.}lr@{.}lr@{.}lr@{.}l}
+\caption{H10 prior-integrated choice-stage estimates with waiting time (Murphy--Topel standard errors)}\label{tab:h10_reuse}\\
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endfirsthead
+\hline
+Parameter & \multicolumn{2}{r}{Estimate} & \multicolumn{2}{r}{Std. error} & \multicolumn{2}{r}{\(t\)} & \multicolumn{2}{r}{\(p\)} \\
+\hline
+\endhead
+choice\_scale\_parameter & 0&0720 & 0&0191 & 3&77 & 0&000167 \\
+choice\_asc\_pt & -12&4 & 7&09 & -1&75 & 0&0809 \\
+choice\_beta\_time\_pt & -9&35 & 4&91 & -1&90 & 0&0572 \\
+choice\_beta\_waiting\_time\_pt & -0&0382 & 0&0103 & -3&71 & 0&000205 \\
+choice\_asc\_car & 11&8 & 9&62 & 1&23 & 0&219 \\
+choice\_beta\_time\_car & -28&8 & 10&9 & -2&64 & 0&00831 \\
+choice\_beta\_car\_centric\_attitude\_car & 5&24 & 3&04 & 1&72 & 0&0852 \\
+choice\_beta\_dist\_work & -2&81 & 0&970 & -2&90 & 0&00376 \\
+choice\_beta\_dist\_other\_purposes & -4&52 & 1&46 & -3&10 & 0&00191 \\
+\hline
+\end{longtable}
+}
+
+\paragraph{How the correction changes the reported standard errors.}
+Table~\ref{tab:mt_case_study} compares the conventional and corrected
+standard errors for the car-attitude coefficient at the same fit
+within each run. The conventional standard error is the square root
+of the corresponding diagonal of the second-stage sandwich computed
+with the first-stage estimates held fixed. To obtain the
+Murphy--Topel standard error, add the first-stage and cross-term
+variance corrections to that diagonal before taking the square root.
+For example, the H08 calculation is approximately
+\(\sqrt{2.859^2+0.945-0.178}=2.990\). The displayed entries are
+rounded; the calculations use the unrounded saved covariance values.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Murphy--Topel variance corrections and standard errors for
+    the car-attitude coefficient in H08--H10}
+  \label{tab:mt_case_study}
+  \begin{tabular}{lrrrr}
+    \hline
+    Run & \shortstack{Conventional\\SE}
+        & \shortstack{First-stage\\variance correction}
+        & \shortstack{Cross-term\\variance correction}
+        & \shortstack{Murphy--Topel\\SE} \\
+    \hline
+    H08, prior integration & 2.859 & +0.945 & -0.178 & 2.990 \\
+    H09, posterior integration & 4.273 & +0.315 & +0.162 & 4.329 \\
+    \shortstack[l]{H10, prior integration\\with saved first stage}
+        & 2.934 & +0.853 & -0.210 & 3.042 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The cross term offsets part of the first-stage correction in the
+prior-integrated fits H08 and H10. It is positive in the H09 sample,
+even though under correct specification it vanishes in population.
+The positive first-stage correction in H10 illustrates the sampling
+uncertainty that remains when the MIMIC fit is loaded from a checkpoint.
 
 \FloatBarrier
 
@@ -2848,20 +3192,17 @@ appropriate normalization is essential. The reference-indicator
 strategy, together with consistent normalization of ordinal
 thresholds, offers a practical and interpretable solution.
 
-The case study has illustrated how these elements can be implemented
-step by step. In particular, the comparison between SEQ-\(x\) and FIML
-highlights an important distinction in the treatment of latent
-variables. SEQ-\(x\) treats the first-stage parameters as fixed in the
-choice model and integrates over the structural density, whereas FIML
-estimates the measurement and choice components through one joint
-likelihood. The two approaches can therefore produce different
-estimates. Conventional SEQ-\(x\) standard errors are not valid final
-two-stage inference; the full Murphy--Topel covariance, including cross
-terms, or a bootstrap repeating both stages is required. FIML provides
-a coherent and asymptotically efficient framework under correct
-specification, but its results remain dependent on the identification,
-distributional, and measurement assumptions of the model and are not
-automatically more behaviorally valid.
+The case study compares Gaussian FIML with two sequential approaches.
+SEQ-Prior averages over the structural distribution,
+whereas SEQ-Post conditions on the indicators as well
+as the covariates. The car-attitude coefficient was positive in all
+three fits. It was statistically significant at the 5\% level for
+SEQ-Post and FIML, and at the 10\% level for
+SEQ-Prior. The waiting-time variant illustrates how
+a saved MIMIC fit can support a change to the choice specification.
+Both sequential approaches use the full Murphy--Topel covariance to
+account for first-stage estimation. FIML is asymptotically efficient
+under correct specification.
 
 Finally, the transition from continuous to ordinal measurement models
 emphasizes the importance of aligning the specification with the
@@ -3022,11 +3363,11 @@ described in this document.
 This section presents the Python implementation of the hybrid choice
 model used in the case study. The following specification files have
 been used for the estimation of the results presented in this chapter.
-They have been developed and tested with \texttt{Biogeme~3.3.3}. It is
+The results reported for the current scripts were produced with Biogeme 3.3.6. It is
 possible that minor adaptations of the syntax may be required for
 future versions of Biogeme.
 
-\subsection{\lstinline$choice_latent_variables.py$}
+\subsection[\texttt{choice\_\allowbreak latent\_\allowbreak variables.py}]{\lstinline$choice_latent_variables.py$}
 \label{sec:choice_latent_variables.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/choice_latent_variables.py}
 
@@ -3069,7 +3410,7 @@ numerical specification and should be reported together with the number
 of draws.
 
 
-\subsection{\lstinline$likert_spec.py$}
+\subsection[\texttt{likert\_\allowbreak spec.py}]{\lstinline$likert_spec.py$}
 \label{sec:likert_spec.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/likert_spec.py}
 
@@ -3095,7 +3436,7 @@ organization used throughout the examples: the present file defines
 what is observed, while the subsequent model scripts specify how these
 observations enter the likelihood.
 
-\subsection{\lstinline$number_of_draws.py$}
+\subsection[\texttt{number\_\allowbreak of\_\allowbreak draws.py}]{\lstinline$number_of_draws.py$}
 \label{sec:number_of_draws.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/number_of_draws.py}
 
@@ -3109,7 +3450,7 @@ the number of draws in a separate file makes the examples easier to
 maintain and ensures that all models relying on simulation use the
 same level of numerical accuracy.
 
-\subsection{\lstinline$one_latent_variable_spec.py$}
+\subsection[\texttt{one\_\allowbreak latent\_\allowbreak variable\_\allowbreak spec.py}]{\lstinline$one_latent_variable_spec.py$}
 \label{sec:one_latent_variable_spec.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/one_latent_variable_spec.py}
 
@@ -3146,7 +3487,7 @@ list \lstinline$latent_variables$, which provides a common interface
 for the scripts that construct the different MIMIC and hybrid choice
 models.
 
-\subsection{\lstinline$optima.py$}
+\subsection[\texttt{optima.py}]{\lstinline$optima.py$}
 \label{sec:optima.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/optima.py}
 
@@ -3185,7 +3526,7 @@ specifications concise and separates data preparation from the
 definition of utilities, structural equations, and measurement
 equations.
 
-\subsection{\lstinline$plot_h01_mode_logit.py$}
+\subsection[\texttt{plot\_\allowbreak h01\_\allowbreak mode\_\allowbreak logit.py}]{\lstinline$plot_h01_mode_logit.py$}
 \label{sec:plot_h01_mode_logit.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h01_mode_logit.py}
 
@@ -3222,7 +3563,7 @@ use a separate output directory or model name for each specification.
 This is particularly important when comparing alternative
 implementations.
 
-\subsection{\lstinline$plot_h02_lv_mimic_gauss.py$}
+\subsection[\texttt{plot\_\allowbreak h02\_\allowbreak lv\_\allowbreak mimic\_\allowbreak gauss.py}]{\lstinline$plot_h02_lv_mimic_gauss.py$}
 \label{sec:plot_h02_lv_mimic_gauss.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h02_lv_mimic_gauss.py}
 
@@ -3271,12 +3612,12 @@ tables. The parameter groups generated by the resolved model are used
 to organize the output according to the structural equation and the
 measurement equations.
 
-\subsection{\lstinline$plot_h08_mode_lv_gauss_seq.py$}
+\subsection[\texttt{plot\_\allowbreak h08\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq.py}]{\lstinline$plot_h08_mode_lv_gauss_seq.py$}
 \label{sec:plot_h08_mode_lv_gauss_seq.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h08_mode_lv_gauss_seq.py}
 
 The script \lstinline$plot_h08_mode_lv_gauss_seq.py$ implements the
-prior-integrated SEQ-\(x\) approach discussed in
+SEQ-Prior approach discussed in
 Section~\ref{sec:example_mode_lv_gauss_seq}. It uses the shared
 \lstinline$hybrid_model_spec$ module, which constructs exactly the same
 Gaussian latent model and choice probability, including car
@@ -3290,12 +3631,12 @@ posterior density given the indicators. The coordinator retains the
 symbolic expression for differentiation and calculates the full
 Murphy--Topel covariance, including the cross terms.
 
-The script writes separate MIMIC and SEQ-\(x\) outputs under
+The script writes separate MIMIC and SEQ-Prior outputs under
 \lstinline$saved_results$ and reports the second-stage parameters with
 the corrected covariance. The two stages' maximized log-likelihoods and
 other likelihood-based statistics are deliberately kept separate.
 
-\subsection{\lstinline$plot_h03_mode_lv_gauss_simult.py$}
+\subsection[\texttt{plot\_\allowbreak h03\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak simult.py}]{\lstinline$plot_h03_mode_lv_gauss_simult.py$}
 \label{sec:plot_h03_mode_lv_gauss_simult.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h03_mode_lv_gauss_simult.py}
 
@@ -3316,7 +3657,7 @@ parameter groups, including a dedicated choice-model group.
 
 
 
-\subsection{\lstinline$plot_h04_mode_lv_ordlogit_simult.py$}
+\subsection[\texttt{plot\_\allowbreak h04\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordlogit\_\allowbreak simult.py}]{\lstinline$plot_h04_mode_lv_ordlogit_simult.py$}
 \label{sec:plot_h04_mode_lv_ordlogit_simult.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h04_mode_lv_ordlogit_simult.py}
 
@@ -3336,7 +3677,7 @@ The script retains \lstinline$estimate_or_load$ and reports structural,
 measurement, threshold, and choice-model parameters using the hybrid
 model's parameter groups.
 
-\subsection{\lstinline$plot_h05_mode_lv_ordprobit_simult.py$}
+\subsection[\texttt{plot\_\allowbreak h05\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult.py}]{\lstinline$plot_h05_mode_lv_ordprobit_simult.py$}
 \label{sec:plot_h05_mode_lv_ordprobit_simult.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h05_mode_lv_ordprobit_simult.py}
 
@@ -3360,14 +3701,14 @@ The script retains \lstinline$estimate_or_load$ and reports structural,
 measurement, threshold, and choice-model parameters using the hybrid
 model's parameter groups.
 
-\subsection{\lstinline$plot_h06_mode_lv_ordprobit_simult_generated.py$}
+\subsection[\texttt{plot\_\allowbreak h06\_\allowbreak mode\_\allowbreak lv\_\allowbreak ordprobit\_\allowbreak simult\_\allowbreak generated.py}]{\lstinline$plot_h06_mode_lv_ordprobit_simult_generated.py$}
 \label{sec:plot_h06_mode_lv_ordprobit_simult_generated.py}
 \lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h06_mode_lv_ordprobit_simult_generated.py}
 
 This script contains an automatically generated, low-level
 implementation of the simultaneous hybrid choice model with
 ordered-probit measurement equations. It corresponds to the same model
-structure as \texttt{plot\_h06\_mode\_lv\_ordprobit\_simult.py}, but the
+structure as \texttt{plot\_h05\_mode\_lv\_ordprobit\_simult.py}, but the
 code is written explicitly rather than being assembled from higher-level
 semantic objects. It is therefore useful for inspecting the complete
 Biogeme expression generated from the model specification and is
@@ -3408,6 +3749,16 @@ The script finally prints the estimation summary and exports the
 estimated parameters both as pandas tables and as \LaTeX{} tables.
 
 
+
+\subsection[\texttt{plot\_\allowbreak h09\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak posterior.py}]{\lstinline$plot_h09_mode_lv_gauss_seq_posterior.py$}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h09_mode_lv_gauss_seq_posterior.py}
+
+This script estimates the two stages of SEQ-Post and reports the choice-stage Murphy--Topel covariance.
+
+\subsection[\texttt{plot\_\allowbreak h10\_\allowbreak mode\_\allowbreak lv\_\allowbreak gauss\_\allowbreak seq\_\allowbreak reuse.py}]{\lstinline$plot_h10_mode_lv_gauss_seq_reuse.py$}
+\lstinputlisting[style=numbers]{../../docs/source/examples/hybrid_choice_models/plot_h10_mode_lv_gauss_seq_reuse.py}
+
+This script loads the H02 MIMIC result and estimates the prior-integrated choice stage with public transport waiting time.
 
 \clearpage
 \bibliographystyle{dcudoi}
