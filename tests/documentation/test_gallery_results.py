@@ -48,7 +48,7 @@ def test_gallery_estimation_reads_archive_and_restores_the_estimator(
     try:
         assert os.environ['BIOGEME_GALLERY_REPLAY'] == '1'
         assert BIOGEME.estimate(model) is stored
-        load.assert_called_once_with(filename='saved_results/model.yaml')
+        load.assert_called_once_with(filename=str(Path('saved_results') / 'model.yaml'))
         assert model.use_flatten_database
         model.change_init_values.assert_called_once_with({'beta': 2.0})
         model._validate_loaded_parameter_names.assert_called_once_with(
