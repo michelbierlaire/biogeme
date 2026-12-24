@@ -24,16 +24,19 @@ def test_gallery_estimation_reads_archive_and_restores_the_estimator(
     saved_results = Path('saved_results')
     saved_results.mkdir()
     (saved_results / 'model.yaml').write_text('fixture')
+    root = Path(Path.cwd().anchor)
+    archived_data = root / 'jed' / 'data' / 'optima.dat'
+    local_data = root / 'laptop' / 'data' / 'optima.dat'
     stored = Mock(spec=EstimationResults)
     stored.get_beta_values.return_value = {'beta': 2.0}
     stored.raw_estimation_results = SimpleNamespace(
-        model_name='model', data_name='/jed/data/optima.dat', beta_names=['beta']
+        model_name='model', data_name=str(archived_data), beta_names=['beta']
     )
     load = Mock(return_value=stored)
     monkeypatch.setattr(EstimationResults, 'from_yaml_file', load)
     model = SimpleNamespace(
         model_name='model',
-        database=SimpleNamespace(name='/laptop/data/optima.dat', is_panel=lambda: True),
+        database=SimpleNamespace(name=str(local_data), is_panel=lambda: True),
         use_flatten_database=False,
         change_init_values=Mock(),
         _validate_loaded_estimation_results=Mock(),
@@ -48,13 +51,14 @@ def test_gallery_estimation_reads_archive_and_restores_the_estimator(
     try:
         assert os.environ['BIOGEME_GALLERY_REPLAY'] == '1'
         assert BIOGEME.estimate(model) is stored
-        load.assert_called_once_with(filename=str(Path('saved_results') / 'model.yaml'))
+        expected_yaml = str(Path('saved_results') / 'model.yaml')
+        load.assert_called_once_with(filename=expected_yaml)
         assert model.use_flatten_database
         model.change_init_values.assert_called_once_with({'beta': 2.0})
         model._validate_loaded_parameter_names.assert_called_once_with(
-            ['beta'], 'saved_results/model.yaml'
+            ['beta'], expected_yaml
         )
-        assert model.yaml_filename == 'saved_results/model.yaml'
+        assert model.yaml_filename == expected_yaml
         with pytest.raises(RuntimeError, match='Missing JED gallery fixture'):
             BIOGEME.estimate_or_load(model, yaml_file_name='missing.yaml')
         with pytest.raises(RuntimeError, match='no replayable result'):

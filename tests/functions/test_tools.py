@@ -197,9 +197,9 @@ class TestTools(unittest.TestCase):
     def test_temporary_file(self):
         content = 'a random sentence'
         with biogeme.tools.files.TemporaryFile() as temporary_file:
-            with open(temporary_file.name, 'w', encoding='utf-8') as f:
+            with open(temporary_file.fullpath, 'w', encoding='utf-8') as f:
                 f.write(content)
-            with open(temporary_file.name, encoding='utf-8') as f:
+            with open(temporary_file.fullpath, encoding='utf-8') as f:
                 check = f.read()
             self.assertEqual(content, check)
 
